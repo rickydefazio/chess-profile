@@ -18,6 +18,11 @@ export interface StatsWithCalculated extends Stats {
   calculatedStats: CalculatedStats;
 }
 
+export interface BestRating {
+  type: GameType;
+  rating: number;
+}
+
 export interface CalculatedStats {
   records: {
     wins: number;
@@ -25,7 +30,7 @@ export interface CalculatedStats {
     draws: number;
   };
 
-  avgRating: number;
+  bestRating: BestRating | null;
 }
 
 export interface GameMode {

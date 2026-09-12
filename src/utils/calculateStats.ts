@@ -1,17 +1,17 @@
-import type { GameType, Stats } from '@/types';
+import type { BestRating, GameType, Stats } from '@/types';
+
+const GAME_TYPE_KEYS: GameType[] = [
+  'chess_rapid',
+  'chess_blitz',
+  'chess_bullet'
+];
 
 export function calculateRecords(stats: Stats) {
-  const gameTypeKeys: GameType[] = [
-    'chess_rapid',
-    'chess_blitz',
-    'chess_bullet'
-  ];
-
   let wins = 0;
   let losses = 0;
   let draws = 0;
 
-  for (const key of gameTypeKeys) {
+  for (const key of GAME_TYPE_KEYS) {
     wins += stats[key]?.record.win ?? 0;
     losses += stats[key]?.record.loss ?? 0;
     draws += stats[key]?.record.draw ?? 0;
@@ -20,56 +20,23 @@ export function calculateRecords(stats: Stats) {
   return { wins, losses, draws };
 }
 
-function calculateRating(stats: Stats) {
-  // Get ratings and game counts for each type
-  const ratingsWithCounts = [
-    {
-      type: 'chess_rapid',
-      rating: stats.chess_rapid?.last.rating ?? null,
-      gamesPlayed:
-        (stats.chess_rapid?.record.win ?? 0) +
-        (stats.chess_rapid?.record.loss ?? 0) +
-        (stats.chess_rapid?.record.draw ?? 0)
-    },
-    {
-      type: 'chess_blitz',
-      rating: stats.chess_blitz?.last.rating ?? null,
-      gamesPlayed:
-        (stats.chess_blitz?.record.win ?? 0) +
-        (stats.chess_blitz?.record.loss ?? 0) +
-        (stats.chess_blitz?.record.draw ?? 0)
-    },
-    {
-      type: 'chess_bullet',
-      rating: stats.chess_bullet?.last.rating ?? null,
-      gamesPlayed:
-        (stats.chess_bullet?.record.win ?? 0) +
-        (stats.chess_bullet?.record.loss ?? 0) +
-        (stats.chess_bullet?.record.draw ?? 0)
+export function getBestRating(stats: Stats): BestRating | null {
+  let bestRating: BestRating | null = null;
+
+  for (const type of GAME_TYPE_KEYS) {
+    const rating = stats[type]?.last.rating;
+    if (rating == null) continue;
+    if (bestRating === null || rating > bestRating.rating) {
+      bestRating = { type, rating };
     }
-  ];
+  }
 
-  const validEntries = ratingsWithCounts.filter(entry => entry.rating !== null);
-
-  const totalGamesPlayed = validEntries.reduce(
-    (sum, entry) => sum + entry.gamesPlayed,
-    0
-  );
-
-  if (totalGamesPlayed === 0 || validEntries.length === 0) return 0;
-
-  const weightedSum = validEntries.reduce((sum, entry) => {
-    // Weight is proportional to games played
-    const weight = entry.gamesPlayed / totalGamesPlayed;
-    return sum + entry.rating! * weight;
-  }, 0);
-
-  return Math.round(weightedSum);
+  return bestRating;
 }
 
 export default function calculateStats(stats: Stats) {
   const records = calculateRecords(stats);
-  const avgRating = calculateRating(stats);
+  const bestRating = getBestRating(stats);
 
-  return { records, avgRating };
+  return { records, bestRating };
 }

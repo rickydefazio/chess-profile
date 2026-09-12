@@ -35,8 +35,7 @@ export default function Ratings({ data }: RatingsProps) {
   return (
     <>
       <p className='pb-2 text-center text-accent'>
-        The <strong>avg rating</strong> is generated using a weighted average of
-        the following:
+        The badge shows your <strong>highest rating</strong> among these modes:
       </p>
       <div className='overflow-x-auto'>
         <table className='table-zebra table w-full'>

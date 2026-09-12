@@ -4,6 +4,8 @@ import Image from 'next/image';
 import { DateTime } from 'luxon';
 import { useRef } from 'react';
 import ScreenshotButton from '../components/ScreenshotButton';
+import { getBestRating } from '@/utils/calculateStats';
+import formatGameTypes from '@/utils/formatGameTypes';
 
 interface CardProps {
   profile: Profile;
@@ -21,9 +23,10 @@ export default function Card({
   const cardRef = useRef<HTMLDivElement>(null);
   const { name, username, location, avatar, url, last_online, title } = profile;
   const {
-    avgRating,
+    bestRating: cachedBestRating,
     records: { wins, draws, losses }
   } = stats.calculatedStats;
+  const bestRating = getBestRating(stats) ?? cachedBestRating;
 
   const getLastOnlineDisplay = () => {
     if (!last_online) return 'Never';
@@ -77,7 +80,9 @@ export default function Card({
             onClick={() => handleModalOpen('Ratings', stats)}
           >
             <div className='badge-secondary badge-outline badge font-bold'>
-              Avg Rating: {Math.floor(avgRating ?? 0)}
+              {bestRating
+                ? `${formatGameTypes(bestRating.type)}: ${bestRating.rating}`
+                : 'No Rating'}
             </div>
           </label>
           <label
