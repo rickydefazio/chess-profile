@@ -2,8 +2,6 @@ import defaultImage from '../../public/defaultImage.jpg';
 import type { Profile, StatsWithCalculated, IWinStreak } from '@/types';
 import Image from 'next/image';
 import { DateTime } from 'luxon';
-import { useRef } from 'react';
-import ScreenshotButton from '../components/ScreenshotButton';
 import CopyProfileLinkButton from './CopyProfileLinkButton';
 import { getBestRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
@@ -21,7 +19,6 @@ export default function Card({
   winStreak,
   setModalContent
 }: CardProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const { name, username, location, avatar, url, last_online, title } = profile;
   const {
     bestRating: cachedBestRating,
@@ -44,9 +41,7 @@ export default function Card({
   };
 
   return (
-    <div ref={cardRef} className='card w-96 bg-base-100 shadow-xl relative'>
-      <ScreenshotButton targetRef={cardRef} />
-
+    <div className='card w-96 bg-base-100 shadow-xl'>
       <div className='flex justify-center pt-4'>
         <div className='flex flex-col items-center'>
           <h2 className='card-title'>
