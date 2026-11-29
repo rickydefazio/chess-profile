@@ -1,13 +1,13 @@
 import isGameType from '@/utils/isGameType';
-import type { Stats } from '@/types';
+import type { RecordStats } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 
 interface LossesProps {
-  data: Stats;
+  data: RecordStats;
 }
 
 export default function Losses({ data }: LossesProps) {
-  function renderLosses(data: Stats) {
+  function renderLosses(data: RecordStats) {
     if (
       !data.chess_blitz?.record.loss &&
       !data.chess_rapid?.record.loss &&

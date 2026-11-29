@@ -1,13 +1,13 @@
-import type { Stats } from '@/types';
+import type { RecordStats } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 import isGameType from '@/utils/isGameType';
 
 interface WinsProps {
-  data: Stats;
+  data: RecordStats;
 }
 
 export default function Wins({ data }: WinsProps) {
-  function renderWins(data: Stats) {
+  function renderWins(data: RecordStats) {
     if (
       !data.chess_blitz?.record.win &&
       !data.chess_rapid?.record.win &&

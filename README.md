@@ -45,6 +45,17 @@ The application follows a clean, layered architecture:
 1. Enter a valid Chess.com username in the search box
 2. View detailed statistics about the player
 3. Click on specific metrics to see additional details
+4. Filter by Rapid, Blitz, or Bullet and choose 7D, 30D, 90D, 1Y, or All
+
+Recent periods count completed, rated standard-chess games in a rolling window;
+1Y covers the last 365 days.
+They filter wins, draws, losses, total games, win percentage, and the outcome
+detail tables. Ratings remain current and the overall streak spans all modes.
+Recent history loads on demand and its summaries are cached for one hour;
+Forever uses the existing profile stats. Win percentage includes draws in the
+total, and displays a dash when there are no games.
+
+Run `npm test` for date-window, result classification, archive, and API cache tests.
 
 ## Code Structure
 

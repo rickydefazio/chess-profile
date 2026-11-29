@@ -46,6 +46,7 @@ export default function Home() {
         profile &&
         stats && (
           <Card
+            key={profile.username}
             profile={profile}
             stats={stats}
             winStreak={winStreak}

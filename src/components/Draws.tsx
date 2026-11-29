@@ -1,12 +1,12 @@
-import type { Stats } from '@/types';
+import type { RecordStats } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 import isGameType from '@/utils/isGameType';
 
 interface DrawsProps {
-  data: Stats;
+  data: RecordStats;
 }
 export default function Draws({ data }: DrawsProps) {
-  function renderDraws(data: Stats) {
+  function renderDraws(data: RecordStats) {
     if (
       !data.chess_blitz?.record.draw &&
       !data.chess_rapid?.record.draw &&

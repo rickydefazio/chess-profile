@@ -1,10 +1,28 @@
-import defaultImage from '../../public/defaultImage.jpg';
-import type { Profile, StatsWithCalculated, IWinStreak } from '@/types';
-import Image from 'next/image';
-import { DateTime } from 'luxon';
-import CopyProfileLinkButton from './CopyProfileLinkButton';
-import { getBestRating } from '@/utils/calculateStats';
+import useRecentPerformance from '@/hooks/useRecentPerformance';
+import type {
+  GameType,
+  IWinStreak,
+  Profile,
+  RecordStats,
+  Stats,
+  StatsWithCalculated,
+  TimePeriod
+} from '@/types';
+import { calculatePerformance, getBestRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
+import { DateTime } from 'luxon';
+import Image from 'next/image';
+import { useState } from 'react';
+import defaultImage from '../../public/defaultImage.jpg';
+import CopyProfileLinkButton from './CopyProfileLinkButton';
+
+const GAME_MODES = [
+  'all',
+  'chess_rapid',
+  'chess_blitz',
+  'chess_bullet'
+] as const;
+type SelectedMode = 'all' | GameType;
 
 interface CardProps {
   profile: Profile;
@@ -19,12 +37,32 @@ export default function Card({
   winStreak,
   setModalContent
 }: CardProps) {
-  const { name, username, location, avatar, url, last_online, title } = profile;
+  const [selectedMode, setSelectedMode] = useState<SelectedMode>('all');
+  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('all');
   const {
-    bestRating: cachedBestRating,
-    records: { wins, draws, losses }
-  } = stats.calculatedStats;
-  const bestRating = getBestRating(stats) ?? cachedBestRating;
+    data: recentPerformance,
+    error: historyError,
+    retry
+  } = useRecentPerformance(profile.username, selectedPeriod !== 'all');
+  const { name, username, location, avatar, url, last_online, title } = profile;
+  const filteredStats: Stats =
+    selectedMode === 'all' ? stats : { [selectedMode]: stats[selectedMode] };
+  const periodStats: RecordStats =
+    selectedPeriod === 'all'
+      ? stats
+      : (recentPerformance?.periods[selectedPeriod] ?? {});
+  const filteredRecords: RecordStats =
+    selectedMode === 'all'
+      ? periodStats
+      : { [selectedMode]: periodStats[selectedMode] };
+  const { wins, draws, losses, totalGames, winPercentage } =
+    calculatePerformance(filteredRecords);
+  const performanceReady = selectedPeriod === 'all' || !!recentPerformance;
+  const modeLabel =
+    selectedMode === 'all'
+      ? 'Rapid, Blitz & Bullet'
+      : formatGameTypes(selectedMode);
+  const bestRating = getBestRating(filteredStats);
 
   const getLastOnlineDisplay = () => {
     if (!last_online) return 'Never';
@@ -35,7 +73,7 @@ export default function Card({
 
   const handleModalOpen = (
     title: string,
-    data: StatsWithCalculated | IWinStreak
+    data: Stats | RecordStats | IWinStreak
   ) => {
     setModalContent({ title, data });
   };
@@ -69,21 +107,57 @@ export default function Card({
         />
       </figure>
       <div className='card-body items-center text-center'>
-        <div className='flex w-full justify-around'>
+        <div role='group' aria-label='Game mode' className='flex w-full gap-1'>
+          {GAME_MODES.map(mode => (
+            <button
+              key={mode}
+              type='button'
+              aria-pressed={selectedMode === mode}
+              onClick={() => setSelectedMode(mode)}
+              className={`btn btn-sm flex-1 ${selectedMode === mode ? 'btn-primary' : 'btn-ghost'}`}
+            >
+              {mode === 'all' ? 'All' : formatGameTypes(mode)}
+            </button>
+          ))}
+        </div>
+        <div
+          role='group'
+          aria-label='Time period'
+          className='flex w-full gap-1'
+        >
+          {(['7', '30', '90', '365', 'all'] as const).map(period => (
+            <button
+              key={period}
+              type='button'
+              aria-pressed={selectedPeriod === period}
+              onClick={() => setSelectedPeriod(period)}
+              className={`btn btn-sm flex-1 px-2 ${selectedPeriod === period ? 'btn-primary' : 'btn-ghost'}`}
+            >
+              {period === 'all'
+                ? 'All'
+                : period === '365'
+                  ? '1Y'
+                  : `${period}D`}
+            </button>
+          ))}
+        </div>
+        <div className='flex w-full flex-wrap justify-around gap-2'>
           <label
             htmlFor='my-modal-4'
             className={'cursor-pointer'}
-            onClick={() => handleModalOpen('Ratings', stats)}
+            title='Current rating; unaffected by the time period'
+            onClick={() => handleModalOpen('Ratings', filteredStats)}
           >
             <div className='badge-secondary badge-outline badge font-bold'>
               {bestRating
-                ? `${formatGameTypes(bestRating.type)}: ${bestRating.rating}`
+                ? `Current ${formatGameTypes(bestRating.type)}: ${bestRating.rating}`
                 : 'No Rating'}
             </div>
           </label>
           <label
             htmlFor='my-modal-4'
             className={'cursor-pointer'}
+            title='Current win streak across all game modes'
             onClick={() => handleModalOpen('Win Streak', winStreak)}
           >
             <div className='badge-info badge-outline badge font-bold'>
@@ -94,38 +168,78 @@ export default function Card({
             </div>
           </label>
         </div>
-        <div className='stats shadow'>
-          <div className='stat'>
-            <label
-              htmlFor='my-modal-4'
-              className={'cursor-pointer'}
-              onClick={() => handleModalOpen('Wins', stats)}
+        {performanceReady ? (
+          <>
+            <div className='stats shadow'>
+              <div className='stat'>
+                <label
+                  htmlFor='my-modal-4'
+                  className={'cursor-pointer'}
+                  onClick={() => handleModalOpen('Wins', filteredRecords)}
+                >
+                  <div className='stat-title text-green-500'>Wins</div>
+                  <div className='stat-value text-2xl'>{wins ?? 0}</div>
+                </label>
+              </div>
+              <div className='stat'>
+                <label
+                  htmlFor='my-modal-4'
+                  className={'cursor-pointer'}
+                  onClick={() => handleModalOpen('Draws', filteredRecords)}
+                >
+                  <div className='stat-title'>Draws</div>
+                  <div className='stat-value text-2xl'>{draws ?? 0}</div>
+                </label>
+              </div>
+              <div className='stat'>
+                <label
+                  htmlFor='my-modal-4'
+                  className={'cursor-pointer'}
+                  onClick={() => handleModalOpen('Losses', filteredRecords)}
+                >
+                  <div className='stat-title text-red-500'>Losses</div>
+                  <div className='stat-value text-2xl'>{losses ?? 0}</div>
+                </label>
+              </div>
+            </div>
+            <dl className='flex w-full justify-around py-2'>
+              <div>
+                <dt className='text-sm text-base-content/70'>Total games</dt>
+                <dd className='text-xl font-bold'>
+                  {totalGames.toLocaleString('en-US')}
+                </dd>
+              </div>
+              <div>
+                <dt
+                  className='text-sm text-base-content/70'
+                  title='Wins divided by total games, including draws'
+                >
+                  Win percentage
+                </dt>
+                <dd className='text-xl font-bold'>
+                  {winPercentage === null
+                    ? '—'
+                    : `${winPercentage.toFixed(1)}%`}
+                </dd>
+              </div>
+            </dl>
+          </>
+        ) : historyError ? (
+          <div role='alert' className='py-4 text-sm'>
+            <p>Recent game history is unavailable.</p>
+            <button
+              type='button'
+              className='btn btn-sm btn-outline mt-2'
+              onClick={retry}
             >
-              <div className='stat-title text-green-500'>Wins</div>
-              <div className='stat-value text-2xl'>{wins ?? 0}</div>
-            </label>
+              Try again
+            </button>
           </div>
-          <div className='stat'>
-            <label
-              htmlFor='my-modal-4'
-              className={'cursor-pointer'}
-              onClick={() => handleModalOpen('Draws', stats)}
-            >
-              <div className='stat-title'>Draws</div>
-              <div className='stat-value text-2xl'>{draws ?? 0}</div>
-            </label>
-          </div>
-          <div className='stat'>
-            <label
-              htmlFor='my-modal-4'
-              className={'cursor-pointer'}
-              onClick={() => handleModalOpen('Losses', stats)}
-            >
-              <div className='stat-title text-red-500'>Losses</div>
-              <div className='stat-value text-2xl'>{losses ?? 0}</div>
-            </label>
-          </div>
-        </div>
+        ) : (
+          <p role='status' className='py-4 text-sm animate-pulse'>
+            Loading recent games…
+          </p>
+        )}
         <div className='card-actions'>
           <CopyProfileLinkButton key={username} username={username} />
           <a
