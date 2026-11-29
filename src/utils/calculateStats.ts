@@ -1,4 +1,4 @@
-import type { BestRating, GameType, Stats } from '@/types';
+import type { BestRating, GameType, Stats, RecordStats } from '@/types';
 
 const GAME_TYPE_KEYS: GameType[] = [
   'chess_rapid',
@@ -6,7 +6,7 @@ const GAME_TYPE_KEYS: GameType[] = [
   'chess_bullet'
 ];
 
-export function calculateRecords(stats: Stats) {
+export function calculateRecords(stats: RecordStats) {
   let wins = 0;
   let losses = 0;
   let draws = 0;
@@ -18,6 +18,14 @@ export function calculateRecords(stats: Stats) {
   }
 
   return { wins, losses, draws };
+}
+
+export function calculatePerformance(stats: RecordStats) {
+  const records = calculateRecords(stats);
+  const totalGames = records.wins + records.losses + records.draws;
+  const winPercentage = totalGames > 0 ? (records.wins / totalGames) * 100 : null;
+
+  return { ...records, totalGames, winPercentage };
 }
 
 export function getBestRating(stats: Stats): BestRating | null {

@@ -8,14 +8,15 @@
 export default async function fetchWithRetry(
   url: string,
   retries = 3,
-  delay = 1000
+  delay = 1000,
+  init?: RequestInit
 ): Promise<Response> {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, init);
     // Handles rate limiting issue from third party API
     if (!response.ok && response.status === 429 && retries > 0) {
       await new Promise(resolve => setTimeout(resolve, delay));
-      return await fetchWithRetry(url, retries - 1, delay * 2);
+      return await fetchWithRetry(url, retries - 1, delay * 2, init);
     }
 
     return response;
@@ -25,6 +26,6 @@ export default async function fetchWithRetry(
     }
 
     await new Promise(resolve => setTimeout(resolve, delay));
-    return await fetchWithRetry(url, retries - 1, delay * 2);
+    return await fetchWithRetry(url, retries - 1, delay * 2, init);
   }
 }

@@ -59,6 +59,24 @@ interface Player {
 
 export type GameType = keyof Stats;
 
+export type RecordStats = { [K in GameType]?: Pick<GameMode, 'record'> };
+export type RecentPeriod = '7' | '30' | '90' | '365';
+export type TimePeriod = 'all' | RecentPeriod;
+
+export interface RecentPerformance {
+  timestamp: number;
+  periods: { [K in RecentPeriod]: RecordStats };
+}
+
+export interface ArchivedGame {
+  white: Player;
+  black: Player;
+  end_time: number;
+  time_class: string;
+  rules: string;
+  rated: boolean;
+}
+
 export interface IWinStreak {
   current: number;
   since: number | null;

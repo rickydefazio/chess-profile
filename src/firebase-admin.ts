@@ -1,5 +1,5 @@
 import admin from 'firebase-admin';
-import { PlayerDocument } from './types';
+import { PlayerDocument, RecentPerformance } from './types';
 
 if (!admin.apps.length) {
   try {
@@ -56,3 +56,17 @@ export async function getPlayer(username: string) {
 }
 
 export default admin;
+
+export async function getCachedPerformance(
+  username: string
+): Promise<RecentPerformance | null> {
+  const snapshot = await db.collection('performance').doc(username).get();
+  return snapshot.exists ? (snapshot.data() as RecentPerformance) : null;
+}
+
+export async function cachePerformance(
+  username: string,
+  data: RecentPerformance
+) {
+  await db.collection('performance').doc(username).set(data);
+}
