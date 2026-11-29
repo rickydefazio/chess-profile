@@ -141,33 +141,35 @@ export default function Card({
             </button>
           ))}
         </div>
-        <div className='flex w-full flex-wrap justify-around gap-2'>
-          <label
-            htmlFor='my-modal-4'
-            className={'cursor-pointer'}
-            title='Current rating; unaffected by the time period'
-            onClick={() => handleModalOpen('Ratings', filteredStats)}
-          >
-            <div className='badge-secondary badge-outline badge font-bold'>
-              {bestRating
-                ? `Current ${formatGameTypes(bestRating.type)}: ${bestRating.rating}`
-                : 'No Rating'}
-            </div>
-          </label>
-          <label
-            htmlFor='my-modal-4'
-            className={'cursor-pointer'}
-            title='Current win streak across all game modes'
-            onClick={() => handleModalOpen('Win Streak', winStreak)}
-          >
-            <div className='badge-info badge-outline badge font-bold'>
-              Win Streak: {winStreak.current}{' '}
-              {winStreak.current >= 3 && (
-                <span className='pl-1 text-xs'>🔥</span>
-              )}
-            </div>
-          </label>
-        </div>
+        {selectedMode !== 'all' && (
+          <div className='flex w-full flex-wrap justify-around gap-2'>
+            <label
+              htmlFor='my-modal-4'
+              className={'cursor-pointer'}
+              title='Current rating; unaffected by the time period'
+              onClick={() => handleModalOpen('Ratings', filteredStats)}
+            >
+              <div className='badge-secondary badge-outline badge font-bold'>
+                {bestRating
+                  ? `Current ${formatGameTypes(bestRating.type)}: ${bestRating.rating}`
+                  : 'No Rating'}
+              </div>
+            </label>
+            <label
+              htmlFor='my-modal-4'
+              className={'cursor-pointer'}
+              title='Current win streak across all game modes'
+              onClick={() => handleModalOpen('Win Streak', winStreak)}
+            >
+              <div className='badge-info badge-outline badge font-bold'>
+                Win Streak: {winStreak.current}{' '}
+                {winStreak.current >= 3 && (
+                  <span className='pl-1 text-xs'>🔥</span>
+                )}
+              </div>
+            </label>
+          </div>
+        )}
         {performanceReady ? (
           <>
             <div className='stats shadow'>
