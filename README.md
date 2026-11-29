@@ -2,15 +2,13 @@
 
 A modern web application for viewing and analyzing Chess.com player statistics with an elegant UI and efficient caching system.
 
-![Chess Profile UI](public/screenshot.png)
-
 ## Overview
 
 Chess Profile is a Next.js application that allows users to search for Chess.com players and view their statistics in a beautifully designed interface. The application provides detailed insights into a player's performance, including:
 
-- Current rating across different game types
+- Current rating for the selected game mode
 - Win/loss/draw statistics
-- Current win streak
+- Win Streak across all game modes
 - Visual representation of performance metrics
 
 ## Architecture
@@ -45,15 +43,24 @@ The application follows a clean, layered architecture:
 1. Enter a valid Chess.com username in the search box
 2. View detailed statistics about the player
 3. Click on specific metrics to see additional details
-4. Filter by Rapid, Blitz, or Bullet and choose 7D, 30D, 90D, 1Y, or All
+4. Choose a Game mode: All, Rapid, Blitz, or Bullet
+5. Choose a Time period: 7D, 30D, 90D, 1Y, or All
 
-Recent periods count completed, rated standard-chess games in a rolling window;
-1Y covers the last 365 days.
-They filter wins, draws, losses, total games, win percentage, and the outcome
-detail tables. Ratings remain current and the overall streak spans all modes.
-Recent history loads on demand and its summaries are cached for one hour;
-Forever uses the existing profile stats. Win percentage includes draws in the
-total, and displays a dash when there are no games.
+Game mode All combines Rapid, Blitz, and Bullet. Time period All uses the
+existing lifetime profile stats. The other time periods count completed, rated
+standard-chess games in rolling windows: 7D, 30D, and 90D cover the last 7, 30,
+and 90 days; 1Y covers the last 365 days. Recent history loads on demand and
+its summaries are cached for one hour.
+
+Both filters apply to Wins, Draws, Losses, Total games, Win percentage, and the
+outcome detail tables. Win percentage includes draws in the total and displays
+a dash when there are no games.
+
+The current rating and Win Streak badges appear only when Rapid, Blitz, or
+Bullet is selected; both are hidden for Game mode All. The rating belongs to
+the selected mode and is unaffected by the time period. Win Streak counts
+consecutive wins across all game modes and is unaffected by either filter.
+Click either badge to see its details.
 
 Run `npm test` for date-window, result classification, archive, and API cache tests.
 
@@ -73,7 +80,7 @@ Run `npm test` for date-window, result classification, archive, and API cache te
 
 ## Potential Future Improvements
 
-- Add historical performance tracking over time
+- Add rating history charts over time
 - Add comparative analysis between players
 
 ## License

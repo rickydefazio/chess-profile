@@ -58,10 +58,6 @@ export default function Card({
   const { wins, draws, losses, totalGames, winPercentage } =
     calculatePerformance(filteredRecords);
   const performanceReady = selectedPeriod === 'all' || !!recentPerformance;
-  const modeLabel =
-    selectedMode === 'all'
-      ? 'Rapid, Blitz & Bullet'
-      : formatGameTypes(selectedMode);
   const bestRating = getBestRating(filteredStats);
 
   const getLastOnlineDisplay = () => {

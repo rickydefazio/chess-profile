@@ -18,6 +18,10 @@ export default function WinStreak({ data }: WinStreakProps) {
 
   return (
     <>
+      <p className='pb-2 text-center text-accent'>
+        Consecutive wins across all game modes. The game mode and time period
+        filters do not affect this streak.
+      </p>
       <p className='text-center'>
         <strong>Games:</strong> <span className='text-primary'>{current}</span>
       </p>

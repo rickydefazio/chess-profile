@@ -35,7 +35,8 @@ export default function Ratings({ data }: RatingsProps) {
   return (
     <>
       <p className='pb-2 text-center text-accent'>
-        The badge shows your <strong>highest rating</strong> among these modes:
+        Your <strong>current rating</strong> for the selected game mode.
+        The time period does not affect this rating.
       </p>
       <div className='overflow-x-auto'>
         <table className='table-zebra table w-full'>
