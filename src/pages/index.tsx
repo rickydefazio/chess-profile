@@ -29,6 +29,7 @@ export default function Home() {
       </div>
 
       <Search
+        isLoading={isLoading}
         setIsLoading={setIsLoading}
         setProfile={setProfile}
         setStats={setStats}

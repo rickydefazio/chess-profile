@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { DateTime } from 'luxon';
 import { useRef } from 'react';
 import ScreenshotButton from '../components/ScreenshotButton';
+import CopyProfileLinkButton from './CopyProfileLinkButton';
 import { getBestRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 
@@ -131,6 +132,7 @@ export default function Card({
           </div>
         </div>
         <div className='card-actions'>
+          <CopyProfileLinkButton key={username} username={username} />
           <a
             href={url}
             target='_blank'

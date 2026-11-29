@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Profile, StatsWithCalculated, IWinStreak } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
+import { useRouter } from 'next/router';
 
 interface FetchResponse {
   profile: Profile;
@@ -10,6 +11,7 @@ interface FetchResponse {
 }
 
 interface SearchProps {
+  isLoading: boolean;
   setProfile: React.Dispatch<React.SetStateAction<Profile | undefined>>;
   setStats: React.Dispatch<
     React.SetStateAction<StatsWithCalculated | undefined>
@@ -26,13 +28,19 @@ const requestInit = {
 };
 
 export default function Search({
+  isLoading,
   setProfile,
   setStats,
   setIsLoading,
   setNotFound,
   setWinStreak
 }: SearchProps) {
+  const router = useRouter();
+  const queryUsername = router.query.username;
+  const selectedUsername =
+    typeof queryUsername === 'string' ? cleanUsername(queryUsername) : '';
   const [username, setUsername] = useState('');
+  const [requestVersion, setRequestVersion] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -45,51 +53,77 @@ export default function Search({
     setUsername(e.target.value.trimStart().trimEnd());
   };
 
-  const handleApiResponse = async (profileResponse: Response) => {
-    const profileError = !profileResponse.ok;
+  useEffect(() => {
+    if (!router.isReady) return;
 
-    if (profileError) {
-      console.error('Error fetching data from the API');
+    const controller = new AbortController();
+    setProfile(undefined);
+    setStats(undefined);
+    setWinStreak({ current: 0, since: null });
+    setNotFound(false);
+    setUsername(selectedUsername);
 
-      setProfile(undefined);
-      setStats(undefined);
-      setWinStreak({
-        current: 0,
-        since: null
-      });
-      setNotFound(true);
+    if (!selectedUsername) {
       setIsLoading(false);
       return;
     }
 
-    // The data is already stored in Firestore by the API endpoint
-    const data: FetchResponse = await profileResponse.json();
-    setProfile(data.profile);
-    setStats(data.stats);
-    setWinStreak(data.winStreak);
-  };
+    setIsLoading(true);
+
+    const loadProfile = async () => {
+      try {
+        const response = await fetch(
+          `/api/profile?${new URLSearchParams({ username: selectedUsername })}`,
+          { ...requestInit, signal: controller.signal }
+        );
+        if (!response.ok) throw new Error('Error fetching data from the API');
+
+        const data: FetchResponse = await response.json();
+        if (controller.signal.aborted) return;
+
+        setProfile(data.profile);
+        setStats(data.stats);
+        setWinStreak(data.winStreak);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error(error);
+        setNotFound(true);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    };
+
+    void loadProfile();
+    return () => controller.abort();
+  }, [
+    router.isReady,
+    selectedUsername,
+    requestVersion,
+    setProfile,
+    setStats,
+    setWinStreak,
+    setNotFound,
+    setIsLoading
+  ]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
-    setNotFound(false);
-
     const cleanedUsername = cleanUsername(username);
+    if (!cleanedUsername || isLoading || !router.isReady) return;
 
-    try {
-      // The API will check Firestore first, then Chess.com API if needed
-      const profileResponse = await fetch(
-        `/api/profile?username=${cleanedUsername}`,
-        requestInit
-      );
-
-      await handleApiResponse(profileResponse);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setUsername('');
-      setIsLoading(false);
+    if (cleanedUsername === selectedUsername) {
+      setRequestVersion(version => version + 1);
+      return;
     }
+
+    await router.push(
+      {
+        pathname: router.pathname,
+        query: { ...router.query, username: cleanedUsername }
+      },
+      undefined,
+      { shallow: true, scroll: false }
+    );
   };
 
   return (
@@ -118,6 +152,7 @@ export default function Search({
           />
           <button
             type='submit'
+            disabled={isLoading || !username.trim() || !router.isReady}
             id='searchButton'
             aria-label='Search'
             className='btn-primary btn-square btn'
