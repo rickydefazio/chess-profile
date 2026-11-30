@@ -43,7 +43,7 @@ export default function Card({
     data: recentPerformance,
     error: historyError,
     retry
-  } = useRecentPerformance(profile.username, selectedPeriod !== 'all');
+  } = useRecentPerformance(profile.username);
   const { name, username, location, avatar, url, last_online, title } = profile;
   const filteredStats: Stats =
     selectedMode === 'all' ? stats : { [selectedMode]: stats[selectedMode] };

@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { RecentPerformance } from '@/types';
 
-export default function useRecentPerformance(
-  username: string,
-  enabled: boolean
-) {
+export default function useRecentPerformance(username: string) {
   const [data, setData] = useState<RecentPerformance>();
   const [error, setError] = useState(false);
   const [requestVersion, setRequestVersion] = useState(0);
 
   useEffect(() => {
-    if (!enabled || data) return;
+    // Prefetch every timeframe after the card mounts, without blocking its render.
+    if (data) return;
     const controller = new AbortController();
     setError(false);
 
@@ -35,7 +33,7 @@ export default function useRecentPerformance(
     };
     void load();
     return () => controller.abort();
-  }, [username, enabled, data, requestVersion]);
+  }, [username, data, requestVersion]);
 
   return {
     data,

@@ -21,7 +21,7 @@ export default function Home() {
   }>({ title: '', data: null });
 
   return (
-    <main className='glass flex min-h-screen flex-col items-center justify-center'>
+    <main className='glass flex min-h-screen flex-col items-center justify-center py-[50px]'>
       <Modal content={modalContent} />
 
       <div className='hero-content text-center'>
