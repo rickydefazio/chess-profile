@@ -15,7 +15,7 @@
     "daisyui": "^3",
     "firebase-admin": "^13.10.0",
     "luxon": "^3.7.2",
-    "next": "^15.5.22",
+    "next": "^15.5.29",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "tailwindcss": "^3"
@@ -29,13 +29,17 @@
     "@types/react-dom": "19.2.4",
     "autoprefixer": "^10.5.4",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^15.5.22",
+    "eslint-config-next": "^15.5.29",
     "postcss": "^8.5.25",
     "prettier-plugin-tailwindcss": "^0.6.14",
     "typescript": "^5.9.3"
   },
   "overrides": {
     "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.4"
+    "@types/react-dom": "19.2.4",
+    "next": {
+      "postcss": "$postcss"
+    },
+    "uuid": "^11.1.1"
   }
 }
