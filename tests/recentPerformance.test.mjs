@@ -9,12 +9,17 @@ import ts from 'typescript';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 const { Settings } = require('luxon');
+const { renderToStaticMarkup } = require('react-dom/server');
 
 // Compile the existing TypeScript without adding a test runner dependency.
 function loadTs(relativePath, overrides = {}) {
   const filename = path.resolve(root, relativePath);
   const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true }
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
+      jsx: ts.JsxEmit.ReactJSX
+    }
   }).outputText;
   const exports = {};
   const localRequire = (specifier) => {
@@ -302,4 +307,228 @@ test('cache outages do not prevent fresh performance from being returned', async
   await handler({ method: 'GET', query: { username: 'example' } }, response);
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.body, performance);
+});
+
+test('win streaks count each mode independently within the last 90 days', async (t) => {
+  const previousNow = Settings.now;
+  Settings.now = () => asOf * 1000;
+  t.after(() => { Settings.now = previousNow; });
+
+  const months = {
+    '2026/01': [
+      game(3, 'agreed', { time_class: 'bullet' }),
+      game(1),
+      game(1.5, 'win', { rated: false }),
+      game(2, 'resigned', { rated: false }),
+      game(1, 'win', { time_class: 'blitz', rated: false }),
+      game(4, 'win', { time_class: 'bullet' }),
+      game(2, 'resigned', { time_class: 'blitz' }),
+      game(3, 'resigned', { rules: 'chess960' }),
+      game(3, 'resigned', { time_class: 'daily' })
+    ],
+    '2025/12': undefined,
+    '2025/11': [],
+    '2025/10': [
+      game(90, 'win', {
+        white: { username: 'Opponent', result: 'resigned' },
+        black: { username: 'eXaMpLe', result: 'win' }
+      }),
+      game(90 + 1 / 86400),
+      game(71, 'win', { time_class: 'blitz' })
+    ],
+    '2025/09': [game(100)]
+  };
+  const calls = [];
+  const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
+    './fetchWithRetry': async (url) => {
+      const month = url.slice(-7);
+      calls.push(month);
+      return months[month]
+        ? { ok: true, json: async () => ({ games: months[month] }) }
+        : { ok: false, status: 404 };
+    }
+  }).default;
+
+  assert.deepEqual(await getWinStreaks('EXAMPLE'), {
+    chess_rapid: { current: 2, since: game(90).end_time },
+    chess_blitz: { current: 0, since: null },
+    chess_bullet: { current: 0, since: null }
+  });
+  assert.deepEqual(calls, ['2026/01', '2025/12', '2025/11', '2025/10']);
+});
+
+test('win streaks fetch every archive month that overlaps the 90-day window', async (t) => {
+  const previousNow = Settings.now;
+  Settings.now = () => Date.UTC(2025, 4, 1, 12);
+  t.after(() => { Settings.now = previousNow; });
+  const cutoff = Date.UTC(2025, 0, 31, 12) / 1000;
+  const calls = [];
+  const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
+    './fetchWithRetry': async (url) => {
+      const month = url.slice(-7);
+      calls.push(month);
+      return {
+        ok: true,
+        json: async () => ({
+          games: month === '2025/01' ? [game(0, 'win', { end_time: cutoff })] : []
+        })
+      };
+    }
+  }).default;
+  const streaks = await getWinStreaks('example');
+  assert.deepEqual(streaks.chess_rapid, { current: 1, since: cutoff });
+  assert.deepEqual(calls, ['2025/05', '2025/04', '2025/03', '2025/02', '2025/01']);
+});
+
+test('win streak scanning stops when all three modes reach a non-win', async (t) => {
+  const previousNow = Settings.now;
+  Settings.now = () => asOf * 1000;
+  t.after(() => { Settings.now = previousNow; });
+  let calls = 0;
+  const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
+    './fetchWithRetry': async () => {
+      calls++;
+      return { ok: true, json: async () => ({ games: [
+        game(1, 'win', { time_class: 'blitz' }),
+        game(2, 'resigned', { time_class: 'blitz' }),
+        game(3, 'agreed', { time_class: 'bullet' }),
+        game(4, 'resigned'),
+        game(5, 'win', { time_class: 'blitz' })
+      ] }) };
+    }
+  }).default;
+
+  const streaks = await getWinStreaks('example');
+  assert.deepEqual(streaks.chess_blitz, { current: 1, since: game(1).end_time });
+  assert.equal(calls, 1);
+});
+
+test('profile API refreshes a legacy cache and reuses per-mode streaks', async () => {
+  let cached = { timestamp: asOf, data: { winStreak: { current: 7, since: asOf } } };
+  let streakLookups = 0;
+  const winStreaks = {
+    chess_rapid: { current: 2, since: asOf },
+    chess_blitz: { current: 1, since: asOf },
+    chess_bullet: { current: 0, since: null }
+  };
+  const handler = loadTs('src/pages/api/profile.ts', {
+    '@/middlewares/authMiddleware': (handler) => handler,
+    '@/firebase-admin': {
+      getPlayer: async () => cached,
+      updatePlayer: async (_username, document) => { cached = document; }
+    },
+    '@/utils/withinTimeFrame': () => true,
+    '@/utils/fetchWithRetry': async () => ({ ok: true, json: async () => ({}) }),
+    '@/utils/getWinStreaks': async () => {
+      streakLookups++;
+      return winStreaks;
+    }
+  }).default;
+
+  for (let request = 0; request < 2; request++) {
+    const response = responseRecorder();
+    await handler({ query: { username: 'EXAMPLE' } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.body.winStreaks, winStreaks);
+    assert.deepEqual(cached.data, response.body);
+  }
+  assert.equal(streakLookups, 1);
+
+  for (const oldCacheField of ['winStreakDays', 'winStreakRatedOnly']) {
+    delete cached[oldCacheField];
+    const response = responseRecorder();
+    await handler({ query: { username: 'example' } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.body.winStreaks, winStreaks);
+    assert.equal(cached.winStreakDays, 90);
+    assert.equal(cached.winStreakRatedOnly, true);
+  }
+  assert.equal(streakLookups, 3);
+});
+
+test('profile API keeps the profile available when streak archives fail', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const handler = loadTs('src/pages/api/profile.ts', {
+    '@/middlewares/authMiddleware': (handler) => handler,
+    '@/firebase-admin': {
+      getPlayer: async () => null,
+      createPlayer: async () => assert.fail('Cached an incomplete profile')
+    },
+    '@/utils/fetchWithRetry': async () => ({ ok: true, json: async () => ({}) }),
+    '@/utils/getWinStreaks': async () => { throw new Error('Archive unavailable'); }
+  }).default;
+  const response = responseRecorder();
+  await handler({ query: { username: 'example' } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.winStreaks, null);
+});
+
+test('mode selection updates the streak badge and its details independently of the period', () => {
+  const state = [];
+  let stateIndex = 0;
+  const Card = loadTs('src/components/Card.tsx', {
+    react: {
+      useState(initial) {
+        const index = stateIndex++;
+        state[index] ??= initial;
+        return [state[index], (value) => { state[index] = value; }];
+      }
+    },
+    'next/image': () => null,
+    '../../public/defaultImage.jpg': '',
+    './CopyProfileLinkButton': () => null,
+    '@/hooks/useRecentPerformance': () => ({})
+  }).default;
+  const WinStreak = loadTs('src/components/WinStreak.tsx').default;
+  const winStreaks = {
+    chess_rapid: { current: 3, since: asOf },
+    chess_blitz: { current: 1, since: asOf + 86400 },
+    chess_bullet: { current: 0, since: null }
+  };
+  let modal;
+  const renderCard = () => {
+    stateIndex = 0;
+    return Card({
+      profile: { username: 'example' },
+      stats: {},
+      winStreaks,
+      setModalContent: (content) => { modal = content; }
+    });
+  };
+  const find = (node, matches) => {
+    if (Array.isArray(node)) return node.map((child) => find(child, matches)).find(Boolean);
+    if (!node?.props) return undefined;
+    return matches(node) ? node : find(node.props.children, matches);
+  };
+  const select = (label) => {
+    find(renderCard(), (node) =>
+      node.type === 'button' && node.props.children === label
+    ).props.onClick();
+  };
+  const badge = (mode) => find(renderCard(), (node) =>
+    node.props.title === `Current ${mode} win streak`
+  );
+
+  assert.doesNotMatch(renderToStaticMarkup(renderCard()), /Win Streak/);
+  for (const [mode, count, key] of [
+    ['Rapid', 3, 'chess_rapid'],
+    ['Blitz', 1, 'chess_blitz'],
+    ['Bullet', 0, 'chess_bullet']
+  ]) {
+    select(mode);
+    const selectedBadge = badge(mode);
+    const badgeHtml = renderToStaticMarkup(selectedBadge);
+    assert.match(badgeHtml, new RegExp(`Win Streak: ${count}`));
+    assert.equal(badgeHtml.includes('🔥'), count >= 3);
+    selectedBadge.props.onClick();
+    assert.deepEqual(modal.data, { ...winStreaks[key], mode: key });
+    const details = renderToStaticMarkup(WinStreak({ data: modal.data }));
+    assert.match(details, new RegExp(`Consecutive rated ${mode} wins in the last 90 days`));
+    assert.equal(details.includes('Since:'), count > 0);
+  }
+  select('Rapid');
+  select('7D');
+  assert.match(renderToStaticMarkup(badge('Rapid')), /Win Streak: 3/);
+  select('All');
+  assert.doesNotMatch(renderToStaticMarkup(renderCard()), /Win Streak/);
 });

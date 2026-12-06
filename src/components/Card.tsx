@@ -1,40 +1,37 @@
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
   GameType,
-  IWinStreak,
   Profile,
   RecordStats,
   Stats,
   StatsWithCalculated,
-  TimePeriod
+  TimePeriod,
+  WinStreakDetails,
+  WinStreaks
 } from '@/types';
 import { calculatePerformance, getBestRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
+import { GAME_TYPES } from '@/utils/isGameType';
 import { DateTime } from 'luxon';
 import Image from 'next/image';
 import { useState } from 'react';
 import defaultImage from '../../public/defaultImage.jpg';
 import CopyProfileLinkButton from './CopyProfileLinkButton';
 
-const GAME_MODES = [
-  'all',
-  'chess_rapid',
-  'chess_blitz',
-  'chess_bullet'
-] as const;
+const GAME_MODES = ['all', ...GAME_TYPES] as const;
 type SelectedMode = 'all' | GameType;
 
 interface CardProps {
   profile: Profile;
   stats: StatsWithCalculated;
-  winStreak: IWinStreak;
+  winStreaks: WinStreaks | null;
   setModalContent: React.Dispatch<React.SetStateAction<any>>;
 }
 
 export default function Card({
   profile,
   stats,
-  winStreak,
+  winStreaks,
   setModalContent
 }: CardProps) {
   const [selectedMode, setSelectedMode] = useState<SelectedMode>('all');
@@ -59,6 +56,7 @@ export default function Card({
     calculatePerformance(filteredRecords);
   const performanceReady = selectedPeriod === 'all' || !!recentPerformance;
   const bestRating = getBestRating(filteredStats);
+  const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
   const getLastOnlineDisplay = () => {
     if (!last_online) return 'Never';
@@ -69,7 +67,7 @@ export default function Card({
 
   const handleModalOpen = (
     title: string,
-    data: Stats | RecordStats | IWinStreak
+    data: Stats | RecordStats | WinStreakDetails
   ) => {
     setModalContent({ title, data });
   };
@@ -151,19 +149,27 @@ export default function Card({
                   : 'No Rating'}
               </div>
             </label>
-            <label
-              htmlFor='my-modal-4'
-              className={'cursor-pointer'}
-              title='Current win streak across all game modes'
-              onClick={() => handleModalOpen('Win Streak', winStreak)}
-            >
-              <div className='badge-info badge-outline badge font-bold'>
-                Win Streak: {winStreak.current}{' '}
-                {winStreak.current >= 3 && (
-                  <span className='pl-1 text-xs'>🔥</span>
-                )}
-              </div>
-            </label>
+            {winStreak ? (
+              <label
+                htmlFor='my-modal-4'
+                className='cursor-pointer'
+                title={`Current ${formatGameTypes(selectedMode)} win streak`}
+                onClick={() =>
+                  handleModalOpen('Win Streak', { ...winStreak, mode: selectedMode })
+                }
+              >
+                <div className='badge-info badge-outline badge font-bold'>
+                  Win Streak: {winStreak.current}{' '}
+                  {winStreak.current >= 3 && (
+                    <span className='pl-1 text-xs'>🔥</span>
+                  )}
+                </div>
+              </label>
+            ) : (
+              <span className='badge-info badge-outline badge font-bold'>
+                Win Streak: Unavailable
+              </span>
+            )}
           </div>
         )}
         {performanceReady ? (

@@ -1,7 +1,7 @@
 import type { GameType } from '@/types';
 
+export const GAME_TYPES = ['chess_rapid', 'chess_blitz', 'chess_bullet'] as const;
+
 export default function isGameType(key: string): key is GameType {
-  return (
-    key === 'chess_blitz' || key === 'chess_bullet' || key === 'chess_rapid'
-  );
+  return GAME_TYPES.some(mode => mode === key);
 }

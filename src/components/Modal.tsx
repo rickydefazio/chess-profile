@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import type { Stats, IWinStreak, RecordStats } from '@/types';
+import type { Stats, RecordStats, WinStreakDetails } from '@/types';
 import ModalContent from './ModalContent';
 
 interface ModalProps {
   content: {
     title: string;
-    data: IWinStreak | Stats | RecordStats;
+    data: WinStreakDetails | Stats | RecordStats;
   };
 }
 

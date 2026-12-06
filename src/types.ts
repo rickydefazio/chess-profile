@@ -46,12 +46,6 @@ interface Record {
   draw: number;
 }
 
-export interface Game {
-  white: Player;
-  black: Player;
-  [key: string]: any;
-}
-
 interface Player {
   username: string;
   result: string;
@@ -77,18 +71,28 @@ export interface ArchivedGame {
   rated: boolean;
 }
 
+export const WIN_STREAK_DAYS = 90;
+
 export interface IWinStreak {
   current: number;
   since: number | null;
 }
 
+export type WinStreaks = { [Mode in GameType]: IWinStreak };
+
+export interface WinStreakDetails extends IWinStreak {
+  mode: GameType;
+}
+
 export interface PlayerDocument {
   username: string;
   timestamp: number;
+  winStreakDays: number;
+  winStreakRatedOnly: boolean;
   data: {
     profile: Profile;
     stats: StatsWithCalculated;
-    winStreak: IWinStreak;
+    winStreaks: WinStreaks;
     timestamp: number;
   };
 }

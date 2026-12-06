@@ -1,12 +1,14 @@
-import type { IWinStreak } from '@/types';
+import type { WinStreakDetails } from '@/types';
+import { WIN_STREAK_DAYS } from '@/types';
+import formatGameTypes from '@/utils/formatGameTypes';
 import { DateTime } from 'luxon';
 
 interface WinStreakProps {
-  data: IWinStreak;
+  data: WinStreakDetails;
 }
 
 export default function WinStreak({ data }: WinStreakProps) {
-  const { current, since } = data;
+  const { current, since, mode } = data;
   let dateTime;
   let formattedDate;
   let formattedTime;
@@ -19,8 +21,8 @@ export default function WinStreak({ data }: WinStreakProps) {
   return (
     <>
       <p className='pb-2 text-center text-accent'>
-        Consecutive wins across all game modes. The game mode and time period
-        filters do not affect this streak.
+        Consecutive rated {formatGameTypes(mode)} wins in the last{' '}
+        {WIN_STREAK_DAYS} days.
       </p>
       <p className='text-center'>
         <strong>Games:</strong> <span className='text-primary'>{current}</span>

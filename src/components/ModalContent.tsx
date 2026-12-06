@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Stats, IWinStreak, RecordStats } from '@/types';
+import type { Stats, RecordStats, WinStreakDetails } from '@/types';
 import WinStreak from '@/components/WinStreak';
 import Ratings from '@/components/Ratings';
 import Wins from '@/components/Wins';
@@ -8,13 +8,13 @@ import Losses from '@/components/Losses';
 
 interface ModalContentProps {
   title: string;
-  data: IWinStreak | Stats | RecordStats;
+  data: WinStreakDetails | Stats | RecordStats;
 }
 
 export default function ModalContent({ title, data }: ModalContentProps) {
   switch (title) {
     case 'Win Streak':
-      return <WinStreak data={data as IWinStreak} />;
+      return <WinStreak data={data as WinStreakDetails} />;
     case 'Ratings':
       return <Ratings data={data as Stats} />;
     case 'Wins':

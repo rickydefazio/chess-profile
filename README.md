@@ -8,7 +8,7 @@ Chess Profile is a Next.js application that allows users to search for Chess.com
 
 - Current rating for the selected game mode
 - Win/loss/draw statistics
-- Win Streak across all game modes
+- Current win streak for the selected game mode
 - Visual representation of performance metrics
 
 ## Architecture
@@ -59,8 +59,9 @@ a dash when there are no games.
 The current rating and Win Streak badges appear only when Rapid, Blitz, or
 Bullet is selected; both are hidden for Game mode All. The rating belongs to
 the selected mode and is unaffected by the time period. Win Streak counts
-consecutive wins across all game modes and is unaffected by either filter.
-Click either badge to see its details.
+consecutive wins in the selected mode, using rated standard chess games from the
+last 90 days. Losses and draws in that mode end the streak. The time period
+filter has no effect on the streak. Click either badge to see its details.
 
 Run `npm test` for date-window, result classification, archive, and API cache tests.
 

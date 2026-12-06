@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Profile, StatsWithCalculated, IWinStreak } from '@/types';
+import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
 import { useRouter } from 'next/router';
 
 interface FetchResponse {
   profile: Profile;
   stats: StatsWithCalculated;
-  winStreak: IWinStreak;
+  winStreaks: WinStreaks | null;
   timestamp: number;
 }
 
@@ -16,7 +16,7 @@ interface SearchProps {
   setStats: React.Dispatch<
     React.SetStateAction<StatsWithCalculated | undefined>
   >;
-  setWinStreak: React.Dispatch<React.SetStateAction<IWinStreak>>;
+  setWinStreaks: React.Dispatch<React.SetStateAction<WinStreaks | null>>;
   setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
   setNotFound: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -33,7 +33,7 @@ export default function Search({
   setStats,
   setIsLoading,
   setNotFound,
-  setWinStreak
+  setWinStreaks
 }: SearchProps) {
   const router = useRouter();
   const queryUsername = router.query.username;
@@ -59,7 +59,7 @@ export default function Search({
     const controller = new AbortController();
     setProfile(undefined);
     setStats(undefined);
-    setWinStreak({ current: 0, since: null });
+    setWinStreaks(null);
     setNotFound(false);
     setUsername(selectedUsername);
 
@@ -83,7 +83,7 @@ export default function Search({
 
         setProfile(data.profile);
         setStats(data.stats);
-        setWinStreak(data.winStreak);
+        setWinStreaks(data.winStreaks);
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error(error);
@@ -101,7 +101,7 @@ export default function Search({
     requestVersion,
     setProfile,
     setStats,
-    setWinStreak,
+    setWinStreaks,
     setNotFound,
     setIsLoading
   ]);
