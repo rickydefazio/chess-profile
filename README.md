@@ -89,7 +89,11 @@ Run `npm test` for date-window, result classification, archive, and API cache te
 
 ## License
 
-[MIT](LICENSE)
+© 2023–2026 Ricky DeFazio. [All rights reserved](LICENSE).
+
+Prospective employers are welcome to review the source on GitHub. Please
+avoid forking or cloning this repository and ask for written permission
+before reusing my code.
 
 ## Author
 
