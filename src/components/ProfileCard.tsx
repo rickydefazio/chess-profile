@@ -1,13 +1,6 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter
-} from '@/components/ui/card';
+import ProfileHeader from './ProfileHeader';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
@@ -19,23 +12,41 @@ import type {
   TimePeriod,
   WinStreaks
 } from '@/types';
-import { getBestRating } from '@/utils/calculateStats';
+import { calculatePerformance } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { GAME_TYPES } from '@/utils/isGameType';
-import { DateTime } from 'luxon';
-import Image from 'next/image';
 import { useState } from 'react';
-import defaultImage from '../../public/defaultImage.jpg';
-import CopyProfileLinkButton from './CopyProfileLinkButton';
 import Performance from './Performance';
-import StatDialog from './StatDialog';
+import Metric from './Metric';
+import {
+  CalendarDays,
+  ChartNoAxesColumn,
+  ChevronDown,
+  Clock,
+  Flame,
+  Gauge,
+  LayoutGrid,
+  Percent,
+  Swords,
+  Zap
+} from 'lucide-react';
 import StatTable from './StatTable';
 import WinStreak from './WinStreak';
 
 const GAME_MODES = ['all', ...GAME_TYPES] as const;
-const TIME_PERIODS = ['7', '30', '90', '365', 'all'] as const;
-const filterItemClassName =
-  'flex-1 px-1 font-semibold uppercase data-[state=on]:bg-primary data-[state=on]:text-primary-foreground';
+const modeIcons = {
+  all: LayoutGrid,
+  chess_rapid: Clock,
+  chess_blitz: Zap,
+  chess_bullet: Gauge
+};
+const periods = [
+  ['all', 'All time'],
+  ['7', 'Last 7 days'],
+  ['30', 'Last 30 days'],
+  ['90', 'Last 90 days'],
+  ['365', 'Last year']
+] as const;
 type SelectedMode = 'all' | GameType;
 
 interface ProfileCardProps {
@@ -56,7 +67,6 @@ export default function ProfileCard({
     error: historyError,
     retry
   } = useRecentPerformance(profile.username);
-  const { name, username, location, avatar, url, last_online, title } = profile;
   const filteredStats: Stats =
     selectedMode === 'all' ? stats : { [selectedMode]: stats[selectedMode] };
   const periodStats: RecordStats =
@@ -68,176 +78,138 @@ export default function ProfileCard({
       ? periodStats
       : { [selectedMode]: periodStats[selectedMode] };
   const performanceReady = selectedPeriod === 'all' || !!recentPerformance;
-  const bestRating = getBestRating(filteredStats);
+  const performance = performanceReady
+    ? calculatePerformance(filteredRecords)
+    : null;
+  const rating =
+    selectedMode === 'all' ? null : stats[selectedMode]?.last.rating;
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
-  const getLastOnlineDisplay = () => {
-    if (!last_online) return 'Never';
-    return DateTime.fromSeconds(last_online)
-      .setZone('local')
-      .toFormat("MMMM d, yyyy 'at' h:mm a");
-  };
-
   return (
-    <Card className='w-full max-w-96 gap-2 rounded-2xl border-0 pt-4 pb-8 text-center shadow-xl'>
-      <CardHeader className='gap-0 px-3 wrap-anywhere'>
-        <CardTitle className='text-xl'>
-          <h2>
-            {name ?? username}
-            {title && (
-              <span className='ml-2 text-sm text-secondary'>({title})</span>
-            )}
-          </h2>
-        </CardTitle>
-        <p className='text-primary'>{location ?? 'Location Unknown'}</p>
-        <p className='pt-1 text-sm text-yellow-50/60'>
-          📆 {getLastOnlineDisplay()}
-        </p>
-        <Image
-          unoptimized
-          src={avatar ?? defaultImage}
-          key={avatar}
-          width={250}
-          height={500}
-          alt={`Profile picture of ${name ?? username}`}
-          className='mx-auto mt-10 mb-6 size-48 rounded-full object-cover'
-          priority
-        />
-      </CardHeader>
-      <CardContent className='flex flex-col items-center gap-2 px-3 sm:px-8'>
+    <div className='space-y-3 sm:space-y-5'>
+      <ProfileHeader profile={profile} />
+      <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <ToggleGroup
           type='single'
           aria-label='Game mode'
-          size='sm'
           spacing={1}
-          className='w-full'
+          className='w-full rounded-xl border bg-navigation/25 p-1 sm:w-auto'
           value={selectedMode}
           onValueChange={value => {
             const mode = GAME_MODES.find(mode => mode === value);
             if (mode) setSelectedMode(mode);
           }}
         >
-          {GAME_MODES.map(mode => (
-            <ToggleGroupItem
-              key={mode}
-              value={mode}
-              className={filterItemClassName}
-            >
-              {mode === 'all' ? 'All' : formatGameTypes(mode)}
-            </ToggleGroupItem>
-          ))}
+          {GAME_MODES.map(mode => {
+            const Icon = modeIcons[mode];
+            return (
+              <ToggleGroupItem
+                key={mode}
+                value={mode}
+                className='h-10 flex-1 gap-1 rounded-lg px-1 text-foreground/80 data-[state=on]:bg-primary/15 data-[state=on]:text-primary sm:flex-none sm:gap-2 sm:px-3'
+              >
+                <Icon className='size-4 max-[380px]:hidden' />
+                {mode === 'all' ? 'All' : formatGameTypes(mode)}
+              </ToggleGroupItem>
+            );
+          })}
         </ToggleGroup>
-        <ToggleGroup
-          type='single'
-          aria-label='Time period'
-          size='sm'
-          spacing={1}
-          className='w-full'
-          value={selectedPeriod}
-          onValueChange={value => {
-            const period = TIME_PERIODS.find(period => period === value);
-            if (period) setSelectedPeriod(period);
-          }}
-        >
-          {TIME_PERIODS.map(period => (
-            <ToggleGroupItem
-              key={period}
-              value={period}
-              className={filterItemClassName}
-            >
-              {period === 'all'
-                ? 'All'
-                : period === '365'
-                  ? '1Y'
-                  : `${period}D`}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <label className='relative flex items-center'>
+          <CalendarDays className='pointer-events-none absolute left-3 size-4 text-secondary' />
+          <select
+            aria-label='Time period'
+            className='h-11 w-full cursor-pointer appearance-none rounded-xl border bg-panel pr-9 pl-10 text-sm font-medium hover:border-secondary/50 focus-visible:outline-2 focus-visible:outline-ring'
+            value={selectedPeriod}
+            onChange={event => {
+              const period = periods.find(
+                ([key]) => key === event.target.value
+              );
+              if (period) setSelectedPeriod(period[0]);
+            }}
+          >
+            {periods.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className='pointer-events-none absolute right-3 size-4' />
+        </label>
+      </div>
+      <section
+        aria-label='Player statistics'
+        className={`grid grid-cols-2 gap-2 sm:gap-4 ${selectedMode !== 'all' ? 'md:grid-cols-4' : ''}`}
+      >
         {selectedMode !== 'all' && (
-          <div className='flex w-full flex-wrap justify-around gap-2'>
-            <StatDialog
-              title='Ratings'
-              trigger={
-                <Badge
-                  asChild
-                  variant='outline'
-                  className='border-current text-sm font-bold text-secondary hover:bg-secondary/10'
-                >
-                  <button
-                    type='button'
-                    title='Current rating; unaffected by the time period'
-                  >
-                    {bestRating
-                      ? `Current ${formatGameTypes(bestRating.type)}: ${bestRating.rating}`
-                      : 'No Rating'}
-                  </button>
-                </Badge>
-              }
+          <>
+            <Metric
+              label='Rating'
+              value={rating?.toLocaleString('en-US') ?? '—'}
+              icon={ChartNoAxesColumn}
+              color='text-secondary'
             >
-              <p className='text-accent'>
-                Your <strong>current rating</strong> for the selected game mode.
-                The time period does not affect this rating.
+              <p>
+                Current {formatGameTypes(selectedMode)} rating, independent of
+                the selected period.
               </p>
               <StatTable metric='rating' data={filteredStats} />
-            </StatDialog>
-            {winStreak ? (
-              <StatDialog
-                title='Win Streak'
-                trigger={
-                  <Badge
-                    asChild
-                    variant='outline'
-                    className='border-current text-sm font-bold text-info hover:bg-info/10'
-                  >
-                    <button
-                      type='button'
-                      title={`Current ${formatGameTypes(selectedMode)} win streak`}
-                    >
-                      Win Streak: {winStreak.current}
-                      {winStreak.current >= 3 && (
-                        <span className='text-xs'>🔥</span>
-                      )}
-                    </button>
-                  </Badge>
-                }
-              >
+            </Metric>
+            <Metric
+              label='Win streak'
+              value={winStreak?.current.toString() ?? '—'}
+              icon={Flame}
+              filled={!!winStreak && winStreak.current >= 3}
+              color='text-accent'
+            >
+              {winStreak ? (
                 <WinStreak data={{ ...winStreak, mode: selectedMode }} />
-              </StatDialog>
-            ) : (
-              <Badge
-                variant='outline'
-                className='border-current text-sm font-bold text-info'
-              >
-                Win Streak: Unavailable
-              </Badge>
-            )}
-          </div>
+              ) : (
+                <p>Win streak data is unavailable.</p>
+              )}
+            </Metric>
+          </>
         )}
-        {performanceReady ? (
-          <Performance records={filteredRecords} />
-        ) : historyError ? (
-          <Alert>
-            <AlertDescription className='justify-items-center gap-2 text-foreground'>
-              Recent game history is unavailable.
-              <Button type='button' size='sm' variant='outline' onClick={retry}>
-                Try again
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <p role='status' className='py-4 text-sm motion-safe:animate-pulse'>
-            Loading recent games…
-          </p>
-        )}
-      </CardContent>
-      <CardFooter className='flex-wrap justify-center gap-2 px-2'>
-        <CopyProfileLinkButton key={username} username={username} />
-        <Button asChild className='h-12 font-semibold uppercase'>
-          <a href={url} target='_blank' rel='noopener noreferrer'>
-            View Profile
-          </a>
-        </Button>
-      </CardFooter>
-    </Card>
+        <Metric
+          label='Games'
+          value={performance?.totalGames.toLocaleString('en-US') ?? '—'}
+          icon={Swords}
+          color='text-foreground'
+        />
+        <Metric
+          label='Win rate'
+          value={
+            performance?.winPercentage == null
+              ? '—'
+              : `${performance.winPercentage.toFixed(1)}%`
+          }
+          icon={Percent}
+          color='text-info'
+        />
+      </section>
+      <p className='text-xs text-muted-foreground sm:text-sm'>
+        {selectedMode === 'all'
+          ? 'Choose a game mode to see the current rating and win streak.'
+          : 'The date filter only affects game results.'}
+      </p>
+      {performance ? (
+        <Performance records={filteredRecords} summary={performance} />
+      ) : historyError ? (
+        <Alert>
+          <AlertDescription className='justify-items-center gap-2 text-foreground'>
+            Recent game history is unavailable.
+            <Button type='button' size='sm' variant='outline' onClick={retry}>
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <p
+          role='status'
+          className='py-4 text-center text-sm motion-safe:animate-pulse'
+        >
+          Loading recent games…
+        </p>
+      )}
+    </div>
   );
 }

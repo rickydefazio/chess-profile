@@ -22,9 +22,9 @@ export default function StatDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className='max-h-[90dvh] w-80 overflow-y-auto rounded-2xl border-2 border-foreground bg-popover text-center text-popover-foreground sm:max-w-sm'
+        className='max-h-[90dvh] w-80 overflow-y-auto rounded-2xl border bg-panel text-center text-popover-foreground sm:max-w-sm'
       >
-        <DialogTitle className='text-2xl font-bold text-info'>
+        <DialogTitle className='text-xl font-bold text-secondary'>
           {title}
         </DialogTitle>
         {children}

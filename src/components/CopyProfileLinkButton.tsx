@@ -1,3 +1,4 @@
+import { Check, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import cleanUsername from '@/utils/cleanUsername';
@@ -32,14 +33,15 @@ export default function CopyProfileLinkButton({
       <Button
         type='button'
         variant='outline'
-        className='h-12 border-current font-semibold uppercase hover:bg-foreground hover:text-card dark:border-current dark:bg-transparent dark:hover:bg-foreground'
+        className='h-10 min-w-28 rounded-xl bg-transparent hover:bg-muted hover:text-foreground'
         onClick={copyLink}
       >
-        {status === 'copied' ? 'Link copied!' : 'Copy link'}
+        {status === 'copied' ? <Check /> : <Link2 />}
+        {status === 'copied' ? 'Copied!' : 'Copy link'}
       </Button>
       <span
         role='status'
-        className={status === 'error' ? 'w-full text-sm' : 'sr-only'}
+        className={status === 'error' ? 'w-full text-sm text-accent' : 'sr-only'}
       >
         {status === 'copied' && 'Profile link copied to clipboard.'}
         {status === 'error' &&
