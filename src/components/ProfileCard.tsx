@@ -7,7 +7,6 @@ import type {
   GameType,
   Profile,
   RecordStats,
-  Stats,
   StatsWithCalculated,
   TimePeriod,
   WinStreaks
@@ -30,8 +29,6 @@ import {
   Swords,
   Zap
 } from 'lucide-react';
-import StatTable from './StatTable';
-import WinStreak from './WinStreak';
 
 const GAME_MODES = ['all', ...GAME_TYPES] as const;
 const modeIcons = {
@@ -67,8 +64,6 @@ export default function ProfileCard({
     error: historyError,
     retry
   } = useRecentPerformance(profile.username);
-  const filteredStats: Stats =
-    selectedMode === 'all' ? stats : { [selectedMode]: stats[selectedMode] };
   const periodStats: RecordStats =
     selectedPeriod === 'all'
       ? stats
@@ -147,26 +142,14 @@ export default function ProfileCard({
               value={rating?.toLocaleString('en-US') ?? '—'}
               icon={ChartNoAxesColumn}
               color='text-secondary'
-            >
-              <p>
-                Current {formatGameTypes(selectedMode)} rating, independent of
-                the selected period.
-              </p>
-              <StatTable metric='rating' data={filteredStats} />
-            </Metric>
+            />
             <Metric
               label='Win streak'
               value={winStreak?.current.toString() ?? '—'}
               icon={Flame}
               filled={!!winStreak && winStreak.current >= 3}
               color='text-accent'
-            >
-              {winStreak ? (
-                <WinStreak data={{ ...winStreak, mode: selectedMode }} />
-              ) : (
-                <p>Win streak data is unavailable.</p>
-              )}
-            </Metric>
+            />
           </>
         )}
         <Metric
@@ -192,7 +175,7 @@ export default function ProfileCard({
           : 'The date filter only affects game results.'}
       </p>
       {performance ? (
-        <Performance records={filteredRecords} summary={performance} />
+        <Performance summary={performance} />
       ) : historyError ? (
         <Alert>
           <AlertDescription className='justify-items-center gap-2 text-foreground'>

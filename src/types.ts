@@ -80,10 +80,6 @@ export interface IWinStreak {
 
 export type WinStreaks = { [Mode in GameType]: IWinStreak };
 
-export interface WinStreakDetails extends IWinStreak {
-  mode: GameType;
-}
-
 export interface PlayerDocument {
   username: string;
   timestamp: number;

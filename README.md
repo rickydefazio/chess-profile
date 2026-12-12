@@ -42,9 +42,8 @@ The application follows a clean, layered architecture:
 
 1. Enter a valid Chess.com username in the search box
 2. View detailed statistics about the player
-3. Click on specific metrics to see additional details
-4. Choose a Game mode: All, Rapid, Blitz, or Bullet
-5. Choose All time, Last 7 days, Last 30 days, Last 90 days, or Last year
+3. Choose All, Rapid, Blitz, or Bullet
+4. Choose All time, Last 7 days, Last 30 days, Last 90 days, or Last year
 
 The All option combines Rapid, Blitz, and Bullet. All time uses lifetime profile
 statistics. The other options count completed, rated standard chess games
@@ -52,13 +51,13 @@ over the last 7, 30, 90, or 365 days. The app preloads recent history when
 the profile opens and caches its summaries for one hour.
 
 Both filters apply to Games, Win rate, and the Performance breakdown. The bar
-shows the share of wins, draws, and losses. Select an outcome to see details
-by mode. Win rate includes draws in the total and shows a dash for zero games.
+shows the share of wins, draws, and losses. Win rate includes draws in the
+total and shows a dash for zero games.
 
 Choose an individual mode to see Rating and Win streak. Both show current
 values regardless of the selected period. The streak counts consecutive
 rated wins in that mode in the last 90 days. A loss or draw in the same mode
-ends the streak. Select either card for details.
+ends the streak.
 
 Run `npm test` for date-window, result classification, archive, and API cache tests.
 
