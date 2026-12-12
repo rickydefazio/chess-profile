@@ -3,14 +3,22 @@ import type { ArchivedGame } from '@/types';
 import calculateRecentPerformance from './calculateRecentPerformance';
 import fetchWithRetry from './fetchWithRetry';
 
-export default async function getRecentPerformance(username: string) {
+export default async function getRecentPerformance(
+  username: string,
+  before?: string
+) {
   const now = DateTime.utc();
-  const firstMonth = now.minus({ days: 365 }).startOf('month');
+  const end = before
+    ? DateTime.fromISO(before, { zone: 'utc' })
+    : now.startOf('month').plus({ months: 1 });
+  const firstMonth = before
+    ? end.minus({ years: 1 })
+    : now.minus({ days: 365 }).startOf('month');
   const games: ArchivedGame[] = [];
 
   // Serial requests respect Chess.com's rate limits. At most thirteen months are needed.
   for (
-    let month = now.startOf('month');
+    let month = end.minus({ months: 1 });
     month >= firstMonth;
     month = month.minus({ months: 1 })
   ) {

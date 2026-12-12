@@ -1,10 +1,12 @@
 import type {
   ArchivedGame,
+  RatingHistory,
   RecentPerformance,
   RecentPeriod,
   RecordStats
 } from '@/types';
-import isGameType from './isGameType';
+import isGameType, { GAME_TYPES } from './isGameType';
+import { dailyRatings, DAY } from './ratingHistory';
 
 const DRAW_RESULTS = new Set([
   'agreed',
@@ -33,6 +35,11 @@ export default function calculateRecentPerformance(
   username: string,
   timestamp: number
 ): RecentPerformance {
+  const ratings: RatingHistory = {
+    chess_rapid: [],
+    chess_blitz: [],
+    chess_bullet: []
+  };
   const periods = {
     '7': emptyRecords(),
     '30': emptyRecords(),
@@ -47,7 +54,7 @@ export default function calculateRecentPerformance(
     if (!Number.isFinite(game.end_time) || game.end_time > timestamp) continue;
 
     const player = [game.white, game.black].find(
-      (player) => player.username.toLowerCase() === normalizedUsername
+      player => player.username.toLowerCase() === normalizedUsername
     );
     if (!player) continue;
     const outcome =
@@ -60,13 +67,32 @@ export default function calculateRecentPerformance(
             : null;
     if (!outcome) continue;
 
+    if (
+      typeof player.rating === 'number' &&
+      Number.isFinite(player.rating) &&
+      player.rating > 0
+    ) {
+      ratings[mode].push({ time: game.end_time, rating: player.rating });
+    }
+
     for (const period of ['7', '30', '90', '365'] as RecentPeriod[]) {
       // Rolling periods use completed games, inclusive of the exact cutoff.
-      if (game.end_time >= timestamp - Number(period) * 86400) {
+      if (game.end_time >= timestamp - Number(period) * DAY) {
         periods[period][mode]!.record[outcome]++;
       }
     }
   }
 
-  return { timestamp, periods };
+  // Archives arrive newest month first. Retain game detail for the last
+  // week and compact older games before writing the performance cache.
+  for (const mode of GAME_TYPES) {
+    const points = ratings[mode].sort((a, b) => a.time - b.time);
+    const cutoff = timestamp - 7 * DAY;
+    ratings[mode] = [
+      ...dailyRatings(points.filter(point => point.time < cutoff)),
+      ...points.filter(point => point.time >= cutoff)
+    ];
+  }
+
+  return { timestamp, periods, ratings };
 }

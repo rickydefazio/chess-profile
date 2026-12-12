@@ -57,16 +57,23 @@ export async function getPlayer(username: string) {
 
 export default admin;
 
+function performanceDocument(username: string, before?: string) {
+  const current = db.collection('performance').doc(username);
+  return before ? current.collection('history').doc(before) : current;
+}
+
 export async function getCachedPerformance(
-  username: string
+  username: string,
+  before?: string
 ): Promise<RecentPerformance | null> {
-  const snapshot = await db.collection('performance').doc(username).get();
+  const snapshot = await performanceDocument(username, before).get();
   return snapshot.exists ? (snapshot.data() as RecentPerformance) : null;
 }
 
 export async function cachePerformance(
   username: string,
-  data: RecentPerformance
+  data: RecentPerformance,
+  before?: string
 ) {
-  await db.collection('performance').doc(username).set(data);
+  await performanceDocument(username, before).set(data);
 }

@@ -16,6 +16,7 @@ import formatGameTypes from '@/utils/formatGameTypes';
 import { GAME_TYPES } from '@/utils/isGameType';
 import { useState } from 'react';
 import Performance from './Performance';
+import dynamic from 'next/dynamic';
 import Metric from './Metric';
 import {
   CalendarDays,
@@ -29,6 +30,8 @@ import {
   Swords,
   Zap
 } from 'lucide-react';
+
+const RatingChart = dynamic(() => import('./RatingChart'));
 
 const GAME_MODES = ['all', ...GAME_TYPES] as const;
 const modeIcons = {
@@ -72,12 +75,13 @@ export default function ProfileCard({
     selectedMode === 'all'
       ? periodStats
       : { [selectedMode]: periodStats[selectedMode] };
+  const needsHistory = selectedMode !== 'all' || selectedPeriod !== 'all';
   const performanceReady = selectedPeriod === 'all' || !!recentPerformance;
   const performance = performanceReady
     ? calculatePerformance(filteredRecords)
     : null;
   const rating =
-    selectedMode === 'all' ? null : stats[selectedMode]?.last.rating;
+    selectedMode === 'all' ? undefined : stats[selectedMode]?.last.rating;
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
   return (
@@ -171,28 +175,38 @@ export default function ProfileCard({
       </section>
       <p className='text-xs text-muted-foreground sm:text-sm'>
         {selectedMode === 'all'
-          ? 'Choose a game mode to see the current rating and win streak.'
-          : 'The date filter only affects game results.'}
+          ? 'Choose a game mode to see rating history, current rating and win streak.'
+          : 'Current rating and win streak are independent of the date filter.'}
       </p>
-      {performance ? (
-        <Performance summary={performance} />
-      ) : historyError ? (
-        <Alert>
-          <AlertDescription className='justify-items-center gap-2 text-foreground'>
-            Recent game history is unavailable.
-            <Button type='button' size='sm' variant='outline' onClick={retry}>
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <p
-          role='status'
-          className='py-4 text-center text-sm motion-safe:animate-pulse'
-        >
-          Loading recent games…
-        </p>
+      {selectedMode !== 'all' && recentPerformance && (
+        <RatingChart
+          profile={profile}
+          recent={recentPerformance}
+          currentRating={rating}
+          mode={selectedMode}
+          period={selectedPeriod}
+        />
       )}
+      {performance && <Performance summary={performance} />}
+      {needsHistory &&
+        !recentPerformance &&
+        (historyError ? (
+          <Alert>
+            <AlertDescription className='justify-items-center gap-2 text-foreground'>
+              Recent game history is unavailable.
+              <Button type='button' size='sm' variant='outline' onClick={retry}>
+                Try again
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <p
+            role='status'
+            className='py-4 text-center text-sm motion-safe:animate-pulse'
+          >
+            Loading recent games…
+          </p>
+        ))}
     </div>
   );
 }

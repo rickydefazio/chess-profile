@@ -5,6 +5,7 @@ export interface Profile {
   avatar?: string;
   location?: string;
   last_online?: number;
+  joined?: number;
   title?: string;
 }
 
@@ -47,6 +48,7 @@ interface Record {
 }
 
 interface Player {
+  rating?: number;
   username: string;
   result: string;
 }
@@ -57,7 +59,15 @@ export type RecordStats = { [K in GameType]?: Pick<GameMode, 'record'> };
 export type RecentPeriod = '7' | '30' | '90' | '365';
 export type TimePeriod = 'all' | RecentPeriod;
 
+export interface RatingPoint {
+  time: number;
+  rating: number;
+}
+
+export type RatingHistory = { [K in GameType]: RatingPoint[] };
+
 export interface RecentPerformance {
+  ratings: RatingHistory;
   timestamp: number;
   periods: { [K in RecentPeriod]: RecordStats };
 }

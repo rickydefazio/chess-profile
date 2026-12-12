@@ -566,3 +566,141 @@ test('performance shows proportional outcomes and avoids percentages for empty r
   assert.match(render({}), /No games/);
   assert.doesNotMatch(render({}), /%|NaN/);
 });
+
+test('rating series uses the selected player, mode and rolling window in time order', () => {
+  const { ratingTimeline } = loadTs('src/utils/ratingHistory.ts');
+  const rated = (daysAgo, rating, options) => game(daysAgo, 'win', {
+    white: { username: 'Example', result: 'win', rating },
+    ...options
+  });
+  const { ratings } = calculateRecent([
+    rated(1, 1215),
+    rated(1.1, 1200),
+    rated(7, 1190),
+    rated(7.01, 1180),
+    rated(30, 1170),
+    rated(30.1, 1160),
+    rated(366, 1000),
+    rated(3, 999, { rated: false }),
+    rated(4, 999, { rules: 'chess960' }),
+    rated(5, NaN),
+    rated(-1, 999),
+    game(1),
+    rated(2, 900, { time_class: 'blitz' }),
+    game(3, 'win', {
+      white: { username: 'Opponent', result: 'win', rating: 1800 },
+      black: { username: 'EXAMPLE', result: 'resigned', rating: 1195 }
+    })
+  ], 'example', asOf);
+  const series = period => ratingTimeline(ratings.chess_rapid, period, asOf)
+    .map(point => point.rating)
+    .filter((rating, index, values) => rating !== values[index - 1]);
+  assert.deepEqual(series('7'), [1190, 1195, 1200, 1215]);
+  assert.deepEqual(series('30'), [1170, 1190, 1195, 1215]);
+  assert.deepEqual(series('365'), [1000, 1170, 1190, 1195, 1215]);
+  assert.deepEqual(series('all'), [1000, 1170, 1190, 1195, 1215]);
+  assert.deepEqual(ratings.chess_blitz, [{ time: game(2).end_time, rating: 900 }]);
+  assert.deepEqual(ratings.chess_bullet, []);
+});
+
+test('historical pages cover twelve complete months before the cursor', async () => {
+  const calls = [];
+  const getRecent = loadTs('src/utils/getRecentPerformance.ts', {
+    './fetchWithRetry': async url => {
+      calls.push(url.slice(-7));
+      return { ok: true, json: async () => ({ games: [] }) };
+    }
+  }).default;
+  await getRecent('example', '2024-03');
+  assert.equal(calls.length, 12);
+  assert.equal(calls[0], '2024/02');
+  assert.equal(calls[11], '2023/03');
+});
+
+test('performance API refreshes pre-chart caches and separates historical pages', async () => {
+  const summary = calculateRecent([], 'example', asOf);
+  const cache = new Map([[undefined, { periods: summary.periods, timestamp: asOf }]]);
+  const requests = [];
+  const handler = loadTs('src/pages/api/performance.ts', {
+    '@/middlewares/authMiddleware': handler => handler,
+    '@/firebase-admin': {
+      getCachedPerformance: async (_, before) => cache.get(before),
+      cachePerformance: async (_, data, before) => cache.set(before, data)
+    },
+    '@/utils/withinTimeFrame': () => true,
+    '@/utils/getRecentPerformance': async (_, before) => {
+      requests.push(before);
+      return summary;
+    }
+  }).default;
+  const request = async before => {
+    const response = responseRecorder();
+    await handler({ method: 'GET', query: { username: 'example', before } }, response);
+    return response;
+  };
+  assert.deepEqual((await request()).body, summary);
+  assert.deepEqual((await request('2023-02')).body, summary.ratings);
+  assert.deepEqual((await request('2023-02')).body, summary.ratings);
+  for (const invalid of ['2023-13', '2099-01', '../bad', ['2022-01']]) {
+    assert.equal((await request(invalid)).statusCode, 400);
+  }
+  assert.deepEqual(requests, [undefined, '2023-02']);
+});
+
+test('rating chart shows changes and flat lines, keeping the empty state for unrated modes', t => {
+  t.mock.method(Date, 'now', () => asOf * 1000);
+  const { createElement } = require('react');
+  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const render = (ratings, currentRating) => renderToStaticMarkup(createElement(RatingChart, {
+    currentRating,
+    profile: { username: 'example' },
+    mode: 'chess_rapid',
+    period: '7',
+    recent: calculateRecent(ratings.map((rating, i) => game(i, 'win', {
+      white: { username: 'Example', rating, result: 'win' }
+    })), 'example', asOf)
+  }));
+  const chart = render([1250, 1200]);
+  assert.match(chart, /data-slot="chart"/);
+  assert.match(chart, /\+50 points/);
+  assert.match(chart, /1,200 → 1,250/);
+  assert.match(render([1200, 1250]), /-50 points/);
+  assert.match(render([1250]), /1,250 → 1,250/);
+  assert.match(render([], 1700), /data-slot="chart"/);
+  assert.match(render([], 1700), /1,700 → 1,700/);
+  assert.match(render([], 1700), /0 points/);
+  assert.match(render([]), /No rating available/);
+});
+
+test('inactive periods span the full window at the current mode rating', () => {
+  const { ratingTimeline, DAY } = loadTs('src/utils/ratingHistory.ts');
+  for (const period of ['7', '30', '90', '365', 'all']) {
+    const joined = asOf - 500 * DAY;
+    const start = period === 'all' ? joined : asOf - Number(period) * DAY;
+    const points = ratingTimeline([], period, asOf, 1450, joined);
+    assert.equal(points[0].time, start);
+    assert.equal(points.at(-1).time, asOf);
+    assert.ok(points.every(point => point.rating === 1450));
+  }
+  const previous = [{ time: asOf - 8 * DAY, rating: 1300 }];
+  assert.ok(ratingTimeline(previous, '7', asOf, 1450).every(point => point.rating === 1450));
+  assert.deepEqual(ratingTimeline([], '7', asOf), []);
+});
+
+test('the timeline holds ratings across gaps and through today', () => {
+  const { ratingTimeline, DAY } = loadTs('src/utils/ratingHistory.ts');
+  const history = [
+    { time: asOf - 32 * DAY, rating: 1300 },
+    { time: asOf - 22 * DAY, rating: 1330 },
+    { time: asOf - 3 * DAY, rating: 1340 }
+  ];
+  const points = ratingTimeline(history, '30', asOf, 1350);
+  assert.deepEqual(points[0], { time: asOf - 30 * DAY, rating: 1300 });
+  assert.equal(points.at(-1).time, asOf);
+  assert.ok(points.every((point, i) => !i || point.time > points[i - 1].time));
+  for (const point of points) {
+    const expected = point.time < history[1].time ? 1300 : point.time < history[2].time ? 1330 : 1350;
+    assert.equal(point.rating, expected);
+  }
+  assert.equal(history[2].rating, 1340);
+});
