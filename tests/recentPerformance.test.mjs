@@ -463,7 +463,7 @@ test('profile API keeps the profile available when streak archives fail', async 
   assert.equal(response.body.winStreaks, null);
 });
 
-test('mode selection updates the streak card and its details independently of the period', () => {
+test('rating and streak are static mode-specific values independent of the period', () => {
   const state = [];
   let stateIndex = 0;
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
@@ -509,20 +509,20 @@ test('mode selection updates the streak card and its details independently of th
   assert.equal(metric('Win streak'), undefined);
   assert.equal(metric('Rating'), undefined);
   assert.equal(metric('Games').props.value, '40');
-  for (const [mode, count, key] of [
-    ['Rapid', 3, 'chess_rapid'],
-    ['Blitz', 1, 'chess_blitz'],
-    ['Bullet', 0, 'chess_bullet']
+  for (const [key, count] of [
+    ['chess_rapid', 3],
+    ['chess_blitz', 1],
+    ['chess_bullet', 0]
   ]) {
     select(key);
     const streak = metric('Win streak');
     assert.equal(streak.props.value, String(count));
     assert.equal(streak.props.filled, count >= 3);
-    const content = streak.props.children;
-    assert.deepEqual(content.props.data, { ...winStreaks[key], mode: key });
-    const details = renderToStaticMarkup(content);
-    assert.match(details, new RegExp(`Consecutive rated ${mode} wins in the last 90 days`));
-    assert.equal(details.includes('Since:'), count > 0);
+    for (const label of ['Rating', 'Win streak']) {
+      const html = renderToStaticMarkup(metric(label));
+      assert.ok(html.includes(label));
+      assert.doesNotMatch(html, /<button|aria-haspopup|role="button"|tabindex/i);
+    }
   }
   select('chess_rapid');
   const period = find(renderCard(), node => node.props['aria-label'] === 'Time period');
@@ -536,28 +536,24 @@ test('mode selection updates the streak card and its details independently of th
   assert.equal(metric('Rating'), undefined);
 });
 
-test('detail tables show only supported modes with a value for the selected metric', () => {
-  const StatTable = loadTs('src/components/StatTable.tsx').default;
-  const data = {
-    chess_rapid: { last: { rating: 1500 }, record: { win: 12, draw: 0, loss: 3 } },
-    chess_blitz: { last: { rating: 1400 }, record: { win: 0, draw: 2, loss: 4 } },
-    chess_daily: { last: { rating: 999 }, record: { win: 9, draw: 9, loss: 9 } }
-  };
-  const cells = (metric) => {
-    const html = renderToStaticMarkup(StatTable({ metric, data }));
-    return Array.from(html.matchAll(/<td[^>]*>([^<]*)<\/td>/g), match => match[1]);
-  };
-  assert.deepEqual(cells('rating'), ['Rapid', '1500', 'Blitz', '1400']);
-  assert.deepEqual(cells('win'), ['Rapid', '12']);
-  assert.deepEqual(cells('draw'), ['Blitz', '2']);
-  assert.deepEqual(cells('loss'), ['Rapid', '3', 'Blitz', '4']);
-  assert.match(renderToStaticMarkup(StatTable({ metric: 'draw', data: {} })), /Draw\? Never/);
+test('performance shows static counts for supported modes without dialog controls', () => {
+  const Performance = loadTs('src/components/Performance.tsx').default;
+  const summary = calculatePerformance({
+    chess_rapid: { record: { win: 12, draw: 0, loss: 3 } },
+    chess_blitz: { record: { win: 0, draw: 2, loss: 4 } },
+    chess_daily: { record: { win: 9, draw: 9, loss: 9 } }
+  });
+  const html = renderToStaticMarkup(Performance({ summary }));
+  assert.doesNotMatch(html, /<button|aria-haspopup|role="button"|tabindex/i);
+  for (const [label, count] of [['Wins', 12], ['Draws', 2], ['Losses', 7]]) {
+    assert.match(html, new RegExp(`${label}</dt><dd[^>]*>${count}</dd>`));
+  }
 });
 
 test('performance shows proportional outcomes and avoids percentages for empty records', () => {
   const Performance = loadTs('src/components/Performance.tsx').default;
   const render = records => renderToStaticMarkup(
-    Performance({ records, summary: calculatePerformance(records) })
+    Performance({ summary: calculatePerformance(records) })
   );
   const html = render({ chess_blitz: { record: { win: 5, draw: 1, loss: 2 } } });
   for (const [count, percent] of [[5, '62.5%'], [1, '12.5%'], [2, '25.0%']]) {
