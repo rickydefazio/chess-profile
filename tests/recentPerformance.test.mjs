@@ -28,7 +28,7 @@ function loadTs(relativePath, overrides = {}) {
       const target = specifier.startsWith('@/')
         ? path.join(root, 'src', specifier.slice(2))
         : path.resolve(path.dirname(filename), specifier);
-      return loadTs(`${target}.ts`, overrides);
+      return loadTs(fs.existsSync(`${target}.ts`) ? `${target}.ts` : `${target}.tsx`, overrides);
     }
     return require(specifier);
   };
@@ -466,8 +466,9 @@ test('profile API keeps the profile available when streak archives fail', async 
 test('mode selection updates the streak badge and its details independently of the period', () => {
   const state = [];
   let stateIndex = 0;
-  const Card = loadTs('src/components/Card.tsx', {
+  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
     react: {
+      ...require('react'),
       useState(initial) {
         const index = stateIndex++;
         state[index] ??= initial;
@@ -479,20 +480,17 @@ test('mode selection updates the streak badge and its details independently of t
     './CopyProfileLinkButton': () => null,
     '@/hooks/useRecentPerformance': () => ({})
   }).default;
-  const WinStreak = loadTs('src/components/WinStreak.tsx').default;
   const winStreaks = {
     chess_rapid: { current: 3, since: asOf },
     chess_blitz: { current: 1, since: asOf + 86400 },
     chess_bullet: { current: 0, since: null }
   };
-  let modal;
   const renderCard = () => {
     stateIndex = 0;
-    return Card({
+    return ProfileCard({
       profile: { username: 'example' },
       stats: {},
-      winStreaks,
-      setModalContent: (content) => { modal = content; }
+      winStreaks
     });
   };
   const find = (node, matches) => {
@@ -500,13 +498,13 @@ test('mode selection updates the streak badge and its details independently of t
     if (!node?.props) return undefined;
     return matches(node) ? node : find(node.props.children, matches);
   };
-  const select = (label) => {
-    find(renderCard(), (node) =>
-      node.type === 'button' && node.props.children === label
-    ).props.onClick();
+  const select = (label, group = 'Game mode') => {
+    const filter = find(renderCard(), (node) => node.props['aria-label'] === group);
+    const item = find(filter, (node) => node.props.children === label);
+    filter.props.onValueChange(item.props.value);
   };
-  const badge = (mode) => find(renderCard(), (node) =>
-    node.props.title === `Current ${mode} win streak`
+  const streakDialog = () => find(renderCard(), (node) =>
+    node.props.title === 'Win Streak'
   );
 
   assert.doesNotMatch(renderToStaticMarkup(renderCard()), /Win Streak/);
@@ -516,19 +514,39 @@ test('mode selection updates the streak badge and its details independently of t
     ['Bullet', 0, 'chess_bullet']
   ]) {
     select(mode);
-    const selectedBadge = badge(mode);
+    const dialog = streakDialog();
+    const selectedBadge = dialog.props.trigger;
+    assert.equal(selectedBadge.props.children.props.title, `Current ${mode} win streak`);
     const badgeHtml = renderToStaticMarkup(selectedBadge);
     assert.match(badgeHtml, new RegExp(`Win Streak: ${count}`));
     assert.equal(badgeHtml.includes('🔥'), count >= 3);
-    selectedBadge.props.onClick();
-    assert.deepEqual(modal.data, { ...winStreaks[key], mode: key });
-    const details = renderToStaticMarkup(WinStreak({ data: modal.data }));
+    const content = dialog.props.children;
+    assert.deepEqual(content.props.data, { ...winStreaks[key], mode: key });
+    const details = renderToStaticMarkup(content);
     assert.match(details, new RegExp(`Consecutive rated ${mode} wins in the last 90 days`));
     assert.equal(details.includes('Since:'), count > 0);
   }
   select('Rapid');
-  select('7D');
-  assert.match(renderToStaticMarkup(badge('Rapid')), /Win Streak: 3/);
+  select('7D', 'Time period');
+  assert.match(renderToStaticMarkup(streakDialog().props.trigger), /Win Streak: 3/);
   select('All');
   assert.doesNotMatch(renderToStaticMarkup(renderCard()), /Win Streak/);
+});
+
+test('detail tables show only supported modes with a value for the selected metric', () => {
+  const StatTable = loadTs('src/components/StatTable.tsx').default;
+  const data = {
+    chess_rapid: { last: { rating: 1500 }, record: { win: 12, draw: 0, loss: 3 } },
+    chess_blitz: { last: { rating: 1400 }, record: { win: 0, draw: 2, loss: 4 } },
+    chess_daily: { last: { rating: 999 }, record: { win: 9, draw: 9, loss: 9 } }
+  };
+  const cells = (metric) => {
+    const html = renderToStaticMarkup(StatTable({ metric, data }));
+    return Array.from(html.matchAll(/<td[^>]*>([^<]*)<\/td>/g), match => match[1]);
+  };
+  assert.deepEqual(cells('rating'), ['Rapid', '1500', 'Blitz', '1400']);
+  assert.deepEqual(cells('win'), ['Rapid', '12']);
+  assert.deepEqual(cells('draw'), ['Blitz', '2']);
+  assert.deepEqual(cells('loss'), ['Rapid', '3', 'Blitz', '4']);
+  assert.match(renderToStaticMarkup(StatTable({ metric: 'draw', data: {} })), /Draw\? Never/);
 });
