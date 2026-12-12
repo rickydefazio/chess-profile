@@ -77,7 +77,7 @@
     @apply border-border;
   }
 
-  body {
+  html {
     @apply bg-background text-foreground;
   }
 
@@ -87,11 +87,16 @@
 }
 
 @utility page-surface {
+  /* Both glows fade to the root color before the bottom safe area. */
   background-image:
-    linear-gradient(135deg, rgb(255 255 255 / 30%), transparent),
-    linear-gradient(100deg, rgb(255 255 255 / 10%) 25%, transparent 25%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 10%),
-    0 0 0 2px rgb(0 0 0 / 5%);
-  backdrop-filter: blur(40px);
+    radial-gradient(
+      ellipse 85% 80% at 10% 0%,
+      --alpha(var(--secondary) / 12%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 65% 45% at 50% 50%,
+      --alpha(var(--primary) / 6%),
+      transparent
+    );
 }
