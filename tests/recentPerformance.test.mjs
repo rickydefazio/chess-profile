@@ -670,8 +670,7 @@ test('performance API refreshes pre-chart caches and separates historical pages'
   assert.deepEqual(requests, [undefined, '2023-02']);
 });
 
-test('rating chart shows changes and flat lines, keeping the empty state for unrated modes', t => {
-  t.mock.method(Date, 'now', () => asOf * 1000);
+test('rating chart shows changes and flat lines, keeping the empty state for unrated modes', () => {
   const { createElement } = require('react');
   const RatingChart = loadTs('src/components/RatingChart.tsx').default;
   const render = (ratings, currentRating) => renderToStaticMarkup(createElement(RatingChart, {
@@ -854,8 +853,7 @@ test('a saved year bridges the next monthly cutoff without refetching archives',
   assert.equal(archiveRecentYear(shortYear, []), undefined);
 });
 
-test('all-time charts render cached ratings oldest first and keep shorter windows independent', t => {
-  t.mock.method(Date, 'now', () => asOf * 1000);
+test('all-time charts render cached ratings oldest first and keep shorter windows independent', () => {
   const { createElement } = require('react');
   const RatingChart = loadTs('src/components/RatingChart.tsx').default;
   const summary = calculateRecent([], 'example', asOf);
@@ -895,7 +893,7 @@ test('profile preloading and retries share saved pages across mode changes', asy
 
   const state = [];
   let index;
-  const usePerformance = loadTs('src/hooks/useRecentPerformance.ts', {
+  const renderPerformanceHook = loadTs('src/hooks/useRecentPerformance.ts', {
     react: {
       useState(initial) {
         const slot = index++;
@@ -907,7 +905,7 @@ test('profile preloading and retries share saved pages across mode changes', asy
   }).default;
   const render = async showAllTime => {
     index = 0;
-    const result = usePerformance(profile, showAllTime);
+    const result = renderPerformanceHook(profile, showAllTime);
     await new Promise(resolve => setImmediate(resolve));
     return result;
   };

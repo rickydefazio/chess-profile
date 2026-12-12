@@ -31,7 +31,22 @@ const requestInit = {
   }
 };
 
-export default function Search({
+export default function Search(props: SearchProps) {
+  const { username } = useRouter().query;
+  const selectedUsername =
+    typeof username === 'string' ? cleanUsername(username) : '';
+
+  return (
+    <ProfileSearch
+      key={selectedUsername}
+      selectedUsername={selectedUsername}
+      {...props}
+    />
+  );
+}
+
+function ProfileSearch({
+  selectedUsername,
   compact,
   isLoading,
   setProfile,
@@ -39,12 +54,9 @@ export default function Search({
   setIsLoading,
   setNotFound,
   setWinStreaks
-}: SearchProps) {
+}: SearchProps & { selectedUsername: string }) {
   const router = useRouter();
-  const queryUsername = router.query.username;
-  const selectedUsername =
-    typeof queryUsername === 'string' ? cleanUsername(queryUsername) : '';
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(selectedUsername);
   const [requestVersion, setRequestVersion] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -66,7 +78,6 @@ export default function Search({
     setStats(undefined);
     setWinStreaks(null);
     setNotFound(false);
-    setUsername(selectedUsername);
 
     if (!selectedUsername) {
       setIsLoading(false);
@@ -117,6 +128,7 @@ export default function Search({
     if (!cleanedUsername || isLoading || !router.isReady) return;
 
     if (cleanedUsername === selectedUsername) {
+      setUsername(selectedUsername);
       setRequestVersion(version => version + 1);
       return;
     }

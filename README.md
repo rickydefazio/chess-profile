@@ -63,7 +63,16 @@ values regardless of the selected period. The streak counts consecutive
 rated wins in that mode in the last 90 days. A loss or draw in the same mode
 ends the streak.
 
-Run `npm test` for date-window, result classification, archive, and API cache tests.
+## Development
+
+Use Node.js 26 and run `npm ci` to install the locked dependencies.
+Run `npm run dev` for local development and `npm run build` for a production
+build with Webpack.
+
+- `npm test` covers date windows, game results, archives, charts, and API caching.
+- `npm run lint` runs ESLint 10 with the Next.js flat config.
+- `npm run typecheck` runs TypeScript 7. The test loader and ESLint still use
+  the TypeScript 6 compiler API through the `typescript` package alias.
 
 ## Code Structure
 

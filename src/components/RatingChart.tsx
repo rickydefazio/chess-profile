@@ -43,7 +43,7 @@ export default function RatingChart({
   const points = ratingTimeline(
     history,
     period,
-    Date.now() / 1000,
+    recent.timestamp,
     currentRating,
     profile.joined
   );
