@@ -51,6 +51,20 @@ test('GameRow displays the player rating instead of a UTC timestamp', () => {
   assert.doesNotMatch(html, /21:05/);
 });
 
+test('GameRow identifies the profile player’s side and the opposing player’s rating', () => {
+  for (const [game, side] of [
+    [baseGame, 'Black'],
+    [{ ...baseGame, color: 'white', white: baseGame.black, black: baseGame.white }, 'White']
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(GameRow, { game, expanded: false, toggle: () => {} })
+    );
+    const text = html.replace(/<[^>]+>/g, '');
+    assert.ok(text.startsWith('Opponent (1520)'));
+    assert.ok(text.includes('Played as ' + side));
+  }
+});
+
 test('Scorecard links to Chess.com review only when a game URL is available', () => {
   const withUrl = renderToStaticMarkup(
     createElement(Scorecard, {

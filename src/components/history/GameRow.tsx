@@ -1,4 +1,10 @@
-import { ArrowUpRight, BookOpen, ChevronDown, MoveRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  ChessPawn,
+  ChevronDown,
+  MoveRight
+} from 'lucide-react';
 import type { HistoryGame } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { opponentColor } from '@/utils/history';
@@ -14,6 +20,10 @@ const ratingTones = {
   win: 'border-[#65ee98]/25 bg-[#65ee98]/15',
   draw: 'border-[#cdcfde]/20 bg-[#cdcfde]/12',
   loss: 'border-[#ff8587]/25 bg-[#ff8587]/15'
+};
+const sideColors = {
+  white: 'bg-foreground text-[#474b5d]',
+  black: 'border bg-navigation text-[#abadc1]'
 };
 function timeControl(value?: string) {
   if (!value) return;
@@ -39,7 +49,7 @@ function Player({
     <div className='flex min-w-0 items-center gap-2.5 last:flex-row-reverse last:text-right'>
       <span
         aria-hidden
-        className={`hidden size-10 shrink-0 rounded-xl @min-[471px]:block ${side === 'white' ? 'bg-foreground' : 'border bg-navigation'}`}
+        className={`hidden size-10 shrink-0 rounded-xl @min-[471px]:block ${sideColors[side]}`}
       />
       <div className='wrap-anywhere'>
         <div className='text-[13px] font-semibold tracking-tight @min-[471px]:text-[15px]'>
@@ -129,8 +139,9 @@ export default function GameRow({
   toggle: () => void;
 }) {
   const player = game[game.color];
-  const side = opponentColor(game);
-  const opponent = game[side];
+  const opponent = game[opponentColor(game)];
+  const playedAs =
+    game.color === 'white' ? 'Played as White' : 'Played as Black';
   const Icon = modeIcons[game.mode];
   const secondary = 'mt-px text-xs font-normal text-[#c0c0ce]';
   const ratingBadge = `inline-flex min-w-11 items-center justify-center rounded-md border px-1.5 py-0.5 text-xs font-semibold tracking-tight whitespace-nowrap text-foreground min-[541px]:min-w-12.5 min-[541px]:px-2 min-[541px]:text-[13px] ${ratingTones[game.outcome]}`;
@@ -148,15 +159,23 @@ export default function GameRow({
         <span className='flex items-center gap-2 lg:gap-2.5'>
           <span
             aria-hidden
-            className={`hidden size-8.5 shrink-0 place-items-center rounded-[10px] text-2xl min-[541px]:grid ${side === 'white' ? 'bg-[#474b5d] text-white' : 'bg-[#abadc1] text-[#161623]'}`}
+            className={`hidden size-8.5 shrink-0 place-items-center rounded-[10px] min-[541px]:grid ${sideColors[game.color]}`}
           >
-            ♟︎
+            <ChessPawn size={21} />
           </span>
           <span className='font-semibold wrap-anywhere min-[541px]:text-sm'>
             {opponent.username}
-            <span className={`block capitalize ${secondary}`}>
-              {side}
-              {opponent.rating && ' · ' + opponent.rating}
+            {opponent.rating !== undefined && (
+              <span className={`whitespace-nowrap ${secondary}`}>
+                {' '}
+                ({opponent.rating})
+              </span>
+            )}
+            <span
+              className={`block ${secondary}`}
+              title={`${player.username} played as ${game.color}`}
+            >
+              {playedAs}
             </span>
           </span>
         </span>
