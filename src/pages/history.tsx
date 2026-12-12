@@ -93,6 +93,9 @@ function Archive({ username }: { username: string }) {
           </span>
         </button>
       </div>
+      <p className='mt-1 text-xs text-[#c0c0ce]'>
+        Rated Standard Games · Dates in UTC
+      </p>
       {editing && (
         <div className='mt-3 flex justify-end'>
           <UsernameSearch
@@ -192,9 +195,9 @@ function Archive({ username }: { username: string }) {
               >
                 Full Month
               </button>
-            ) : (
+            ) : rows.length > 0 ? (
               <span className='text-xs text-[#c0c0ce]'>Newest First</span>
-            )}
+            ) : null}
           </div>
           {rows.map((game, i) => (
             <Fragment key={game.id}>
@@ -228,7 +231,7 @@ function Archive({ username }: { username: string }) {
             </Fragment>
           ))}
           {!rows.length && (
-            <div className='px-4 py-14 text-center'>
+            <div className='px-4 pt-6 pb-14 text-center'>
               {error ? (
                 <>
                   <p role='alert'>{error}</p>
@@ -242,10 +245,10 @@ function Archive({ username }: { username: string }) {
               ) : !games ? (
                 <p role='status'>Loading games…</p>
               ) : !games.length ? (
-                <p>No rated standard games this month.</p>
+                <p role='status'>No rated standard games this month.</p>
               ) : (
                 <>
-                  <p>No matching games.</p>
+                  <p role='status'>No matching games.</p>
                   <button
                     className='mt-2 p-1 text-primary hover:underline'
                     onClick={() => update(defaults)}
@@ -256,11 +259,10 @@ function Archive({ username }: { username: string }) {
               )}
             </div>
           )}
-          {games && (
+          {rows.length > 0 && (
             <div className='flex items-center justify-between border-t px-3 py-2.5 text-[13px] text-[#c0c0ce] lg:px-4'>
               <span aria-live='polite'>
-                {total ? `${start + 1}–${end} of ` : ''}
-                {gameCount(total)}
+                {`${start + 1}–${end} of ${gameCount(total)}`}
               </span>
               <div className='flex gap-2 [&>button]:border'>
                 <Arrows
@@ -273,9 +275,6 @@ function Archive({ username }: { username: string }) {
           )}
         </section>
       </div>
-      <p className='mt-4 text-center text-xs text-[#c0c0ce]'>
-        Rated standard games · Dates in UTC
-      </p>
     </main>
   );
 }

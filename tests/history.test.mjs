@@ -24,6 +24,25 @@ const baseGame = {
   moves: 38
 };
 
+test('History keeps the UTC note by the heading and hides list controls for empty months', () => {
+  let games = [];
+  const History = loadTs('src/pages/history.tsx', {
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/hooks/useGameArchive': () => ({ games })
+  }).default;
+  const render = () => renderToStaticMarkup(createElement(History));
+  const empty = render();
+  assert.match(empty, /Game History.*Rated Standard Games · Dates in UTC.*Game Mode/);
+  assert.match(empty, /No rated standard games this month/);
+  assert.doesNotMatch(empty, /Newest First|Previous games|Next games/);
+
+  games = [baseGame];
+  const populated = render();
+  assert.match(populated, /Newest First/);
+  assert.match(populated, /1–1 of 1 game/);
+  assert.match(populated, /Next games/);
+});
+
 test('GameRow displays the player rating instead of a UTC timestamp', () => {
   const html = renderToStaticMarkup(
     createElement(GameRow, { game: baseGame, expanded: false, toggle: () => {} })
