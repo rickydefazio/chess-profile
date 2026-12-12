@@ -27,7 +27,7 @@ export default function Navigation() {
         className='mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-3 min-[360px]:px-4 sm:h-18 sm:px-6'
       >
         <Link
-          href={destination('/')}
+          href='/'
           aria-label='Chess Profile home'
           className='flex shrink-0 items-center gap-3 rounded-xl text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring'
         >
