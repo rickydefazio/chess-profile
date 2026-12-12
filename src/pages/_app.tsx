@@ -9,6 +9,7 @@ export default function App({ Component, pageProps }: AppProps) {
     <>
       <Head>
         <meta name='viewport' content='width=device-width, initial-scale=1' />
+        <link rel='icon' href='/favicon.ico?v=knight' />
         <title>Chess Profile</title>
       </Head>
       <div className='flex min-h-screen flex-col pb-[env(safe-area-inset-bottom)] supports-[height:100dvh]:min-h-dvh'>
