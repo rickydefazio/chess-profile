@@ -552,3 +552,20 @@ test('detail tables show only supported modes with a value for the selected metr
   assert.deepEqual(cells('loss'), ['Rapid', '3', 'Blitz', '4']);
   assert.match(renderToStaticMarkup(StatTable({ metric: 'draw', data: {} })), /Draw\? Never/);
 });
+
+test('performance shows proportional outcomes and avoids percentages for empty records', () => {
+  const Performance = loadTs('src/components/Performance.tsx').default;
+  const render = records => renderToStaticMarkup(
+    Performance({ records, summary: calculatePerformance(records) })
+  );
+  const html = render({ chess_blitz: { record: { win: 5, draw: 1, loss: 2 } } });
+  for (const [count, percent] of [[5, '62.5%'], [1, '12.5%'], [2, '25.0%']]) {
+    assert.ok(html.includes(`flex:${count}`));
+    assert.ok(html.includes(percent));
+  }
+  const winsOnly = render({ chess_bullet: { record: { win: 1000, draw: 0, loss: 0 } } });
+  assert.match(winsOnly, /1,000/);
+  assert.match(winsOnly, /100\.0%/);
+  assert.match(render({}), /No games/);
+  assert.doesNotMatch(render({}), /%|NaN/);
+});

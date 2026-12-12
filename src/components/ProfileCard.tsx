@@ -191,7 +191,7 @@ export default function ProfileCard({
           : 'The time period filters game results only. Rating and win streak are current.'}
       </p>
       {performance ? (
-        <Performance records={filteredRecords} />
+        <Performance records={filteredRecords} summary={performance} />
       ) : historyError ? (
         <Alert>
           <AlertDescription className='justify-items-center gap-2 text-foreground'>
