@@ -133,15 +133,15 @@ export default function Search({
     <form
       role='search'
       onSubmit={handleSubmit}
-      className='mb-4 w-full max-w-65'
+      className='mb-6 w-full max-w-md'
     >
-      <InputGroup className='h-12 bg-card dark:bg-card'>
+      <InputGroup className='h-14 rounded-2xl bg-card p-1.5 shadow-lg shadow-navigation/20 dark:bg-card'>
         <InputGroupInput
           type='search'
           id='searchInput'
           name='q'
-          placeholder='Chess.com Username'
-          className='h-full pl-4 md:text-base'
+          placeholder='Chess.com username'
+          className='h-full pl-3 md:text-base'
           onChange={handleTextChange}
           value={username}
           autoComplete='off'
@@ -150,7 +150,7 @@ export default function Search({
           enterKeyHint='search'
           autoFocus
           ref={inputRef}
-          aria-label='Search'
+          aria-label='Chess.com username'
         />
         <Button
           type='submit'
@@ -158,9 +158,9 @@ export default function Search({
           id='searchButton'
           aria-label='Search'
           size='icon'
-          className='-mr-px size-12 rounded-l-none disabled:bg-foreground/20 disabled:text-foreground/40 disabled:opacity-100'
+          className='size-10 rounded-xl disabled:bg-primary/15 disabled:text-primary/80 disabled:opacity-100'
         >
-          <SearchIcon className='size-6' />
+          <SearchIcon className='size-5' />
         </Button>
       </InputGroup>
     </form>

@@ -16,15 +16,21 @@ export default function Home() {
 
   return (
     <main className='page-surface flex flex-1 flex-col items-center justify-center px-3 py-[50px]'>
-      <Header />
-      <Search
-        isLoading={isLoading}
-        setIsLoading={setIsLoading}
-        setProfile={setProfile}
-        setStats={setStats}
-        setNotFound={setNotFound}
-        setWinStreaks={setWinStreaks}
-      />
+      <div className='relative isolate flex w-full flex-col items-center'>
+        <div
+          aria-hidden='true'
+          className='pointer-events-none absolute top-1/2 -z-10 h-[min(28rem,75vh)] w-full max-w-3xl -translate-y-1/2 bg-radial from-secondary/20 to-transparent to-70%'
+        />
+        <Header />
+        <Search
+          isLoading={isLoading}
+          setIsLoading={setIsLoading}
+          setProfile={setProfile}
+          setStats={setStats}
+          setNotFound={setNotFound}
+          setWinStreaks={setWinStreaks}
+        />
+      </div>
 
       {isLoading ? (
         <div
