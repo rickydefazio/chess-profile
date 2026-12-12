@@ -1,5 +1,5 @@
 import admin from 'firebase-admin';
-import { PlayerDocument, RecentPerformance } from './types';
+import type { PlayerDocument, RatingHistory, RecentPerformance } from './types';
 
 if (!admin.apps.length) {
   try {
@@ -68,6 +68,18 @@ export async function getCachedPerformance(
 ): Promise<RecentPerformance | null> {
   const snapshot = await performanceDocument(username, before).get();
   return snapshot.exists ? (snapshot.data() as RecentPerformance) : null;
+}
+
+// Read all previously fetched years in one round trip, without their summaries.
+export async function getCachedRatingPages(username: string) {
+  const snapshot = await performanceDocument(username)
+    .collection('history')
+    .select('ratings')
+    .get();
+  return snapshot.docs.map(doc => ({
+    before: doc.id,
+    ratings: doc.get('ratings') as RatingHistory | undefined
+  }));
 }
 
 export async function cachePerformance(

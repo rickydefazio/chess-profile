@@ -47,8 +47,12 @@ The application follows a clean, layered architecture:
 
 The All option combines Rapid, Blitz, and Bullet. All time uses lifetime profile
 statistics. The other options count completed, rated standard chess games
-over the last 7, 30, 90, or 365 days. The app preloads recent history when
-the profile opens and caches its summaries for one hour.
+over the last 7, 30, 90, or 365 days.
+
+When a profile opens, the app loads recent results and saved rating history
+for all three modes together. The first time you open an all-time chart, it
+may need to fetch missing years from Chess.com. The chart waits for the
+full range before drawing. Switching modes reuses the loaded ratings.
 
 Both filters apply to Games, Win rate, and the Performance breakdown. The bar
 shows the share of wins, draws, and losses. Win rate includes draws in the
@@ -71,13 +75,16 @@ Run `npm test` for date-window, result classification, archive, and API cache te
 
 ## Performance Optimizations
 
-- **Caching**: Responses are cached in Firebase Firestore for 1 hour
+- Firestore caches profiles and recent summaries for one hour. Completed
+  years of daily ratings are stored under `performance/{username}/history`
+  and reused as the rolling window advances.
+- The browser can reuse a complete performance response for the remaining
+  lifetime of its recent summary. Incomplete responses are never cached.
 - **Retry Mechanism**: API calls use exponential backoff for reliability
 - **Minimal Dependencies**: Lightweight dependency footprint
 
 ## Potential Future Improvements
 
-- Add rating history charts over time
 - Add comparative analysis between players
 
 ## License

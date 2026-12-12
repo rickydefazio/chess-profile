@@ -33,7 +33,40 @@ import {
   Zap
 } from 'lucide-react';
 
-const RatingChart = dynamic(() => import('./RatingChart'));
+function RatingPlaceholder({ retry }: { retry?: () => void }) {
+  return (
+    <Card
+      role='region'
+      aria-label='Rating history'
+      className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
+    >
+      <h2 className='h-12 text-lg font-semibold tracking-tight'>
+        Rating history
+      </h2>
+      <div className='flex h-48 items-center justify-center gap-2 text-sm sm:h-60'>
+        {retry ? (
+          <>
+            <span role='alert'>Rating history is unavailable.</span>
+            <Button size='sm' variant='outline' onClick={retry}>
+              Try again
+            </Button>
+          </>
+        ) : (
+          <span
+            role='status'
+            className='text-muted-foreground motion-safe:animate-pulse'
+          >
+            Loading rating history…
+          </span>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+const RatingChart = dynamic(() => import('./RatingChart'), {
+  loading: () => <RatingPlaceholder />
+});
 
 const GAME_MODES = ['all', ...GAME_TYPES] as const;
 const modeIcons = {
@@ -66,9 +99,13 @@ export default function ProfileCard({
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('all');
   const {
     data: recentPerformance,
+    loadingOlder,
     error: historyError,
     retry
-  } = useRecentPerformance(profile.username);
+  } = useRecentPerformance(
+    profile,
+    selectedMode !== 'all' && selectedPeriod === 'all'
+  );
   const periodStats: RecordStats =
     selectedPeriod === 'all'
       ? stats
@@ -77,7 +114,6 @@ export default function ProfileCard({
     selectedMode === 'all'
       ? periodStats
       : { [selectedMode]: periodStats[selectedMode] };
-  const needsHistory = selectedMode !== 'all' || selectedPeriod !== 'all';
   const performanceReady = selectedPeriod === 'all' || !!recentPerformance;
   const performance = performanceReady
     ? calculatePerformance(filteredRecords)
@@ -181,7 +217,9 @@ export default function ProfileCard({
           aria-label='Rating history'
           className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
         >
-          <h2 className='text-lg font-semibold tracking-tight'>Rating history</h2>
+          <h2 className='text-lg font-semibold tracking-tight'>
+            Rating history
+          </h2>
           <div className='relative flex h-48 flex-col items-center justify-center gap-4 text-center sm:h-60'>
             <div
               aria-hidden='true'
@@ -222,17 +260,21 @@ export default function ProfileCard({
           Current rating and win streak are independent of the date filter.
         </p>
       )}
-      {selectedMode !== 'all' && recentPerformance && (
-        <RatingChart
-          profile={profile}
-          recent={recentPerformance}
-          currentRating={rating}
-          mode={selectedMode}
-          period={selectedPeriod}
-        />
-      )}
+      {selectedMode !== 'all' &&
+        (recentPerformance && !loadingOlder ? (
+          <RatingChart
+            profile={profile}
+            recent={recentPerformance}
+            currentRating={rating}
+            mode={selectedMode}
+            period={selectedPeriod}
+          />
+        ) : (
+          <RatingPlaceholder retry={historyError ? retry : undefined} />
+        ))}
       {performance && <Performance summary={performance} />}
-      {needsHistory &&
+      {selectedMode === 'all' &&
+        selectedPeriod !== 'all' &&
         !recentPerformance &&
         (historyError ? (
           <Alert>

@@ -72,6 +72,15 @@ export interface RecentPerformance {
   periods: { [K in RecentPeriod]: RecordStats };
 }
 
+export interface RatingPage {
+  before: string;
+  ratings?: RatingHistory;
+}
+
+export interface PlayerPerformance extends RecentPerformance {
+  history: RatingPage[];
+}
+
 export interface ArchivedGame {
   white: Player;
   black: Player;

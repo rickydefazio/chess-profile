@@ -1,6 +1,5 @@
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { TrendingDown, TrendingUp } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
   ChartContainer,
@@ -8,10 +7,9 @@ import {
   ChartTooltipContent,
   type ChartConfig
 } from '@/components/ui/chart';
-import useRatingHistory from '@/hooks/useRatingHistory';
-import type { GameType, Profile, RecentPerformance, TimePeriod } from '@/types';
+import type { GameType, PlayerPerformance, Profile, TimePeriod } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
-import { DAY } from '@/utils/ratingHistory';
+import { DAY, ratingTimeline } from '@/utils/ratingHistory';
 
 const config = {
   rating: { label: 'Rating', color: 'var(--secondary)' }
@@ -19,7 +17,7 @@ const config = {
 
 interface RatingChartProps {
   profile: Profile;
-  recent: RecentPerformance;
+  recent: PlayerPerformance;
   currentRating?: number;
   mode: GameType;
   period: TimePeriod;
@@ -32,12 +30,22 @@ export default function RatingChart({
   mode,
   period
 }: RatingChartProps) {
-  const { points, loading, error, retry } = useRatingHistory(
-    profile,
-    recent,
-    mode,
+  const history =
+    period === 'all'
+      ? [
+          ...recent.history
+            .slice()
+            .reverse()
+            .flatMap(page => page.ratings?.[mode] ?? []),
+          ...recent.ratings[mode]
+        ]
+      : recent.ratings[mode];
+  const points = ratingTimeline(
+    history,
     period,
-    currentRating
+    Date.now() / 1000,
+    currentRating,
+    profile.joined
   );
   const first = points[0];
   const last = points[points.length - 1];
@@ -159,23 +167,10 @@ export default function RatingChart({
             />
           </AreaChart>
         </ChartContainer>
-      ) : !loading && !error ? (
-        <p className='text-sm text-muted-foreground'>
+      ) : (
+        <p className='flex h-48 items-center justify-center text-sm text-muted-foreground sm:h-60'>
           No rating available for this mode.
         </p>
-      ) : null}
-      {loading && (
-        <p role='status' className='text-sm text-muted-foreground'>
-          Loading older ratings…
-        </p>
-      )}
-      {error && (
-        <div role='alert' className='flex items-center gap-2 text-sm'>
-          Older ratings are unavailable.
-          <Button size='sm' variant='outline' onClick={retry}>
-            Try again
-          </Button>
-        </div>
       )}
     </Card>
   );

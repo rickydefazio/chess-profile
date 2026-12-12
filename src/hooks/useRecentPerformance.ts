@@ -1,29 +1,55 @@
 import { useEffect, useState } from 'react';
-import type { RecentPerformance } from '@/types';
+import { DateTime } from 'luxon';
+import type { PlayerPerformance, Profile, RatingHistory } from '@/types';
+import cleanUsername from '@/utils/cleanUsername';
 
-export default function useRecentPerformance(username: string) {
-  const [data, setData] = useState<RecentPerformance>();
+export default function useRecentPerformance(
+  profile: Profile,
+  loadOlder: boolean
+) {
+  const username = cleanUsername(profile.username);
+  const { joined } = profile;
+  const [data, setData] = useState<PlayerPerformance>();
   const [error, setError] = useState(false);
-  const [requestVersion, setRequestVersion] = useState(0);
+  const before = loadOlder
+    ? data?.history.find(page => !page.ratings)?.before
+    : undefined;
 
   useEffect(() => {
-    // Prefetch every timeframe after the card mounts, without blocking its render.
-    if (data) return;
+    // Warm all modes when the profile opens. Only backfill missing years
+    // from Chess.com when an all-time chart is actually requested.
+    if (error || (data && !before)) return;
     const controller = new AbortController();
-    setError(false);
-
     const load = async () => {
       try {
-        const response = await fetch(
-          `/api/performance?${new URLSearchParams({ username })}`,
-          {
-            headers: { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '' },
-            signal: controller.signal
-          }
-        );
-        if (!response.ok) throw new Error('Unable to load recent games');
-        const result: RecentPerformance = await response.json();
-        if (!controller.signal.aborted) setData(result);
+        const query = new URLSearchParams({ username });
+        if (before) {
+          query.set('before', before);
+        } else if (joined) {
+          query.set(
+            'since',
+            DateTime.fromSeconds(joined, { zone: 'utc' }).toFormat('yyyy-MM')
+          );
+        }
+        const response = await fetch(`/api/performance?${query}`, {
+          headers: { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '' },
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error('Unable to load game history');
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+
+        if (data && before) {
+          const ratings: RatingHistory = result;
+          setData({
+            ...data,
+            history: data.history.map(page =>
+              page.before === before ? { before, ratings } : page
+            )
+          });
+        } else {
+          setData({ history: [], ...result });
+        }
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error(error);
@@ -33,14 +59,12 @@ export default function useRecentPerformance(username: string) {
     };
     void load();
     return () => controller.abort();
-  }, [username, data, requestVersion]);
+  }, [username, joined, data, before, error]);
 
   return {
     data,
+    loadingOlder: !!before,
     error,
-    retry: () => {
-      setError(false);
-      setRequestVersion((version) => version + 1);
-    }
+    retry: () => setError(false)
   };
 }

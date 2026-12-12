@@ -466,6 +466,7 @@ test('profile API keeps the profile available when streak archives fail', async 
 test('rating and streak are static mode-specific values independent of the period', () => {
   const state = [];
   let stateIndex = 0;
+  const history = {};
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
     react: {
       ...require('react'),
@@ -479,6 +480,7 @@ test('rating and streak are static mode-specific values independent of the perio
     '../../public/defaultImage.jpg': '',
     './CopyProfileLinkButton': () => null,
     '@/hooks/useRecentPerformance': () => ({
+      ...history,
       data: { periods: { 7: { chess_rapid: { record: { win: 6, draw: 1, loss: 1 } } } } }
     })
   }).default;
@@ -530,6 +532,17 @@ test('rating and streak are static mode-specific values independent of the perio
     }
   }
   select('chess_rapid');
+  history.loadingOlder = true;
+  const pending = renderCard();
+  assert.equal(find(pending, node => node.props.mode === 'chess_rapid'), undefined);
+  const placeholder = tree => find(tree, node => Object.hasOwn(node.props, 'retry'));
+  assert.match(renderToStaticMarkup(placeholder(pending)), /Loading rating history/);
+  history.error = true;
+  history.retry = () => {};
+  assert.match(renderToStaticMarkup(placeholder(renderCard())), /Try again/);
+  history.loadingOlder = false;
+  history.error = false;
+  assert.equal(find(renderCard(), node => node.props.mode === 'chess_rapid').props.period, 'all');
   const period = find(renderCard(), node => node.props['aria-label'] === 'Time period');
   period.props.onChange({ target: { value: '7' } });
   assert.equal(metric('Games').props.value, '8');
@@ -713,4 +726,202 @@ test('the timeline holds ratings across gaps and through today', () => {
     assert.equal(point.rating, expected);
   }
   assert.equal(history[2].rating, 1340);
+});
+
+test('profile preload returns all saved years in one request and backfills only cache misses', async t => {
+  t.mock.method(Date, 'now', () => (asOf + 300) * 1000);
+  const summary = calculateRecent([], 'example', asOf);
+  const history = new Map([['2024-01', summary]]);
+  const fetched = [];
+  const reads = [];
+  const handler = loadTs('src/pages/api/performance.ts', {
+    '@/middlewares/authMiddleware': handler => handler,
+    '@/firebase-admin': {
+      getCachedPerformance: async (username, before) => {
+        assert.equal(username, 'example');
+        return before ? history.get(before) : summary;
+      },
+      getCachedRatingPages: async username => {
+        reads.push(username);
+        return Array.from(history, ([before, { ratings }]) => ({ before, ratings }));
+      },
+      cachePerformance: async (_, data, before) => history.set(before, data)
+    },
+    '@/utils/getRecentPerformance': async (_, before) => {
+      fetched.push(before);
+      return calculateRecent([game(400, 'win', {
+        white: { username: 'example', result: 'win', rating: 1234 }
+      })], 'example', asOf);
+    }
+  }).default;
+  const request = async query => {
+    const response = responseRecorder();
+    await handler({ method: 'GET', query: { username: 'Example', ...query } }, response);
+    return response;
+  };
+
+  const profile = { since: '2023-03' };
+  const cold = await request(profile);
+  assert.deepEqual(cold.body.history, [
+    { before: '2025-01' },
+    { before: '2024-01', ratings: summary.ratings }
+  ]);
+  assert.equal(cold.headers['Cache-Control'], 'no-store');
+  assert.deepEqual(fetched, []);
+  const page = await request({ before: '2025-01' });
+  assert.match(page.headers['Cache-Control'], /private.*immutable/);
+  const warm = await request(profile);
+  assert.deepEqual(warm.body.history, [
+    { before: '2025-01', ratings: page.body },
+    { before: '2024-01', ratings: summary.ratings }
+  ]);
+  assert.equal(warm.body.history[0].ratings.chess_rapid[0].rating, 1234);
+  assert.equal(warm.headers['Cache-Control'], 'private, max-age=3300');
+  assert.deepEqual((await request({ since: '2025-01' })).body.history, []);
+  for (const query of [
+    { since: '2023-00' }, { since: ['2023-03'] }, { ...profile, before: '2024-01' }
+  ]) {
+    assert.equal((await request(query)).statusCode, 400);
+  }
+  assert.deepEqual(reads, ['example', 'example']);
+  assert.deepEqual(fetched, ['2025-01']);
+});
+
+test('a moving cutoff reuses overlapping cached years without duplicate ratings', () => {
+  const getRatingPages = loadTs('src/utils/getRatingPages.ts').default;
+  const empty = calculateRecent([], 'example', asOf).ratings;
+  const first = { time: Date.UTC(2023, 11, 28) / 1000, rating: 1100 };
+  const second = { time: Date.UTC(2024, 0, 1) / 1000, rating: 1150 };
+  const pages = [
+    { before: '2024-02', ratings: { ...empty, chess_blitz: [first, second] } },
+    { before: '2025-01', ratings: { ...empty, chess_blitz: [second] } },
+    { before: '2023-02', ratings: { chess_blitz: [] } },
+    { before: 'invalid', ratings: empty }
+  ];
+  const history = getRatingPages(asOf, '2022-05', pages);
+  assert.deepEqual(history.map(page => page.before), ['2025-01', '2024-02', '2023-02']);
+  assert.deepEqual(history[0].ratings.chess_blitz, [second]);
+  assert.deepEqual(history[1].ratings.chess_blitz, [first]);
+  assert.equal(history[2].ratings, undefined);
+  assert.equal(pages[0].ratings.chess_blitz.length, 2);
+});
+
+test('a failed bulk cache read still returns recent stats and requests missing pages individually', async t => {
+  t.mock.method(console, 'error', () => {});
+  const summary = calculateRecent([], 'example', asOf);
+  const handler = loadTs('src/pages/api/performance.ts', {
+    '@/middlewares/authMiddleware': handler => handler,
+    '@/firebase-admin': {
+      getCachedPerformance: async () => summary,
+      getCachedRatingPages: async () => { throw new Error('unavailable'); }
+    },
+    '@/utils/withinTimeFrame': () => true
+  }).default;
+  const response = responseRecorder();
+  await handler({ method: 'GET', query: { username: 'example', since: '2023-01' } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.body, {
+    ...summary, history: [{ before: '2025-01' }, { before: '2024-01' }]
+  });
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+});
+
+test('a saved year bridges the next monthly cutoff without refetching archives', () => {
+  const { archiveRecentYear, default: getRatingPages } = loadTs('src/utils/getRatingPages.ts');
+  const month = Date.UTC(2025, 0, 1) / 1000;
+  const january = calculateRecent([], 'example', asOf);
+  const last = { time: month + 600, rating: 1100 };
+  january.ratings.chess_rapid = [
+    { time: month, rating: 1000 },
+    last,
+    { time: month + 40 * 86400, rating: 1200 },
+    { time: asOf, rating: 1300 }
+  ];
+  const archive = archiveRecentYear(january, []);
+  assert.equal(archive.before, '2026-01');
+  assert.deepEqual(archive.ratings.chess_rapid, [last, january.ratings.chess_rapid[2]]);
+  assert.equal(january.ratings.chess_rapid.length, 4);
+  const previous = { before: '2025-01', ratings: calculateRecent([], 'example', asOf).ratings };
+  const february = calculateRecent([], 'example', Date.UTC(2026, 1, 5) / 1000);
+  const cached = [previous, archive];
+  assert.equal(archiveRecentYear(february, cached), undefined);
+  const history = getRatingPages(february.timestamp, '2024-01', cached);
+  assert.deepEqual(history[0].ratings.chess_rapid, [last]);
+  assert.deepEqual(history[1], previous);
+  assert.equal(history.length, 2);
+
+  const shortYear = calculateRecent([], 'example', Date.UTC(2025, 0, 31) / 1000);
+  assert.equal(archiveRecentYear(shortYear, []), undefined);
+});
+
+test('all-time charts render cached ratings oldest first and keep shorter windows independent', t => {
+  t.mock.method(Date, 'now', () => asOf * 1000);
+  const { createElement } = require('react');
+  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const summary = calculateRecent([], 'example', asOf);
+  const page = (before, daysAgo, rating) => ({
+    before,
+    ratings: { ...summary.ratings, chess_rapid: [{ time: game(daysAgo).end_time, rating }] }
+  });
+  const history = [page('2025-01', 400, 1200), page('2024-01', 800, 1000)];
+  const render = period => renderToStaticMarkup(createElement(RatingChart, {
+    currentRating: 1300,
+    profile: { username: 'example' },
+    mode: 'chess_rapid',
+    period,
+    recent: { ...summary, history }
+  }));
+  assert.match(render('all'), /1,000 → 1,300/);
+  assert.match(render('7'), /1,300 → 1,300/);
+  assert.match(render('all'), /\+300 points/);
+  assert.equal(history[0].before, '2025-01');
+});
+
+test('profile preloading and retries share saved pages across mode changes', async t => {
+  const summary = calculateRecent([], 'example', asOf);
+  const profile = { username: 'Example', joined: Date.UTC(2023, 5, 1) / 1000 };
+  const requests = [];
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async url => {
+    requests.push(url);
+    if (requests.length === 2) return { ok: false };
+    return {
+      ok: true,
+      json: async () => requests.length === 1
+        ? { ...summary, history: [{ before: '2025-01' }, { before: '2024-01', ratings: summary.ratings }] }
+        : summary.ratings
+    };
+  });
+
+  const state = [];
+  let index;
+  const usePerformance = loadTs('src/hooks/useRecentPerformance.ts', {
+    react: {
+      useState(initial) {
+        const slot = index++;
+        state[slot] ??= initial;
+        return [state[slot], value => { state[slot] = value; }];
+      },
+      useEffect(effect) { effect(); }
+    }
+  }).default;
+  const render = async showAllTime => {
+    index = 0;
+    const result = usePerformance(profile, showAllTime);
+    await new Promise(resolve => setImmediate(resolve));
+    return result;
+  };
+  await render(false);
+  assert.deepEqual(requests, ['/api/performance?username=example&since=2023-06']);
+  assert.equal((await render(true)).loadingOlder, true);
+  const failed = await render(true);
+  assert.equal(failed.error, true);
+  failed.retry();
+  await render(true);
+  const ready = await render(true);
+  assert.equal(ready.loadingOlder, false);
+  assert.ok(ready.data.history.every(page => page.ratings));
+  await render(false);
+  assert.equal((await render(true)).data, ready.data);
+  assert.deepEqual(requests.slice(1), Array(2).fill('/api/performance?username=example&before=2025-01'));
 });
