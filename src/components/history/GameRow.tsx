@@ -39,10 +39,8 @@ function Player({
     <div className='flex min-w-0 items-center gap-2.5 last:flex-row-reverse last:text-right'>
       <span
         aria-hidden
-        className={`hidden size-10 shrink-0 place-items-center rounded-xl text-2xl @min-[471px]:grid ${side === 'white' ? 'bg-foreground text-background' : 'border bg-navigation'}`}
-      >
-        ♚︎
-      </span>
+        className={`hidden size-10 shrink-0 rounded-xl @min-[471px]:block ${side === 'white' ? 'bg-foreground' : 'border bg-navigation'}`}
+      />
       <div className='wrap-anywhere'>
         <div className='text-[13px] font-semibold tracking-tight @min-[471px]:text-[15px]'>
           {player.username}
