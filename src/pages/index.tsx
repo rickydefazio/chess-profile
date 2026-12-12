@@ -3,18 +3,25 @@ import ProfileCard from '@/components/ProfileCard';
 import Search from '@/components/Search';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
+import useRouteUsername from '@/hooks/useRouteUsername';
 import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import { CircleX } from 'lucide-react';
 import { useState } from 'react';
 
 export default function Home() {
-  const [isLoading, setIsLoading] = useState(false);
+  const username = useRouteUsername();
+  if (username === null) return <main className='flex-1' aria-busy='true' />;
+  return <Overview key={username} username={username} />;
+}
+
+function Overview({ username }: { username: string }) {
+  const [isLoading, setIsLoading] = useState(!!username);
   const [notFound, setNotFound] = useState(false);
   const [winStreaks, setWinStreaks] = useState<WinStreaks | null>(null);
   const [profile, setProfile] = useState<Profile>();
   const [stats, setStats] = useState<StatsWithCalculated>();
 
-  const showDashboard = !!profile && !!stats && !isLoading;
+  const showDashboard = !!username && !notFound;
 
   return (
     <main
@@ -45,6 +52,7 @@ export default function Home() {
           </>
         )}
         <Search
+          selectedUsername={username}
           compact={showDashboard}
           isLoading={isLoading}
           setIsLoading={setIsLoading}
@@ -58,7 +66,7 @@ export default function Home() {
       {isLoading ? (
         <div
           role='status'
-          className='flex flex-col items-center gap-1 text-info'
+          className='flex flex-col items-center gap-1 py-14 text-info'
         >
           <Progress
             value={null}

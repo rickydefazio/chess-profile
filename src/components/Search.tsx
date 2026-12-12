@@ -14,6 +14,7 @@ interface FetchResponse {
 }
 
 interface SearchProps {
+  selectedUsername: string;
   compact: boolean;
   isLoading: boolean;
   setProfile: React.Dispatch<React.SetStateAction<Profile | undefined>>;
@@ -31,21 +32,7 @@ const requestInit = {
   }
 };
 
-export default function Search(props: SearchProps) {
-  const { username } = useRouter().query;
-  const selectedUsername =
-    typeof username === 'string' ? cleanUsername(username) : '';
-
-  return (
-    <ProfileSearch
-      key={selectedUsername}
-      selectedUsername={selectedUsername}
-      {...props}
-    />
-  );
-}
-
-function ProfileSearch({
+export default function Search({
   selectedUsername,
   compact,
   isLoading,
@@ -54,23 +41,17 @@ function ProfileSearch({
   setIsLoading,
   setNotFound,
   setWinStreaks
-}: SearchProps & { selectedUsername: string }) {
-  const router = useRouter();
+}: SearchProps) {
   const [requestVersion, setRequestVersion] = useState(0);
 
   useEffect(() => {
-    if (!router.isReady) return;
+    if (!selectedUsername) return;
 
     const controller = new AbortController();
     setProfile(undefined);
     setStats(undefined);
     setWinStreaks(null);
     setNotFound(false);
-
-    if (!selectedUsername) {
-      setIsLoading(false);
-      return;
-    }
 
     setIsLoading(true);
 
@@ -100,7 +81,6 @@ function ProfileSearch({
     void loadProfile();
     return () => controller.abort();
   }, [
-    router.isReady,
     selectedUsername,
     requestVersion,
     setProfile,

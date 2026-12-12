@@ -3,7 +3,7 @@ import { UsernameSearch } from '@/components/Search';
 import Activity, { Arrows, colors } from '@/components/history/Activity';
 import GameRow from '@/components/history/GameRow';
 import useGameArchive from '@/hooks/useGameArchive';
-import cleanUsername from '@/utils/cleanUsername';
+import useRouteUsername from '@/hooks/useRouteUsername';
 import {
   breakdown,
   defaults,
@@ -15,23 +15,11 @@ import {
 } from '@/utils/history';
 import { CalendarDays, ChevronDown, Search } from 'lucide-react';
 import { DateTime } from 'luxon';
-import { useRouter } from 'next/router';
-import { Fragment, useRef, useState, useSyncExternalStore } from 'react';
-
-// useRouter already subscribes to route changes. Keep the static HTML and
-// first hydration render identical until the username query is available.
-const subscribe = () => () => {};
+import { Fragment, useRef, useState } from 'react';
 
 export default function History() {
-  const { query, isReady } = useRouter();
-  const ready = useSyncExternalStore(
-    subscribe,
-    () => isReady,
-    () => false
-  );
-  if (!ready) return <main className='flex-1' aria-busy='true' />;
-  const username =
-    typeof query.username === 'string' ? cleanUsername(query.username) : '';
+  const username = useRouteUsername();
+  if (username === null) return <main className='flex-1' aria-busy='true' />;
   if (!username)
     return (
       <main className='page-surface flex flex-1 flex-col items-center justify-center gap-6 px-3'>

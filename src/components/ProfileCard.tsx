@@ -1,8 +1,6 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import ProfileHeader from './ProfileHeader';
-import ModeSelector, { modeIcons } from './ModeSelector';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
   GameType,
@@ -15,10 +13,6 @@ import type {
 import { calculatePerformance } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { GAME_TYPES } from '@/utils/isGameType';
-import { useState } from 'react';
-import Performance from './Performance';
-import dynamic from 'next/dynamic';
-import Metric from './Metric';
 import {
   CalendarDays,
   ChartArea,
@@ -28,6 +22,12 @@ import {
   Percent,
   Swords
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import Metric from './Metric';
+import ModeSelector, { modeIcons } from './ModeSelector';
+import Performance from './Performance';
+import ProfileHeader from './ProfileHeader';
 
 function RatingPlaceholder({ retry }: { retry?: () => void }) {
   return (
@@ -37,7 +37,7 @@ function RatingPlaceholder({ retry }: { retry?: () => void }) {
       className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
     >
       <h2 className='h-12 text-lg font-semibold tracking-tight'>
-        Rating history
+        Rating History
       </h2>
       <div className='flex h-48 items-center justify-center gap-2 text-sm sm:h-60'>
         {retry ? (
