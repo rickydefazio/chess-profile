@@ -1,7 +1,6 @@
 const postCSSConfig = {
   plugins: {
-    tailwindcss: {},
-    autoprefixer: {}
+    '@tailwindcss/postcss': {}
   }
 };
 

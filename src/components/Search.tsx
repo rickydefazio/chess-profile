@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
+import { SearchIcon } from 'lucide-react';
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
+import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
 
 interface FetchResponse {
@@ -130,50 +133,36 @@ export default function Search({
     <form
       role='search'
       onSubmit={handleSubmit}
-      className='mb-4 flex flex-col gap-2 text-white sm:flex-row'
+      className='mb-4 w-full max-w-65'
     >
-      <div className='form-control'>
-        <div className='input-group'>
-          <input
-            type='search'
-            id='searchInput'
-            name='q'
-            placeholder='Chess.com Username'
-            className='input-bordered input rounded-r-none focus:outline-none'
-            onChange={handleTextChange}
-            value={username}
-            autoComplete='off'
-            autoCorrect='off'
-            spellCheck={false}
-            enterKeyHint='search'
-            autoFocus
-            ref={inputRef}
-            aria-label='Search'
-          />
-          <button
-            type='submit'
-            disabled={isLoading || !username.trim() || !router.isReady}
-            id='searchButton'
-            aria-label='Search'
-            className='btn-primary btn-square btn'
-          >
-            <svg
-              xmlns='http://www.w3.org/2000/svg'
-              className='h-6 w-6'
-              fill='none'
-              viewBox='0 0 24 24'
-              stroke='currentColor'
-            >
-              <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                strokeWidth='2'
-                d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
-              />
-            </svg>
-          </button>
-        </div>
-      </div>
+      <InputGroup className='h-12 bg-card dark:bg-card'>
+        <InputGroupInput
+          type='search'
+          id='searchInput'
+          name='q'
+          placeholder='Chess.com Username'
+          className='h-full pl-4 md:text-base'
+          onChange={handleTextChange}
+          value={username}
+          autoComplete='off'
+          autoCorrect='off'
+          spellCheck={false}
+          enterKeyHint='search'
+          autoFocus
+          ref={inputRef}
+          aria-label='Search'
+        />
+        <Button
+          type='submit'
+          disabled={isLoading || !username.trim() || !router.isReady}
+          id='searchButton'
+          aria-label='Search'
+          size='icon'
+          className='-mr-px size-12 rounded-l-none disabled:bg-foreground/20 disabled:text-foreground/40 disabled:opacity-100'
+        >
+          <SearchIcon className='size-6' />
+        </Button>
+      </InputGroup>
     </form>
   );
 }

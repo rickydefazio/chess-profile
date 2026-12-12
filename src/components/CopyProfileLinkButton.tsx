@@ -1,7 +1,12 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import cleanUsername from '@/utils/cleanUsername';
 
-export default function CopyProfileLinkButton({ username }: { username: string }) {
+export default function CopyProfileLinkButton({
+  username
+}: {
+  username: string;
+}) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   useEffect(() => {
@@ -24,12 +29,21 @@ export default function CopyProfileLinkButton({ username }: { username: string }
 
   return (
     <>
-      <button type='button' className='btn btn-outline' onClick={copyLink}>
+      <Button
+        type='button'
+        variant='outline'
+        className='h-12 border-current font-semibold uppercase hover:bg-foreground hover:text-card dark:border-current dark:bg-transparent dark:hover:bg-foreground'
+        onClick={copyLink}
+      >
         {status === 'copied' ? 'Link copied!' : 'Copy link'}
-      </button>
-      <span role='status' className={status === 'error' ? 'w-full text-sm' : 'sr-only'}>
+      </Button>
+      <span
+        role='status'
+        className={status === 'error' ? 'w-full text-sm' : 'sr-only'}
+      >
         {status === 'copied' && 'Profile link copied to clipboard.'}
-        {status === 'error' && 'Unable to copy. Copy the link from your address bar.'}
+        {status === 'error' &&
+          'Unable to copy. Copy the link from your address bar.'}
       </span>
     </>
   );

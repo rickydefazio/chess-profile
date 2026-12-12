@@ -31,7 +31,7 @@ The application follows a clean, layered architecture:
 
 ## Technologies Used
 
-- **Frontend**: React, TypeScript, TailwindCSS
+- **Frontend**: React, TypeScript, Tailwind CSS v4, shadcn/ui, Radix UI
 - **Backend**: Next.js API Routes
 - **Database**: Firebase Firestore
 - **Data Fetching**: Fetch API with retry mechanism
