@@ -509,12 +509,17 @@ test('rating and streak are static mode-specific values independent of the perio
   assert.equal(metric('Win streak'), undefined);
   assert.equal(metric('Rating'), undefined);
   assert.equal(metric('Games').props.value, '40');
+  const prompt = () => find(renderCard(), node => node.props['aria-label'] === 'Rating history');
+  const promptHtml = renderToStaticMarkup(prompt());
+  assert.match(promptHtml, /Choose a mode to see your rating journey/);
+  for (const mode of ['Rapid', 'Blitz', 'Bullet']) assert.ok(promptHtml.includes(mode));
   for (const [key, count] of [
     ['chess_rapid', 3],
     ['chess_blitz', 1],
     ['chess_bullet', 0]
   ]) {
     select(key);
+    assert.equal(prompt(), undefined);
     const streak = metric('Win streak');
     assert.equal(streak.props.value, String(count));
     assert.equal(streak.props.filled, count >= 3);
@@ -534,6 +539,11 @@ test('rating and streak are static mode-specific values independent of the perio
   select('all');
   assert.equal(metric('Win streak'), undefined);
   assert.equal(metric('Rating'), undefined);
+  const blitz = find(prompt(), node => node.props.onClick && node.props.children.includes('Blitz'));
+  blitz.props.onClick();
+  const chart = find(renderCard(), node => node.props.mode === 'chess_blitz');
+  assert.equal(chart.props.period, '7');
+  assert.equal(prompt(), undefined);
 });
 
 test('performance shows static counts for supported modes without dialog controls', () => {

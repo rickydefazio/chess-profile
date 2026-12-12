@@ -1,5 +1,6 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import ProfileHeader from './ProfileHeader';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
@@ -20,6 +21,7 @@ import dynamic from 'next/dynamic';
 import Metric from './Metric';
 import {
   CalendarDays,
+  ChartArea,
   ChartNoAxesColumn,
   ChevronDown,
   Clock,
@@ -173,11 +175,53 @@ export default function ProfileCard({
           color='text-info'
         />
       </section>
-      <p className='text-xs text-muted-foreground sm:text-sm'>
-        {selectedMode === 'all'
-          ? 'Choose a game mode to see rating history, current rating and win streak.'
-          : 'Current rating and win streak are independent of the date filter.'}
-      </p>
+      {selectedMode === 'all' ? (
+        <Card
+          role='region'
+          aria-label='Rating history'
+          className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
+        >
+          <h2 className='text-lg font-semibold tracking-tight'>Rating history</h2>
+          <div className='relative flex h-48 flex-col items-center justify-center gap-4 text-center sm:h-60'>
+            <div
+              aria-hidden='true'
+              className='absolute inset-0 flex flex-col justify-between py-3'
+            >
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} className='border-t' />
+              ))}
+            </div>
+            <div className='relative flex flex-col items-center gap-3 bg-panel px-3 py-2'>
+              <ChartArea aria-hidden='true' className='size-8 text-secondary' />
+              <p className='text-sm font-medium text-balance sm:text-base'>
+                Choose a mode to see your rating journey.
+              </p>
+              <div className='flex flex-wrap justify-center gap-2'>
+                {GAME_TYPES.map(mode => {
+                  const Icon = modeIcons[mode];
+                  return (
+                    <Button
+                      key={mode}
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      className='rounded-lg hover:bg-primary/15 hover:text-primary'
+                      onClick={() => setSelectedMode(mode)}
+                    >
+                      <Icon className='max-[380px]:hidden' />
+                      {formatGameTypes(mode)}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </Card>
+      ) : (
+        <p className='text-xs text-muted-foreground sm:text-sm'>
+          Current rating and win streak are independent of the date filter.
+        </p>
+      )}
       {selectedMode !== 'all' && recentPerformance && (
         <RatingChart
           profile={profile}
