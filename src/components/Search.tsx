@@ -137,9 +137,13 @@ export default function Search({
       onSubmit={handleSubmit}
       className={compact ? 'w-full sm:max-w-xs' : 'mb-6 w-full max-w-md'}
     >
-      <InputGroup className={compact
-        ? 'h-11 rounded-xl bg-panel p-1'
-        : 'h-14 rounded-2xl bg-card p-1.5 shadow-lg shadow-navigation/20 dark:bg-card'}>
+      <InputGroup
+        className={
+          compact
+            ? 'h-11 rounded-xl bg-panel p-1'
+            : 'h-14 rounded-2xl bg-card p-1.5 shadow-lg shadow-navigation/20 dark:bg-card'
+        }
+      >
         <InputGroupInput
           type='search'
           id='searchInput'
@@ -162,9 +166,11 @@ export default function Search({
           id='searchButton'
           aria-label='Search'
           size={compact ? 'icon-sm' : 'icon-lg'}
-          className={compact
-            ? 'rounded-lg'
-            : 'rounded-xl disabled:bg-primary/15 disabled:text-primary/80 disabled:opacity-100'}
+          className={
+            compact
+              ? 'rounded-lg'
+              : 'rounded-xl disabled:bg-primary/15 disabled:text-primary/80 disabled:opacity-100'
+          }
         >
           <SearchIcon className='size-5' />
         </Button>

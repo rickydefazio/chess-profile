@@ -5,8 +5,7 @@ import StatDialog from './StatDialog';
 import StatTable from './StatTable';
 
 export default function Performance({ records }: { records: RecordStats }) {
-  const { wins, draws, losses, totalGames, winPercentage } =
-    calculatePerformance(records);
+  const { wins, draws, losses } = calculatePerformance(records);
   const outcomes = [
     { metric: 'win', label: 'Wins', value: wins, color: 'text-success' },
     {
@@ -25,7 +24,7 @@ export default function Performance({ records }: { records: RecordStats }) {
 
   return (
     <>
-      <div className='grid w-full max-w-73 grid-cols-3 divide-x rounded-2xl shadow-sm'>
+      <div className='grid w-full bg-panel grid-cols-3 divide-x rounded-2xl shadow-sm'>
         {outcomes.map(({ metric, label, value, color }) => (
           <StatDialog
             key={metric}
@@ -47,25 +46,6 @@ export default function Performance({ records }: { records: RecordStats }) {
           </StatDialog>
         ))}
       </div>
-      <dl className='flex w-full justify-around py-2'>
-        <div>
-          <dt className='text-sm text-muted-foreground'>Total games</dt>
-          <dd className='text-xl font-bold'>
-            {totalGames.toLocaleString('en-US')}
-          </dd>
-        </div>
-        <div>
-          <dt
-            className='text-sm text-muted-foreground'
-            title='Wins divided by total games, including draws'
-          >
-            Win percentage
-          </dt>
-          <dd className='text-xl font-bold'>
-            {winPercentage === null ? '—' : `${winPercentage.toFixed(1)}%`}
-          </dd>
-        </div>
-      </dl>
     </>
   );
 }
