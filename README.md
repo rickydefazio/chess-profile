@@ -87,6 +87,36 @@ change months. On phones, tap the date above the filters to open the calendar.
 - Expand a game to see White on the left and Black on the right. A win as
   Black reads **0–1**. The scorecard includes the opening, move count, and
   **Review Game on Chess.com** link when available.
+- Choose **Compare with** the opponent (**Compare players** on phones) to
+  open both players in that game's mode. The viewed player stays on the
+  left even if they played Black.
+
+### Compare
+
+Open **Compare** and select a Chess.com username for each side. You can
+also pick a recent opponent. Select either name to edit it. Press Enter to
+confirm or Escape to cancel. Share the address to open the same players
+and mode, for example
+`/compare?username=rdefazio&opponent=chapaev136&mode=rapid`.
+
+- Check **Save as my profile** when selecting the first player to remember
+  a verified username in this browser. Edit the first name and check the
+  box again to replace it, or choose **Clear saved profile**. No sign-in
+  is required. Shared links and other searches leave this preference alone.
+- **New comparison** starts with your saved profile and an empty opponent.
+  **Use my profile** puts you back on the left and keeps a different opponent.
+  Without a saved profile, the Compare tab uses the player selected on
+  Overview or History.
+- Choose Rapid, Blitz, or Bullet. **Head-to-head** and **Recent meetings**
+  count completed, rated standard games in the last 90 or 30 days. Dates
+  are in UTC. An older game opened from History can fall outside this range.
+  Expand a meeting for the White–Black score and ratings at the time.
+- **Match forecast** estimates points over ten games from current ratings
+  in the selected mode. Each win earns one point and each draw earns half.
+  This Elo-style approximation uses a different model from Chess.com's
+  Glicko ratings. It cannot predict a win count, a single-game win
+  probability, or statistical significance. The period only affects game
+  history. If either rating is unavailable, meetings are still shown.
 
 ## Development
 
@@ -119,10 +149,6 @@ build with Webpack.
   month and 24 hours for earlier months. Failed lookups are never cached.
 - **Retry Mechanism**: API calls use exponential backoff for reliability
 - **Minimal Dependencies**: Lightweight dependency footprint
-
-## Potential Future Improvements
-
-- Add comparative analysis between players
 
 ## License
 

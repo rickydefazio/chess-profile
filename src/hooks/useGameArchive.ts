@@ -1,8 +1,9 @@
+import { archiveUrl, fetchArchive } from '@/utils/playerRequests';
 import { useState, useEffect } from 'react';
 import type { HistoryResponse } from '@/types';
 
 export default function useGameArchive(username: string, month: string) {
-  const url = '/api/history?' + new URLSearchParams({ username, month });
+  const url = archiveUrl(username, month);
   const [response, setResponse] = useState<{
     url: string;
     data: HistoryResponse;
@@ -13,18 +14,8 @@ export default function useGameArchive(username: string, month: string) {
     const { signal } = controller;
     async function load() {
       try {
-        const res = await fetch(url, {
-          signal,
-          headers: { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '' }
-        });
-        const data: HistoryResponse = await res.json();
-        if (signal.aborted) return;
-        const valid =
-          'error' in data
-            ? typeof data.error === 'string' && data.error.length > 0
-            : res.ok && Array.isArray(data.games);
-        if (!valid) throw new Error('Invalid game history response');
-        setResponse({ url, data });
+        const data = await fetchArchive(url, signal);
+        if (!signal.aborted) setResponse({ url, data });
       } catch {
         if (!signal.aborted)
           setResponse({

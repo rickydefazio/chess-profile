@@ -3,6 +3,18 @@ import Navigation from '@/components/Navigation';
 import '@/styles/globals.css';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
+import { useSyncExternalStore } from 'react';
+
+const subscribe = () => () => {};
+
+function CopyrightYears() {
+  // Static HTML may have been built in a previous year.
+  return useSyncExternalStore(
+    subscribe,
+    () => `2023–${new Date().getFullYear()}`,
+    () => '2023'
+  );
+}
 
 export default function App({ Component, pageProps }: AppProps) {
   return (
@@ -16,7 +28,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <Navigation />
         <Component {...pageProps} />
         <footer className='px-3 py-3 text-center text-xs text-muted-foreground'>
-          © 2023 · Developed by{' '}
+          © <CopyrightYears /> · Developed by{' '}
           <a
             href='https://linkedin.com/in/rickydefazio'
             target='_blank'

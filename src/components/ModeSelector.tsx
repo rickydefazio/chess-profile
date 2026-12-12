@@ -17,6 +17,7 @@ export default function ModeSelector(props: {
   value: Mode;
   onValueChange: (mode: Mode) => void;
   compact?: boolean;
+  hideAll?: boolean;
 }) {
   return (
     <ToggleGroup
@@ -31,6 +32,7 @@ export default function ModeSelector(props: {
       }}
     >
       {GAME_MODES.map(mode => {
+        if (props.hideAll && mode === 'all') return null;
         const Icon = modeIcons[mode];
         return (
           <ToggleGroupItem

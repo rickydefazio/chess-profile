@@ -101,3 +101,12 @@
       transparent
     );
 }
+
+.matchup {
+  background:
+    linear-gradient(108deg, transparent 49.9%, var(--border) 50%, transparent 50.1%),
+    linear-gradient(90deg, #ff79c629, #303240 44%, #303240 56%, #21d9ff26),
+    conic-gradient(#ffffff08 25%, transparent 0 50%, #ffffff08 0 75%, transparent 0)
+      center / 60px 60px,
+    var(--background);
+}

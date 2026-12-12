@@ -5,13 +5,7 @@ import { SearchIcon } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
-
-interface FetchResponse {
-  profile: Profile;
-  stats: StatsWithCalculated;
-  winStreaks: WinStreaks | null;
-  timestamp: number;
-}
+import { fetchProfile } from '@/utils/playerRequests';
 
 interface SearchProps {
   selectedUsername: string;
@@ -25,12 +19,6 @@ interface SearchProps {
   setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
   setNotFound: React.Dispatch<React.SetStateAction<boolean>>;
 }
-
-const requestInit = {
-  headers: {
-    'x-api-key': process.env.NEXT_PUBLIC_API_KEY || ''
-  }
-};
 
 export default function Search({
   selectedUsername,
@@ -57,13 +45,7 @@ export default function Search({
 
     const loadProfile = async () => {
       try {
-        const response = await fetch(
-          `/api/profile?${new URLSearchParams({ username: selectedUsername })}`,
-          { ...requestInit, signal: controller.signal }
-        );
-        if (!response.ok) throw new Error('Error fetching data from the API');
-
-        const data: FetchResponse = await response.json();
+        const data = await fetchProfile(selectedUsername, controller.signal);
         if (controller.signal.aborted) return;
 
         setProfile(data.profile);

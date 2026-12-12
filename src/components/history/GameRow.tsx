@@ -1,10 +1,13 @@
 import {
   ArrowUpRight,
+  ArrowLeftRight,
   BookOpen,
   ChessPawn,
   ChevronDown,
   MoveRight
 } from 'lucide-react';
+import Link from 'next/link';
+import { compareUrl } from '@/utils/compare';
 import type { HistoryGame } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { opponentColor } from '@/utils/history';
@@ -25,7 +28,7 @@ const sideColors = {
   white: 'bg-foreground text-[#474b5d]',
   black: 'border bg-navigation text-[#abadc1]'
 };
-function timeControl(value?: string) {
+export function timeControl(value?: string) {
   if (!value) return;
   if (!/^\d+(\+\d+)?$/.test(value)) return value;
   const [seconds, increment] = value.split('+').map(Number);
@@ -64,7 +67,17 @@ function Player({
   );
 }
 
-export function Scorecard({ game }: { game: HistoryGame }) {
+export function Scorecard({
+  game,
+  showCompare = true
+}: {
+  game: HistoryGame;
+  showCompare?: boolean;
+}) {
+  const player = game[game.color].username;
+  const opponent = game[opponentColor(game)].username;
+  const action =
+    'group flex min-h-11 min-w-0 items-center justify-center gap-1 px-1.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @min-[541px]:gap-1.5 @min-[541px]:px-3.5 @min-[541px]:text-[13px]';
   const whiteWon = (game.color === 'white') === (game.outcome === 'win');
   const [white, black] =
     game.outcome === 'draw' ? ['½', '½'] : whiteWon ? ['1', '0'] : ['0', '1'];
@@ -111,19 +124,40 @@ export function Scorecard({ game }: { game: HistoryGame }) {
           )}
         </div>
       </div>
-      {game.url && (
-        <a
-          href={game.url}
-          target='_blank'
-          rel='noopener noreferrer'
-          className='group flex min-h-11 w-full items-center justify-center gap-1.5 border-t bg-primary/6 px-3.5 py-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/13 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @min-[471px]:text-[13px] lg:px-5'
-        >
-          Review Game on Chess.com
-          <ArrowUpRight
-            aria-hidden
-            className='size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5'
-          />
-        </a>
+      {(game.url || showCompare) && (
+        <div className='grid auto-cols-fr grid-flow-col divide-x border-t'>
+          {game.url && (
+            <a
+              href={game.url}
+              target='_blank'
+              rel='noopener noreferrer'
+              aria-label='Review Game on Chess.com'
+              className={`${action} bg-primary/6 text-primary hover:bg-primary/13`}
+            >
+              <span className='hidden @min-[541px]:inline'>
+                Review Game on Chess.com
+              </span>
+              <span className='@min-[541px]:hidden'>Review game ↗</span>
+              <ArrowUpRight
+                aria-hidden
+                className='hidden size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 @min-[541px]:block'
+              />
+            </a>
+          )}
+          {showCompare && (
+            <Link
+              href={compareUrl(player, opponent, game.mode)}
+              aria-label={`Compare ${player} with ${opponent}`}
+              className={`${action} bg-secondary/7 text-[#c8a4ff] hover:bg-secondary/15`}
+            >
+              <ArrowLeftRight aria-hidden className='size-4 shrink-0' />
+              <span className='hidden wrap-anywhere @min-[541px]:inline'>
+                Compare with {opponent}
+              </span>
+              <span className='@min-[541px]:hidden'>Compare players</span>
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

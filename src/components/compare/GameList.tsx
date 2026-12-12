@@ -1,0 +1,184 @@
+import { useState } from 'react';
+import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { Scorecard, timeControl } from '@/components/history/GameRow';
+import { colors } from '@/components/history/Activity';
+import { opponentColor } from '@/utils/history';
+import { recentOpponents } from '@/utils/compare';
+import formatGameTypes from '@/utils/formatGameTypes';
+import type { Archive } from '@/hooks/useCompareArchive';
+import type { HistoryGame } from '@/types';
+
+const date = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC'
+});
+const heading = 'flex min-h-12 items-center justify-between gap-2 px-3 sm:px-5';
+const row =
+  'grid min-h-16 w-full items-center gap-2 border-t px-3 py-3 text-left text-[13px] hover:bg-white/5 sm:min-h-18 sm:gap-4 sm:px-5 sm:text-sm';
+
+export function ArchiveStatus({
+  error,
+  retry
+}: {
+  error?: string;
+  retry: () => void;
+}) {
+  return (
+    <div role='status' className='py-4 text-center text-[13px] text-[#c0c0ce]'>
+      {error ? (
+        <>
+          {error}{' '}
+          <button onClick={retry} className='p-2 font-semibold text-primary'>
+            Retry
+          </button>
+        </>
+      ) : (
+        'Loading game history…'
+      )}
+    </div>
+  );
+}
+
+export function Suggestions({
+  archive,
+  exclude,
+  choose,
+  busy
+}: {
+  archive: Archive;
+  exclude: string;
+  choose: (name: string) => void;
+  busy: boolean;
+}) {
+  const { games, error } = archive[90];
+  const opponents = games && recentOpponents(games, exclude);
+  return (
+    <section className='overflow-hidden rounded-2xl border bg-panel'>
+      <div className={heading}>
+        <h2>Recent opponents</h2>
+        <span className='text-xs text-[#c0c0ce]'>Last game</span>
+      </div>
+      {!opponents ? (
+        <ArchiveStatus error={error} retry={archive.retry} />
+      ) : !opponents.length ? (
+        <p className='border-t p-4 text-center text-[#c0c0ce]'>
+          No recent opponents in the last 90 days.
+        </p>
+      ) : (
+        opponents.map(game => {
+          const player = game[opponentColor(game)];
+          return (
+            <button
+              key={game.id}
+              className={
+                row +
+                ' grid-cols-[minmax(0,1.3fr)_minmax(max-content,1fr)_auto] sm:grid-cols-[minmax(0,1.6fr)_1fr_auto]'
+              }
+              onClick={() => choose(player.username)}
+              disabled={busy}
+            >
+              <span className='font-semibold wrap-anywhere'>
+                {player.username}
+              </span>
+              <span>
+                <span
+                  className={'font-semibold capitalize ' + colors[game.outcome]}
+                >
+                  {game.outcome}
+                </span>
+                <span className='block text-[11px] text-[#c0c0ce] sm:text-xs'>
+                  {date.format(game.timestamp * 1000)} ·{' '}
+                  {formatGameTypes(game.mode)}
+                </span>
+              </span>
+              <span className='flex items-center gap-1 font-semibold text-primary'>
+                {exclude ? 'Select' : 'Compare'}
+                <ChevronRight className='hidden size-4 sm:block' />
+              </span>
+            </button>
+          );
+        })
+      )}
+    </section>
+  );
+}
+
+export function Meetings({ games }: { games: HistoryGame[] }) {
+  const [more, setMore] = useState(false);
+  const [expanded, setExpanded] = useState<string>();
+  return (
+    <section className='overflow-hidden rounded-2xl border bg-panel'>
+      <div className={heading}>
+        <h2>Recent meetings</h2>
+        {games.length > 3 ? (
+          <button
+            className='min-h-11 text-[13px] font-semibold text-secondary'
+            aria-expanded={more}
+            onClick={() => {
+              setMore(!more);
+              setExpanded(undefined);
+            }}
+          >
+            {more ? 'Show fewer' : 'View all ' + games.length}
+          </button>
+        ) : (
+          <span className='text-xs text-[#c0c0ce]'>Rated games</span>
+        )}
+      </div>
+      {(more ? games : games.slice(0, 3)).map(game => {
+        const open = expanded === game.id;
+        const win = game.outcome === 'win';
+        const winner = game[win ? game.color : opponentColor(game)].username;
+        const draw = game.outcome === 'draw';
+        return (
+          <div key={game.id} className={open ? 'bg-[#232531]' : ''}>
+            <button
+              aria-expanded={open}
+              onClick={() => setExpanded(open ? undefined : game.id)}
+              className={
+                row +
+                ' grid-cols-[1fr_1.1fr_16px] min-[360px]:grid-cols-[1.2fr_1fr_16px] aria-expanded:bg-secondary/11 min-[541px]:grid-cols-[1.6fr_1.1fr_1fr_auto_16px]'
+              }
+            >
+              <span className='flex min-w-0 items-center gap-3'>
+                <span className='hidden size-10 shrink-0 place-items-center rounded-lg bg-secondary/10 text-secondary sm:grid'>
+                  <BookOpen size={21} />
+                </span>
+                <span className='wrap-anywhere'>
+                  <strong className='font-semibold'>
+                    {game.opening || 'Standard chess'}
+                  </strong>
+                  <span className='block text-xs text-[#c0c0ce]'>
+                    {date.format(game.timestamp * 1000)}
+                    {game.timeControl && ' · ' + timeControl(game.timeControl)}
+                  </span>
+                </span>
+              </span>
+              <span
+                className={
+                  'flex min-w-0 items-center gap-1.5 font-semibold ' +
+                  (draw ? 'text-[#cdcfde]' : win ? 'text-primary' : 'text-info')
+                }
+              >
+                <span className='size-2 shrink-0 rounded-full bg-current' />
+                <span className='wrap-anywhere'>
+                  {draw ? 'Draw' : winner + ' won'}
+                </span>
+              </span>
+              <span className='hidden text-[13px] text-[#c0c0ce] min-[541px]:block'>
+                {game.finish}
+              </span>
+              <span className='hidden min-w-16 text-right text-[13px] text-[#c0c0ce] min-[541px]:block'>
+                {game.moves &&
+                  game.moves + (game.moves === 1 ? ' move' : ' moves')}
+              </span>
+              <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
+            </button>
+            {open && <Scorecard game={game} showCompare={false} />}
+          </div>
+        );
+      })}
+    </section>
+  );
+}

@@ -1,3 +1,5 @@
+import useSavedProfile from '@/hooks/useSavedProfile';
+import { compareUrl, handle } from '@/utils/compare';
 import {
   ArrowLeftRight,
   ChessKnight,
@@ -17,8 +19,14 @@ export default function Navigation() {
   const { pathname, query } = useRouter();
   const username =
     typeof query.username === 'string' ? query.username : undefined;
-  const destination = (path: string) =>
-    username ? { pathname: path, query: { username } } : path;
+  const saved = useSavedProfile();
+  const destination = (path: string) => {
+    if (path === '/compare')
+      return compareUrl(
+        saved || (pathname === '/compare' ? '' : handle(username))
+      );
+    return username ? { pathname: path, query: { username } } : path;
+  };
 
   return (
     <header className='border-b border-border bg-navigation/80'>

@@ -73,7 +73,7 @@ test('Scorecard links to Chess.com review only when a game URL is available', ()
   );
   assert.match(
     withUrl,
-    /<a[^>]*href="https:\/\/www\.chess\.com\/game\/live\/123456789"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Review Game on Chess\.com/
+    /<a[^>]*href="https:\/\/www\.chess\.com\/game\/live\/123456789"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*aria-label="Review Game on Chess\.com"[^>]*><span[^>]*>Review Game on Chess\.com/
   );
 
   const withoutUrl = renderToStaticMarkup(createElement(Scorecard, { game: baseGame }));
@@ -293,4 +293,41 @@ test('malformed success responses show a retryable error instead of loading fore
   render();
   await reply(0, { games: null });
   assert.match(render().error, /try again/i);
+});
+
+test('History actions preserve the viewed color and mode, with accessible mobile labels', () => {
+  for (const mode of ['rapid', 'blitz', 'bullet']) {
+    for (const color of ['white', 'black']) {
+      const game = {
+        ...baseGame, color, mode: 'chess_' + mode,
+        url: 'https://www.chess.com/game/live/456'
+      };
+      const first = game[color].username;
+      const second = game[color === 'white' ? 'black' : 'white'].username;
+      const html = renderToStaticMarkup(createElement(GameRow, { game, expanded: true }));
+      const links = html.match(/<a [^>]*>/g);
+      assert.equal(links.length, 2);
+      assert.ok(html.indexOf('</button>') < html.indexOf(links[0]));
+      assert.ok(links[0].includes('href="' + game.url + '"'));
+      assert.match(links[0], /aria-label="Review Game on Chess.com"/);
+      assert.ok(links[1].includes(`aria-label="Compare ${first} with ${second}"`));
+      assert.ok(links[1].includes(`href="/compare?username=${first.toLowerCase()}&amp;opponent=${second.toLowerCase()}&amp;mode=${mode}"`));
+      assert.doesNotMatch(links[1], /target=/);
+      for (const link of links) assert.match(link, /min-h-11/);
+      assert.match(html, /Review game ↗/);
+      assert.match(html, /Compare players/);
+      assert.ok(html.includes('Compare with ' + second));
+    }
+  }
+});
+
+test('missing review URL leaves Compare alone and meetings never link back to Compare', () => {
+  const html = renderToStaticMarkup(createElement(Scorecard, { game: baseGame }));
+  assert.equal(html.match(/<a /g).length, 1);
+  assert.match(html, /href="\/compare\?username=example/);
+  const review = renderToStaticMarkup(createElement(Scorecard, {
+    game: { ...baseGame, url: 'https://www.chess.com/game/live/456' }, showCompare: false
+  }));
+  assert.match(review, /Review Game on Chess.com/);
+  assert.doesNotMatch(review, /\/compare/);
 });

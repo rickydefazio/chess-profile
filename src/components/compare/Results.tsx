@@ -1,0 +1,186 @@
+import { ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
+import { useState } from 'react';
+import type { GameType } from '@/types';
+import type { Archive } from '@/hooks/useCompareArchive';
+import type { ComparePlayer } from '@/hooks/useCompareProfile';
+import { forecast, headToHead, type Period } from '@/utils/compare';
+import formatGameTypes from '@/utils/formatGameTypes';
+import { ArchiveStatus, Meetings } from './GameList';
+
+type Match = { first: ComparePlayer; second: ComparePlayer; mode: GameType };
+const panel =
+  'min-w-0 rounded-2xl border bg-panel px-3 pt-1.5 pb-4 sm:px-5 sm:pt-2 sm:pb-5';
+const header =
+  'flex min-h-11 items-center justify-between gap-1 text-xs text-[#c0c0ce] sm:text-[13px]';
+const metrics =
+  'mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-1 text-xs text-[#cdcfde] sm:text-[13px]';
+const figure =
+  'block text-2xl leading-tight font-bold tracking-tight lg:text-[32px]';
+const message = 'py-4 text-center text-[13px] text-[#cdcfde]';
+
+function Metric({
+  value,
+  label,
+  points = false
+}: {
+  value: number;
+  label: string;
+  points?: boolean;
+}) {
+  return (
+    <div className='min-w-0 text-center first:text-left first:[&>strong]:text-primary last:text-right last:[&>strong]:text-info'>
+      <strong className={figure}>
+        {points ? (
+          <>
+            {value.toFixed(1)}
+            <span className='text-sm'> pts</span>
+          </>
+        ) : (
+          value
+        )}
+      </strong>
+      <span className='mt-1 block wrap-anywhere'>{label}</span>
+    </div>
+  );
+}
+
+export function Forecast({ first, second, mode }: Match) {
+  const [explain, setExplain] = useState(false);
+  const points = forecast(first.rating, second.rating);
+  const label = formatGameTypes(mode);
+  return (
+    <section className={panel}>
+      <div className={header}>
+        <h2>
+          <Sparkles className='hidden size-4 text-secondary min-[360px]:block' />
+          Match forecast
+        </h2>
+        <button
+          className='flex min-h-11 items-center gap-1 hover:text-foreground'
+          aria-expanded={explain}
+          aria-label='How the 10-game forecast works'
+          onClick={() => setExplain(!explain)}
+        >
+          10 games <Info size={15} />
+        </button>
+      </div>
+      {points ? (
+        <>
+          <div className={metrics}>
+            <Metric value={points[0]} label={first.name} points />
+            <span className='self-center text-center text-[11px] sm:text-xs'>
+              Expected score
+              <span className='sr-only'> over 10 {label} games</span>
+            </span>
+            <Metric value={points[1]} label={second.name} points />
+          </div>
+          <div aria-hidden className='mt-3.5 flex h-2.5 gap-0.75'>
+            {Array.from({ length: 10 }, (_, index) => {
+              const width = Math.max(0, Math.min(1, points[0] - index)) * 100;
+              return (
+                <div
+                  key={index}
+                  className='flex-1 overflow-hidden rounded-xs bg-info'
+                >
+                  <div
+                    className='h-full bg-primary'
+                    style={{ width: width + '%' }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <p role='status' className={message}>
+          {first.loading || second.loading
+            ? 'Loading ratings…'
+            : `Both players need a current ${label} rating for an estimate. Try another mode.`}
+        </p>
+      )}
+      {explain && (
+        <p className='mt-4 border-t pt-3 text-[13px] text-[#cdcfde]'>
+          An Elo-style estimate of points over 10 {label} games using current
+          ratings. A win earns 1 point and a draw earns ½. Chess.com uses
+          Glicko. This estimate can’t tell you how many games either player will
+          win.
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default function Results({
+  first,
+  second,
+  mode,
+  archive
+}: Match & { archive: Archive }) {
+  const [period, setPeriod] = useState<Period>(90);
+  const { games, error } = archive[period];
+  const { counts, meetings } = headToHead(games ?? [], second.name, mode);
+  return (
+    <>
+      <div className='grid items-start gap-3 min-[736px]:grid-cols-2 sm:gap-4'>
+        <section className={panel}>
+          <div className={header}>
+            <h2>
+              <Swords className='hidden size-4 text-secondary min-[360px]:block' />
+              Head-to-head
+            </h2>
+            <label className='relative'>
+              <select
+                className='min-h-11 cursor-pointer appearance-none bg-transparent pr-5 font-medium hover:text-foreground'
+                aria-label='Head-to-head period'
+                value={period}
+                onChange={e => setPeriod(e.target.value === '30' ? 30 : 90)}
+              >
+                <option value={90}>Last 90 days</option>
+                <option value={30}>Last 30 days</option>
+              </select>
+              <ChevronDown className='pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2' />
+            </label>
+          </div>
+          {!games ? (
+            <ArchiveStatus error={error} retry={archive.retry} />
+          ) : !meetings.length ? (
+            <p role='status' className={message}>
+              No rated {formatGameTypes(mode)} meetings in the last {period}{' '}
+              days.
+            </p>
+          ) : (
+            <>
+              <div className={metrics}>
+                <Metric value={counts.win} label={first.name + ' wins'} />
+                <Metric
+                  value={counts.draw}
+                  label={counts.draw === 1 ? 'Draw' : 'Draws'}
+                />
+                <Metric value={counts.loss} label={second.name + ' wins'} />
+              </div>
+              <div
+                aria-hidden
+                className='mt-3.5 flex h-2.5 gap-0.75 overflow-hidden rounded-full'
+              >
+                {counts.win > 0 && (
+                  <span className='bg-primary' style={{ flex: counts.win }} />
+                )}
+                {counts.draw > 0 && (
+                  <span
+                    className='bg-[#abadc1]'
+                    style={{ flex: counts.draw }}
+                  />
+                )}
+                {counts.loss > 0 && (
+                  <span className='bg-info' style={{ flex: counts.loss }} />
+                )}
+              </div>
+            </>
+          )}
+        </section>
+        <Forecast first={first} second={second} mode={mode} />
+      </div>
+      {meetings.length > 0 && <Meetings key={period} games={meetings} />}
+    </>
+  );
+}
