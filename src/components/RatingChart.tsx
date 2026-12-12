@@ -70,6 +70,13 @@ export default function RatingChart({
       ? { month: 'short', year: '2-digit' }
       : { month: 'short', day: 'numeric' })
   });
+  const formatTick = (time: number) => {
+    if (time === last.time) return 'Today';
+    return tick
+      .formatToParts(time * 1000)
+      .map(({ type, value }) => (type === 'year' ? `'${value}` : value))
+      .join('');
+  };
 
   return (
     <Card
@@ -129,9 +136,7 @@ export default function RatingChart({
               tickMargin={9}
               interval='preserveStartEnd'
               minTickGap={20}
-              tickFormatter={value =>
-                value === last.time ? 'Today' : tick.format(value * 1000)
-              }
+              tickFormatter={formatTick}
             />
             <YAxis
               width={44}
