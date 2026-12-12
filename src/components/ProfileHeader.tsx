@@ -1,0 +1,68 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import type { Profile } from '@/types';
+import { ArrowUpRight, Clock3, MapPin } from 'lucide-react';
+import { DateTime } from 'luxon';
+import Image from 'next/image';
+import defaultImage from '../../public/defaultImage.jpg';
+import CopyProfileLinkButton from './CopyProfileLinkButton';
+
+export default function ProfileHeader({ profile }: { profile: Profile }) {
+  const { avatar, name, username, title, location, last_online, url } = profile;
+  const lastSeen = last_online ? DateTime.fromSeconds(last_online) : null;
+
+  return (
+    <header className='flex flex-wrap items-center gap-4 rounded-2xl border bg-panel bg-linear-to-r from-secondary/10 to-transparent p-4 shadow-sm sm:gap-6 sm:p-6'>
+      <div className='flex min-w-0 flex-1 basis-72 items-center gap-4 sm:gap-5'>
+        <Image
+          unoptimized
+          src={avatar || defaultImage}
+          width={88}
+          height={88}
+          alt=''
+          className='size-16 shrink-0 rounded-full object-cover ring-2 ring-secondary/50 ring-offset-3 ring-offset-panel sm:size-22'
+          priority
+        />
+        <div className='min-w-0 space-y-1 wrap-anywhere'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <h2 className='text-xl font-bold tracking-tight sm:text-2xl'>
+              {name || username}
+            </h2>
+            {title && (
+              <Badge className='rounded-md bg-secondary/20 text-secondary'>
+                {title}
+              </Badge>
+            )}
+          </div>
+          {name && <p className='text-sm text-primary'>@{username}</p>}
+          <div className='flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>
+            {location && (
+              <span className='flex min-w-0 items-center gap-1.5'>
+                <MapPin className='size-3.5 shrink-0' />
+                {location}
+              </span>
+            )}
+            {lastSeen?.isValid && (
+              <time
+                dateTime={lastSeen.toISO() ?? undefined}
+                title={lastSeen.toLocaleString(DateTime.DATETIME_FULL)}
+                className='flex items-center gap-1.5'
+              >
+                <Clock3 className='size-3.5 shrink-0' />
+                Last online {lastSeen.toRelative()}
+              </time>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-xs'>
+        <CopyProfileLinkButton username={username} />
+        <Button asChild className='h-10 rounded-xl'>
+          <a href={url} target='_blank' rel='noopener noreferrer'>
+            Chess.com <ArrowUpRight />
+          </a>
+        </Button>
+      </div>
+    </header>
+  );
+}

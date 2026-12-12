@@ -1,13 +1,7 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter
-} from '@/components/ui/card';
+import ProfileHeader from './ProfileHeader';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
@@ -22,11 +16,7 @@ import type {
 import { getBestRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { GAME_TYPES } from '@/utils/isGameType';
-import { DateTime } from 'luxon';
-import Image from 'next/image';
 import { useState } from 'react';
-import defaultImage from '../../public/defaultImage.jpg';
-import CopyProfileLinkButton from './CopyProfileLinkButton';
 import Performance from './Performance';
 import StatDialog from './StatDialog';
 import StatTable from './StatTable';
@@ -56,7 +46,6 @@ export default function ProfileCard({
     error: historyError,
     retry
   } = useRecentPerformance(profile.username);
-  const { name, username, location, avatar, url, last_online, title } = profile;
   const filteredStats: Stats =
     selectedMode === 'all' ? stats : { [selectedMode]: stats[selectedMode] };
   const periodStats: RecordStats =
@@ -71,40 +60,10 @@ export default function ProfileCard({
   const bestRating = getBestRating(filteredStats);
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
-  const getLastOnlineDisplay = () => {
-    if (!last_online) return 'Never';
-    return DateTime.fromSeconds(last_online)
-      .setZone('local')
-      .toFormat("MMMM d, yyyy 'at' h:mm a");
-  };
-
   return (
-    <Card className='w-full max-w-96 gap-2 rounded-2xl border-0 pt-4 pb-8 text-center shadow-xl'>
-      <CardHeader className='gap-0 px-3 wrap-anywhere'>
-        <CardTitle className='text-xl'>
-          <h2>
-            {name ?? username}
-            {title && (
-              <span className='ml-2 text-sm text-secondary'>({title})</span>
-            )}
-          </h2>
-        </CardTitle>
-        <p className='text-primary'>{location ?? 'Location Unknown'}</p>
-        <p className='pt-1 text-sm text-yellow-50/60'>
-          📆 {getLastOnlineDisplay()}
-        </p>
-        <Image
-          unoptimized
-          src={avatar ?? defaultImage}
-          key={avatar}
-          width={250}
-          height={500}
-          alt={`Profile picture of ${name ?? username}`}
-          className='mx-auto mt-10 mb-6 size-48 rounded-full object-cover'
-          priority
-        />
-      </CardHeader>
-      <CardContent className='flex flex-col items-center gap-2 px-3 sm:px-8'>
+    <div className='space-y-5'>
+      <ProfileHeader profile={profile} />
+      <div className='mx-auto flex max-w-sm flex-col items-center gap-2'>
         <ToggleGroup
           type='single'
           aria-label='Game mode'
@@ -229,15 +188,7 @@ export default function ProfileCard({
             Loading recent games…
           </p>
         )}
-      </CardContent>
-      <CardFooter className='flex-wrap justify-center gap-2 px-2'>
-        <CopyProfileLinkButton key={username} username={username} />
-        <Button asChild className='h-12 font-semibold uppercase'>
-          <a href={url} target='_blank' rel='noopener noreferrer'>
-            View Profile
-          </a>
-        </Button>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 }

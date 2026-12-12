@@ -14,15 +14,32 @@ export default function Home() {
   const [profile, setProfile] = useState<Profile>();
   const [stats, setStats] = useState<StatsWithCalculated>();
 
+  const showDashboard = !!profile && !!stats && !isLoading;
+
   return (
-    <main className='page-surface flex flex-1 flex-col items-center justify-center px-3 py-[50px]'>
-      <div className='relative isolate flex w-full flex-col items-center'>
-        <div
-          aria-hidden='true'
-          className='pointer-events-none absolute top-1/2 -z-10 h-[min(28rem,75vh)] w-full max-w-3xl -translate-y-1/2 bg-radial from-secondary/20 to-transparent to-70%'
-        />
-        <Header />
+    <main
+      className={showDashboard
+        ? 'mx-auto w-full max-w-5xl flex-1 px-3 py-5 min-[360px]:px-4 sm:px-6 sm:py-8'
+        : 'page-surface flex flex-1 flex-col items-center justify-center px-3 py-[50px]'}
+    >
+      <div className={showDashboard
+        ? 'mb-5 flex flex-wrap items-center justify-between gap-3'
+        : 'relative isolate flex w-full flex-col items-center'}>
+        {showDashboard ? (
+          <h1 className='text-2xl font-bold tracking-tight max-sm:sr-only'>
+            Player overview
+          </h1>
+        ) : (
+          <>
+            <div
+              aria-hidden='true'
+              className='pointer-events-none absolute top-1/2 -z-10 h-[min(28rem,75vh)] w-full max-w-3xl -translate-y-1/2 bg-radial from-secondary/20 to-transparent to-70%'
+            />
+            <Header />
+          </>
+        )}
         <Search
+          compact={showDashboard}
           isLoading={isLoading}
           setIsLoading={setIsLoading}
           setProfile={setProfile}
