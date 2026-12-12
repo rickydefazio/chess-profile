@@ -11,7 +11,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name='viewport' content='width=device-width, initial-scale=1' />
         <title>Chess Profile</title>
       </Head>
-      <div className='flex min-h-screen flex-col'>
+      <div className='flex min-h-screen flex-col pb-[env(safe-area-inset-bottom)] supports-[height:100dvh]:min-h-dvh'>
         <Navigation />
         <Component {...pageProps} />
       </div>
