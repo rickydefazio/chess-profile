@@ -949,3 +949,37 @@ test('GameRow displays the player rating instead of a UTC timestamp', () => {
   assert.ok(html.includes('1542'));
   assert.doesNotMatch(html, /21:05/);
 });
+
+test('Scorecard links to Chess.com review only when a game URL is available', () => {
+  const { createElement } = require('react');
+  const { Scorecard } = loadTs('src/components/history/GameRow.tsx');
+  const baseGame = {
+    id: '2',
+    timestamp: Date.UTC(2026, 0, 5, 21, 5) / 1000,
+    day: 5,
+    mode: 'chess_rapid',
+    timeControl: '600',
+    color: 'white',
+    white: { username: 'Example', rating: 1612 },
+    black: { username: 'Opponent', rating: 1584 },
+    outcome: 'win',
+    finish: 'Resignation',
+    opening: 'Sicilian Defense',
+    moves: 38
+  };
+
+  const withUrl = renderToStaticMarkup(
+    createElement(Scorecard, {
+      game: { ...baseGame, url: 'https://www.chess.com/game/live/123456789' }
+    })
+  );
+  assert.match(
+    withUrl,
+    /<a[^>]*href="https:\/\/www\.chess\.com\/game\/live\/123456789"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Review Game on Chess\.com/
+  );
+
+  const withoutUrl = renderToStaticMarkup(
+    createElement(Scorecard, { game: baseGame })
+  );
+  assert.doesNotMatch(withoutUrl, /Review Game on Chess\.com/);
+});

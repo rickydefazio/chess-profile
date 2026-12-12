@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, MoveRight } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronDown, MoveRight } from 'lucide-react';
 import type { HistoryGame } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { opponentColor } from '@/utils/history';
@@ -61,46 +61,58 @@ export function Scorecard({ game }: { game: HistoryGame }) {
   const [white, black] =
     game.outcome === 'draw' ? ['½', '½'] : whiteWon ? ['1', '0'] : ['0', '1'];
   return (
-    <div
-      role='group'
-      aria-label='Game details'
-      className='px-3.5 @container lg:px-5'
-    >
-      <div className='grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 py-4 @min-[471px]:gap-3 @min-[471px]:py-4.5'>
-        <Player game={game} side='white' />
-        <div className='text-lg font-semibold @min-[471px]:text-[23px]'>
-          {white}
-          <span className='px-1 font-normal text-[#989bad] @min-[471px]:px-2'>
-            –
-          </span>
-          {black}
+    <div role='group' aria-label='Game details' className='@container'>
+      <div className='px-3.5 lg:px-5'>
+        <div className='grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 py-4 @min-[471px]:gap-3 @min-[471px]:py-4.5'>
+          <Player game={game} side='white' />
+          <div className='text-lg font-semibold @min-[471px]:text-[23px]'>
+            {white}
+            <span className='px-1 font-normal text-[#989bad] @min-[471px]:px-2'>
+              –
+            </span>
+            {black}
+          </div>
+          <Player game={game} side='black' />
         </div>
-        <Player game={game} side='black' />
+        <div className='flex flex-wrap items-center justify-between gap-2 border-t py-3 text-xs text-[#c0c0ce] empty:hidden @min-[471px]:text-[13px]'>
+          {game.opening && (
+            <div className='flex min-w-0 items-center gap-2'>
+              <BookOpen className='size-4 shrink-0 text-secondary' />
+              Opening{' '}
+              <strong className='font-medium wrap-anywhere text-foreground'>
+                {game.opening}
+              </strong>
+            </div>
+          )}
+          {(game.finish || game.moves) && (
+            <div className='flex items-center gap-1.5 only:border-0 sm:[&:not(:has(svg))]:hidden'>
+              {game.finish && (
+                <span className='min-[541px]:hidden'>{game.finish}</span>
+              )}
+              {game.moves && (
+                <>
+                  <MoveRight className='size-4 text-secondary' />
+                  {game.moves} {game.moves === 1 ? 'move' : 'moves'}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-      <div className='flex flex-wrap items-center justify-between gap-2 border-t py-3 text-xs text-[#c0c0ce] empty:hidden @min-[471px]:text-[13px]'>
-        {game.opening && (
-          <div className='flex min-w-0 items-center gap-2'>
-            <BookOpen className='size-4 shrink-0 text-secondary' />
-            Opening{' '}
-            <strong className='font-medium wrap-anywhere text-foreground'>
-              {game.opening}
-            </strong>
-          </div>
-        )}
-        {(game.finish || game.moves) && (
-          <div className='flex items-center gap-1.5 only:border-0 sm:[&:not(:has(svg))]:hidden'>
-            {game.finish && (
-              <span className='min-[541px]:hidden'>{game.finish}</span>
-            )}
-            {game.moves && (
-              <>
-                <MoveRight className='size-4 text-secondary' />
-                {game.moves} {game.moves === 1 ? 'move' : 'moves'}
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      {game.url && (
+        <a
+          href={game.url}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='group flex min-h-11 w-full items-center justify-center gap-1.5 border-t bg-primary/6 px-3.5 py-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/13 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @min-[471px]:text-[13px] lg:px-5'
+        >
+          Review Game on Chess.com
+          <ArrowUpRight
+            aria-hidden
+            className='size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5'
+          />
+        </a>
+      )}
     </div>
   );
 }
