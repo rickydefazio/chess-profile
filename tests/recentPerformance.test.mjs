@@ -1,40 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import fs from 'node:fs';
-import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import { loadTs, responseRecorder } from './helpers.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 const { Settings } = require('luxon');
 const { renderToStaticMarkup } = require('react-dom/server');
-
-// Compile the existing TypeScript without adding a test runner dependency.
-function loadTs(relativePath, overrides = {}) {
-  const filename = path.resolve(root, relativePath);
-  const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-      jsx: ts.JsxEmit.ReactJSX
-    }
-  }).outputText;
-  const exports = {};
-  const localRequire = (specifier) => {
-    if (Object.hasOwn(overrides, specifier)) return overrides[specifier];
-    if (specifier.startsWith('.') || specifier.startsWith('@/')) {
-      const target = specifier.startsWith('@/')
-        ? path.join(root, 'src', specifier.slice(2))
-        : path.resolve(path.dirname(filename), specifier);
-      return loadTs(fs.existsSync(`${target}.ts`) ? `${target}.ts` : `${target}.tsx`, overrides);
-    }
-    return require(specifier);
-  };
-  new Function('exports', 'require', output)(exports, localRequire);
-  return exports;
-}
 
 const calculateRecent = loadTs(
   'src/utils/calculateRecentPerformance.ts'
@@ -183,25 +154,6 @@ test('failed or malformed archives reject the entire summary', async () => {
     await assert.rejects(() => getRecent('example'));
   }
 });
-
-function responseRecorder() {
-  return {
-    statusCode: 200,
-    body: null,
-    headers: {},
-    status(code) {
-      this.statusCode = code;
-      return this;
-    },
-    json(body) {
-      this.body = body;
-      return this;
-    },
-    setHeader(name, value) {
-      this.headers[name] = value;
-    }
-  };
-}
 
 test('performance API uses a fresh cache and validates requests before fetching', async () => {
   const cached = calculateRecent([], 'example', asOf);
@@ -922,64 +874,4 @@ test('profile preloading and retries share saved pages across mode changes', asy
   await render(false);
   assert.equal((await render(true)).data, ready.data);
   assert.deepEqual(requests.slice(1), Array(2).fill('/api/performance?username=example&before=2025-01'));
-});
-
-test('GameRow displays the player rating instead of a UTC timestamp', () => {
-  const { createElement } = require('react');
-  const GameRow = loadTs('src/components/history/GameRow.tsx').default;
-  const html = renderToStaticMarkup(
-    createElement(GameRow, {
-      game: {
-        id: '1',
-        timestamp: Date.UTC(2026, 0, 5, 21, 5) / 1000,
-        day: 5,
-        mode: 'chess_rapid',
-        timeControl: '600',
-        color: 'black',
-        white: { username: 'Opponent', rating: 1520 },
-        black: { username: 'Example', rating: 1542 },
-        outcome: 'win',
-        finish: 'Resignation'
-      },
-      expanded: false,
-      toggle: () => {}
-    })
-  );
-
-  assert.ok(html.includes('1542'));
-  assert.doesNotMatch(html, /21:05/);
-});
-
-test('Scorecard links to Chess.com review only when a game URL is available', () => {
-  const { createElement } = require('react');
-  const { Scorecard } = loadTs('src/components/history/GameRow.tsx');
-  const baseGame = {
-    id: '2',
-    timestamp: Date.UTC(2026, 0, 5, 21, 5) / 1000,
-    day: 5,
-    mode: 'chess_rapid',
-    timeControl: '600',
-    color: 'white',
-    white: { username: 'Example', rating: 1612 },
-    black: { username: 'Opponent', rating: 1584 },
-    outcome: 'win',
-    finish: 'Resignation',
-    opening: 'Sicilian Defense',
-    moves: 38
-  };
-
-  const withUrl = renderToStaticMarkup(
-    createElement(Scorecard, {
-      game: { ...baseGame, url: 'https://www.chess.com/game/live/123456789' }
-    })
-  );
-  assert.match(
-    withUrl,
-    /<a[^>]*href="https:\/\/www\.chess\.com\/game\/live\/123456789"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Review Game on Chess\.com/
-  );
-
-  const withoutUrl = renderToStaticMarkup(
-    createElement(Scorecard, { game: baseGame })
-  );
-  assert.doesNotMatch(withoutUrl, /Review Game on Chess\.com/);
 });

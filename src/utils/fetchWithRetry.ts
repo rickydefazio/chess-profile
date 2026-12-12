@@ -1,31 +1,21 @@
-/**
- * Fetch with retry mechanism and exponential backoff
- * @param url
- * @param retries
- * @param delay
- * @returns
- */
+import { setTimeout as sleep } from 'node:timers/promises';
+
+// Network errors and rate limits share the same retry budget and deadline.
 export default async function fetchWithRetry(
   url: string,
   retries = 3,
   delay = 1000,
   init?: RequestInit
 ): Promise<Response> {
-  try {
-    const response = await fetch(url, init);
-    // Handles rate limiting issue from third party API
-    if (!response.ok && response.status === 429 && retries > 0) {
-      await new Promise(resolve => setTimeout(resolve, delay));
-      return await fetchWithRetry(url, retries - 1, delay * 2, init);
+  const signal = init?.signal ?? undefined;
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted();
+    try {
+      const response = await fetch(url, init);
+      if (response.status !== 429 || attempt >= retries) return response;
+    } catch (error) {
+      if (signal?.aborted || attempt >= retries) throw error;
     }
-
-    return response;
-  } catch (error) {
-    if (retries <= 0) {
-      throw error;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, delay));
-    return await fetchWithRetry(url, retries - 1, delay * 2, init);
+    await sleep(delay * 2 ** attempt, undefined, { signal });
   }
 }

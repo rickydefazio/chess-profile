@@ -40,6 +40,8 @@ The application follows a clean, layered architecture:
 
 ## Usage
 
+### Overview
+
 1. Enter a valid Chess.com username in the search box
 2. View detailed statistics about the player
 3. Choose All, Rapid, Blitz, or Bullet
@@ -62,6 +64,29 @@ Choose an individual mode to see Rating and Win streak. Both show current
 values regardless of the selected period. The streak counts consecutive
 rated wins in that mode in the last 90 days. A loss or draw in the same mode
 ends the streak.
+
+### History
+
+Open **History** from Overview to keep the selected player, or visit
+`/history` and search for a Chess.com username. You can also link directly
+to a player with `/history?username=example`. Select the username at the top
+to switch players.
+
+History opens on the current UTC month and lists completed, rated standard
+Rapid, Blitz, and Bullet games, newest first. Use the calendar arrows to
+change months. On phones, tap the date above the filters to open the calendar.
+
+- Choose a mode or enter part of an opponent’s name to update the calendar,
+  breakdown, and game list. Brighter dates indicate more games.
+- Select a day to see its results. Select it again or choose **Full month**
+  to clear the date. The result filter changes only the list. For example,
+  choosing **Wins** on a day with two wins in four games still shows a 50% win rate.
+- Browse six games per page. Each row shows the opponent, the result from
+  the selected player’s perspective, and that player’s rating in a badge
+  when available.
+- Expand a game to see White on the left and Black on the right. A win as
+  Black reads **0–1**. The scorecard includes the opening, move count, and
+  **Review Game on Chess.com** link when available.
 
 ## Development
 
@@ -89,6 +114,9 @@ build with Webpack.
   and reused as the rolling window advances.
 - The browser can reuse a complete performance response for the remaining
   lifetime of its recent summary. Incomplete responses are never cached.
+- History caches up to 32 player-month archives in memory per server
+  instance. Successful responses last five minutes for the current UTC
+  month and 24 hours for earlier months. Failed lookups are never cached.
 - **Retry Mechanism**: API calls use exponential backoff for reliability
 - **Minimal Dependencies**: Lightweight dependency footprint
 

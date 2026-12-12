@@ -74,7 +74,9 @@ export function Scorecard({ game }: { game: HistoryGame }) {
           </div>
           <Player game={game} side='black' />
         </div>
-        <div className='flex flex-wrap items-center justify-between gap-2 border-t py-3 text-xs text-[#c0c0ce] empty:hidden @min-[471px]:text-[13px]'>
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-t py-3 text-xs text-[#c0c0ce] empty:hidden @min-[471px]:text-[13px] ${!game.opening && !game.moves ? 'min-[541px]:hidden' : ''}`}
+        >
           {game.opening && (
             <div className='flex min-w-0 items-center gap-2'>
               <BookOpen className='size-4 shrink-0 text-secondary' />
@@ -85,7 +87,9 @@ export function Scorecard({ game }: { game: HistoryGame }) {
             </div>
           )}
           {(game.finish || game.moves) && (
-            <div className='flex items-center gap-1.5 only:border-0 sm:[&:not(:has(svg))]:hidden'>
+            <div
+              className={`flex items-center gap-1.5 ${game.moves ? '' : 'min-[541px]:hidden'}`}
+            >
               {game.finish && (
                 <span className='min-[541px]:hidden'>{game.finish}</span>
               )}

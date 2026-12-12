@@ -16,10 +16,20 @@ import {
 import { CalendarDays, ChevronDown, Search } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { useRouter } from 'next/router';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useRef, useState, useSyncExternalStore } from 'react';
+
+// useRouter already subscribes to route changes. Keep the static HTML and
+// first hydration render identical until the username query is available.
+const subscribe = () => () => {};
 
 export default function History() {
-  const { query } = useRouter();
+  const { query, isReady } = useRouter();
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => isReady,
+    () => false
+  );
+  if (!ready) return <main className='flex-1' aria-busy='true' />;
   const username =
     typeof query.username === 'string' ? cleanUsername(query.username) : '';
   if (!username)
@@ -41,6 +51,7 @@ function Archive({ username }: { username: string }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const jump = useRef<HTMLButtonElement>(null);
+  const listHeading = useRef<HTMLHeadingElement>(null);
   const { games, error, retry } = useGameArchive(
     username,
     month.toFormat('yyyy-MM')
@@ -61,10 +72,14 @@ function Archive({ username }: { username: string }) {
     setFilters({ ...filters, ...changes });
     changePage(0);
   }
-  function selectDay(day: number | null) {
-    update({ day });
+  function selectDay(nextDay: number | null) {
+    update({ day: nextDay });
     setOpen(false);
-    jump.current?.focus({ preventScroll: true });
+    if (jump.current?.getClientRects().length) {
+      jump.current.focus({ preventScroll: true });
+    } else if (nextDay === null) {
+      listHeading.current?.focus({ preventScroll: true });
+    }
   }
 
   return (
@@ -172,7 +187,11 @@ function Archive({ username }: { username: string }) {
           aria-busy={!games && !error}
         >
           <div className='flex min-h-13 items-center justify-between px-3 sm:min-h-15 lg:px-4'>
-            <h2 className='text-[17px] font-semibold tracking-tight'>
+            <h2
+              ref={listHeading}
+              tabIndex={-1}
+              className='rounded text-[17px] font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring'
+            >
               {day ? month.monthLong + ' ' + day : 'Games'}{' '}
               <span className='ml-1 text-[13px] font-normal text-[#c0c0ce]'>
                 {games && total}

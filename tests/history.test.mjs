@@ -1,0 +1,263 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DateTime } from 'luxon';
+import { loadTs } from './helpers.mjs';
+
+const { breakdown, defaults, selectGames } = loadTs('src/utils/history.ts');
+const { default: GameRow, Scorecard } = loadTs('src/components/history/GameRow.tsx');
+const Activity = loadTs('src/components/history/Activity.tsx').default;
+
+const baseGame = {
+  id: '1',
+  timestamp: Date.UTC(2026, 10, 30, 21, 5) / 1000,
+  day: 30,
+  mode: 'chess_blitz',
+  timeControl: '180+2',
+  color: 'black',
+  white: { username: 'Opponent', rating: 1520 },
+  black: { username: 'Example', rating: 1542 },
+  outcome: 'win',
+  finish: 'Resignation',
+  opening: 'Sicilian Defense',
+  moves: 38
+};
+
+test('GameRow displays the player rating instead of a UTC timestamp', () => {
+  const html = renderToStaticMarkup(
+    createElement(GameRow, { game: baseGame, expanded: false, toggle: () => {} })
+  );
+  assert.ok(html.includes('1542'));
+  assert.doesNotMatch(html, /21:05/);
+});
+
+test('Scorecard links to Chess.com review only when a game URL is available', () => {
+  const withUrl = renderToStaticMarkup(
+    createElement(Scorecard, {
+      game: { ...baseGame, url: 'https://www.chess.com/game/live/123456789' }
+    })
+  );
+  assert.match(
+    withUrl,
+    /<a[^>]*href="https:\/\/www\.chess\.com\/game\/live\/123456789"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Review Game on Chess\.com/
+  );
+
+  const withoutUrl = renderToStaticMarkup(createElement(Scorecard, { game: baseGame }));
+  assert.doesNotMatch(withoutUrl, /Review Game on Chess\.com/);
+});
+
+test('scorecard always shows White, the White–Black score, then Black', () => {
+  for (const [color, outcome, score] of [
+    ['black', 'win', '0–1'],
+    ['black', 'loss', '1–0'],
+    ['black', 'draw', '½–½'],
+    ['white', 'win', '1–0'],
+    ['white', 'loss', '0–1'],
+    ['white', 'draw', '½–½']
+  ]) {
+    const game = { ...baseGame, color, outcome };
+    const html = renderToStaticMarkup(createElement(Scorecard, { game }));
+    const text = html.replace(/<[^>]+>/g, '');
+    assert.match(text, new RegExp('Opponent.*' + score + '.*Example'));
+    assert.match(text, /Sicilian Defense.*38 moves/);
+  }
+});
+
+test('November 30 keeps its actual rates under Wins and Full month restores monthly totals', () => {
+  const games = ['win', 'loss', 'draw', 'win', 'loss'].map((outcome, i) => ({
+    ...baseGame,
+    id: String(i),
+    day: i === 4 ? 29 : 30,
+    outcome
+  }));
+  const stats = period => breakdown(period).map(({ count, rate }) => [count, rate]);
+  for (const result of ['all', 'win']) {
+    const { period, rows, daily } = selectGames(games, { ...defaults, day: 30, result }, 0);
+    assert.deepEqual(
+      rows.map(g => g.id),
+      result === 'win' ? ['0', '3'] : ['0', '1', '2', '3']
+    );
+    assert.deepEqual(stats(period), [
+      [2, '50%'],
+      [1, '25%'],
+      [1, '25%']
+    ]);
+    assert.equal(daily.size, 2);
+    assert.equal(daily.get(30).length, 4);
+  }
+  const full = selectGames(games, { ...defaults, result: 'win' }, 0);
+  assert.equal(full.total, 2);
+  assert.deepEqual(stats(full.period), [
+    [2, '40%'],
+    [1, '20%'],
+    [2, '40%']
+  ]);
+  assert.deepEqual(selectGames(games, defaults, 0).rows, games);
+});
+
+test('mode and opponent narrow the calendar before day, result and pagination', () => {
+  const games = Array.from({ length: 8 }, (_, i) => ({
+    ...baseGame,
+    id: String(i),
+    outcome: i === 1 ? 'draw' : 'win'
+  }));
+  games.push(
+    { ...baseGame, id: 'other mode', mode: 'chess_rapid' },
+    { ...baseGame, id: 'other opponent', white: { username: 'Someone' } },
+    {
+      ...baseGame,
+      id: 'other day',
+      day: 29,
+      color: 'white',
+      white: baseGame.black,
+      black: baseGame.white
+    }
+  );
+  const filters = { mode: 'chess_blitz', term: '  pOnEn  ', day: 30, result: 'win' };
+  const first = selectGames(games, filters, 0);
+  assert.deepEqual([...first.daily.keys()], [30, 29]);
+  assert.equal(first.daily.get(29)[0].id, 'other day');
+  assert.equal(first.period.length, 8);
+  assert.equal(first.total, 7);
+  assert.deepEqual(
+    first.rows.map(g => g.id),
+    ['0', '2', '3', '4', '5', '6']
+  );
+  const next = selectGames(games, filters, 1);
+  assert.deepEqual(next.period, first.period);
+  assert.equal(next.total, 7);
+  assert.equal(next.start, 6);
+  assert.deepEqual(
+    next.rows.map(g => g.id),
+    ['7']
+  );
+});
+
+test('a filtered-out day has zero counts, dashes, and an enabled date to clear it', () => {
+  const filters = { ...defaults, day: 30, term: 'Example' };
+  const selection = selectGames([baseGame], filters, 0);
+  assert.equal(selection.daily.size, 0);
+  assert.equal(selection.total, 0);
+  assert.deepEqual(breakdown(selection.period), [
+    { outcome: 'win', count: 0, rate: '—' },
+    { outcome: 'draw', count: 0, rate: '—' },
+    { outcome: 'loss', count: 0, rate: '—' }
+  ]);
+  const html = renderToStaticMarkup(
+    createElement(Activity, {
+      ...selection,
+      month: DateTime.utc(2026, 11),
+      day: 30,
+      open: true
+    })
+  );
+  const selected = html.match(/<button[^>]+aria-label="November 30, 2026 · 0 games"[^>]*>/)[0];
+  assert.match(selected, /aria-pressed="true"/);
+  assert.doesNotMatch(selected, / disabled=/);
+  assert.match(html, /aria-label="November 29, 2026 · 0 games"[^>]* disabled=/);
+  assert.equal(html.match(/—/g).length, 3);
+});
+
+test('calendar starts on Sunday and positions the first day in the correct column', () => {
+  for (const [month, column] of [
+    [11, 1],
+    [8, 7],
+    [12, 3]
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(Activity, {
+        month: DateTime.utc(2026, month),
+        open: true,
+        day: null,
+        daily: new Map([[1, [baseGame]]]),
+        period: [baseGame]
+      })
+    );
+    assert.match(html, />Su<.*>Mo<.*>Tu<.*>We<.*>Th<.*>Fr<.*>Sa</);
+    assert.match(html, new RegExp('grid-column-start:' + column + '.*? 1, 2026 · 1 game"'));
+  }
+});
+
+// Run the hook with a single effect, including dependency changes and cleanup.
+function archiveHook(t) {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
+    const { promise, resolve } = Promise.withResolvers();
+    requests.push({ url, signal, resolve });
+    return promise;
+  });
+  const state = [];
+  let index, previous, cleanup;
+  const renderHook = loadTs('src/hooks/useGameArchive.ts', {
+    react: {
+      useState(initial) {
+        const slot = index++;
+        if (!(slot in state)) state[slot] = initial;
+        return [
+          state[slot],
+          value => {
+            state[slot] = typeof value === 'function' ? value(state[slot]) : value;
+          }
+        ];
+      },
+      useEffect(effect, deps) {
+        if (previous && deps.every((dep, i) => dep === previous[i])) return;
+        cleanup?.();
+        previous = deps;
+        cleanup = effect();
+      }
+    }
+  }).default;
+  t.after(() => cleanup?.());
+  return {
+    requests,
+    render(username = 'example', month = '2026-11') {
+      index = 0;
+      return renderHook(username, month);
+    },
+    async reply(i, body, status = 200) {
+      requests[i].resolve(Response.json(body, { status }));
+      await new Promise(resolve => setImmediate(resolve));
+    }
+  };
+}
+
+test('month and player changes cancel stale requests and ignore out-of-order results', async t => {
+  const { requests, render, reply } = archiveHook(t);
+  assert.equal(render().games, undefined);
+  assert.equal(requests[0].url, '/api/history?username=example&month=2026-11');
+  render('example', '2026-10');
+  assert.ok(requests[0].signal.aborted);
+  render('other', '2026-10');
+  assert.ok(requests[1].signal.aborted);
+  await reply(2, { games: [baseGame] });
+  await reply(1, { games: [] });
+  await reply(0, { error: 'stale' }, 502);
+  assert.deepEqual(render('other', '2026-10').games, [baseGame]);
+  assert.equal(requests.length, 3);
+  assert.equal(render('next', '2026-10').games, undefined);
+  await reply(3, { games: [baseGame] });
+  assert.equal(render('next', '2026-09').games, undefined);
+});
+
+test('retry clears the error and starts a new request for the same archive', async t => {
+  const { requests, render, reply } = archiveHook(t);
+  render();
+  await reply(0, { error: 'Unavailable' }, 502);
+  const failed = render();
+  assert.equal(failed.error, 'Unavailable');
+  failed.retry();
+  assert.equal(render().error, undefined);
+  assert.equal(requests[1].url, requests[0].url);
+  await reply(1, { games: [] });
+  assert.deepEqual(render().games, []);
+  assert.equal(requests.length, 2);
+});
+
+test('malformed success responses show a retryable error instead of loading forever', async t => {
+  const { render, reply } = archiveHook(t);
+  render();
+  await reply(0, { games: null });
+  assert.match(render().error, /try again/i);
+});

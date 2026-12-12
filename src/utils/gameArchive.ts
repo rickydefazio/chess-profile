@@ -22,7 +22,7 @@ function details(game: ArchivedGame) {
   const opening =
     game.opening ||
     pgn.match(/^\[Opening "([^"]+)"\]/m)?.[1] ||
-    slug?.replace(/-\d+\..*$/, '').replaceAll('-', ' ') ||
+    slug?.replace(/(?:-|\.\.\.)\d+\..*$/, '').replaceAll('-', ' ') ||
     pgn.match(/^\[ECO "([^"]+)"\]/m)?.[1];
   // Chess.com repeats the move number before Black's move in clock-annotated PGNs.
   const moves = pgn.replace(/^\[.*$/gm, '').replace(/\{[^}]*\}|;[^\n]*/g, '');
@@ -37,8 +37,9 @@ export function archiveGames(
   now: number
 ) {
   const records: HistoryGame[] = [];
+  const normalizedUsername = username.toLowerCase();
   for (const game of games) {
-    const match = classifyGame(game, username.toLowerCase(), now);
+    const match = classifyGame(game, normalizedUsername, now);
     if (!match) continue;
     const date = new Date(game.end_time * 1000).toISOString();
     if (!date.startsWith(month)) continue;
