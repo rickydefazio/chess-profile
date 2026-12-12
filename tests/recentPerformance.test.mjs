@@ -923,3 +923,29 @@ test('profile preloading and retries share saved pages across mode changes', asy
   assert.equal((await render(true)).data, ready.data);
   assert.deepEqual(requests.slice(1), Array(2).fill('/api/performance?username=example&before=2025-01'));
 });
+
+test('GameRow displays the player rating instead of a UTC timestamp', () => {
+  const { createElement } = require('react');
+  const GameRow = loadTs('src/components/history/GameRow.tsx').default;
+  const html = renderToStaticMarkup(
+    createElement(GameRow, {
+      game: {
+        id: '1',
+        timestamp: Date.UTC(2026, 0, 5, 21, 5) / 1000,
+        day: 5,
+        mode: 'chess_rapid',
+        timeControl: '600',
+        color: 'black',
+        white: { username: 'Opponent', rating: 1520 },
+        black: { username: 'Example', rating: 1542 },
+        outcome: 'win',
+        finish: 'Resignation'
+      },
+      expanded: false,
+      toggle: () => {}
+    })
+  );
+
+  assert.ok(html.includes('1542'));
+  assert.doesNotMatch(html, /21:05/);
+});

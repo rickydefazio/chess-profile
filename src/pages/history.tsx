@@ -1,10 +1,274 @@
-import SectionPlaceholder from '@/components/SectionPlaceholder';
+import ModeSelector from '@/components/ModeSelector';
+import { UsernameSearch } from '@/components/Search';
+import Activity, { Arrows, colors } from '@/components/history/Activity';
+import GameRow from '@/components/history/GameRow';
+import useGameArchive from '@/hooks/useGameArchive';
+import cleanUsername from '@/utils/cleanUsername';
+import {
+  breakdown,
+  defaults,
+  gameCount,
+  labels,
+  outcomes,
+  selectGames,
+  type Filters
+} from '@/utils/history';
+import { CalendarDays, ChevronDown, Search } from 'lucide-react';
+import { DateTime } from 'luxon';
+import { useRouter } from 'next/router';
+import { Fragment, useRef, useState } from 'react';
 
 export default function History() {
+  const { query } = useRouter();
+  const username =
+    typeof query.username === 'string' ? cleanUsername(query.username) : '';
+  if (!username)
+    return (
+      <main className='page-surface flex flex-1 flex-col items-center justify-center gap-6 px-3'>
+        <h1 className='text-3xl font-bold tracking-tight'>Game History</h1>
+        <UsernameSearch selectedUsername='' compact={false} />
+      </main>
+    );
+  return <Archive key={username} username={username} />;
+}
+
+function Archive({ username }: { username: string }) {
+  const current = DateTime.utc().setLocale('en-US').startOf('month');
+  const [month, setMonth] = useState(current);
+  const [filters, setFilters] = useState(defaults);
+  const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState<string>();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const jump = useRef<HTMLButtonElement>(null);
+  const { games, error, retry } = useGameArchive(
+    username,
+    month.toFormat('yyyy-MM')
+  );
+  const { day, mode, term, result } = filters;
+  const { daily, period, total, start, rows } = selectGames(
+    games ?? [],
+    filters,
+    page
+  );
+  const end = start + rows.length;
+
+  function changePage(index: number) {
+    setPage(index);
+    setExpanded(undefined);
+  }
+  function update(changes: Partial<Filters>) {
+    setFilters({ ...filters, ...changes });
+    changePage(0);
+  }
+  function selectDay(day: number | null) {
+    update({ day });
+    setOpen(false);
+    jump.current?.focus({ preventScroll: true });
+  }
+
   return (
-    <SectionPlaceholder
-      title='History'
-      description='Rating trends and recent games are coming soon.'
-    />
+    <main className='mx-auto w-full max-w-5xl flex-1 px-3 py-4 text-sm tabular-nums min-[360px]:px-4 sm:px-6 sm:py-6 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:-outline-offset-2 [&_button:focus-visible]:outline-ring'>
+      <div className='flex items-center justify-between gap-3'>
+        <h1 className='shrink-0 text-[21px] font-bold tracking-tight sm:text-[25px]'>
+          Game History
+        </h1>
+        <button
+          onClick={() => setEditing(!editing)}
+          aria-expanded={editing}
+          aria-label={`Change player @${username}`}
+          className='flex min-w-0 items-center gap-2 rounded-full text-[13px] font-medium text-[#c0c0ce] hover:text-primary sm:text-sm'
+        >
+          <span
+            aria-hidden
+            className='grid size-8 shrink-0 place-items-center rounded-full bg-[#524468] text-xs font-semibold text-[#e3cbff] uppercase'
+          >
+            {username.slice(0, 2)}
+          </span>
+          <span className='truncate' title={username}>
+            @{username}
+          </span>
+        </button>
+      </div>
+      {editing && (
+        <div className='mt-3 flex justify-end'>
+          <UsernameSearch
+            selectedUsername={username}
+            compact
+            onRepeat={() => setEditing(false)}
+          />
+        </div>
+      )}
+      <div className='my-3 flex flex-col justify-between gap-2 sm:my-4 md:flex-row md:items-center'>
+        <ModeSelector
+          compact
+          aria-label='Game mode'
+          value={mode}
+          onValueChange={mode => update({ mode })}
+        />
+        <div className='flex flex-wrap gap-2'>
+          <button
+            ref={jump}
+            className='flex h-10.5 w-full items-center justify-center gap-2 rounded-xl border bg-panel px-3 min-[541px]:w-auto md:hidden'
+            aria-expanded={open}
+            aria-controls='dates'
+            onClick={() => setOpen(!open)}
+          >
+            <CalendarDays size={16} />
+            {day
+              ? month.set({ day }).toFormat('LLLL d, yyyy')
+              : month.toFormat('LLLL yyyy')}
+            <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
+          </button>
+          <label className='flex h-10.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-panel px-2 focus-within:outline-2 focus-within:outline-ring md:w-42 md:flex-none lg:w-50 lg:px-3'>
+            <Search className='size-4 shrink-0 text-[#c0c0ce]' />
+            <input
+              aria-label='Find opponent'
+              type='search'
+              placeholder='Opponent'
+              autoComplete='off'
+              value={term}
+              onChange={e => update({ term: e.target.value })}
+              className='h-full w-full min-w-0 text-base outline-none placeholder:text-[#c0c0ce] max-sm:placeholder:text-[13px] sm:text-sm'
+            />
+          </label>
+          <label className='relative flex items-center'>
+            <select
+              aria-label='Result'
+              className='h-10.5 cursor-pointer appearance-none rounded-xl border border-white/15 bg-panel pr-8 pl-3 font-medium focus-visible:outline-2 focus-visible:outline-ring'
+              value={result}
+              onChange={e =>
+                update({ result: e.target.value as Filters['result'] })
+              }
+            >
+              <option value='all'>All results</option>
+              {outcomes.map(value => (
+                <option key={value} value={value}>
+                  {labels[value]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className='pointer-events-none absolute right-2.5 size-4' />
+          </label>
+        </div>
+      </div>
+      <div className='grid items-start gap-3 md:grid-cols-[minmax(252px,31%)_minmax(0,1fr)] lg:gap-4'>
+        <Activity
+          month={month}
+          latest={month >= current}
+          daily={daily}
+          day={day}
+          period={period}
+          open={open}
+          selectDay={selectDay}
+          changeMonth={offset => {
+            setMonth(month.plus({ months: offset }));
+            update({ day: null });
+          }}
+        />
+        <section
+          className='overflow-hidden rounded-2xl border bg-panel'
+          aria-label='Game list'
+          aria-busy={!games && !error}
+        >
+          <div className='flex min-h-13 items-center justify-between px-3 sm:min-h-15 lg:px-4'>
+            <h2 className='text-[17px] font-semibold tracking-tight'>
+              {day ? month.monthLong + ' ' + day : 'Games'}{' '}
+              <span className='ml-1 text-[13px] font-normal text-[#c0c0ce]'>
+                {games && total}
+              </span>
+            </h2>
+            {day ? (
+              <button
+                onClick={() => selectDay(null)}
+                className='p-1 text-[13px] font-medium text-primary hover:underline'
+              >
+                Full month
+              </button>
+            ) : (
+              <span className='text-xs text-[#c0c0ce]'>Newest first</span>
+            )}
+          </div>
+          {rows.map((game, i) => (
+            <Fragment key={game.id}>
+              {!day && rows[i - 1]?.day !== game.day && (
+                <div className='flex items-center justify-between border-y border-white/5 bg-background px-3 py-2 text-xs font-medium lg:px-4'>
+                  <h3>{month.set({ day: game.day }).toFormat('ccc, LLL d')}</h3>
+                  <div className='flex gap-3'>
+                    {breakdown(daily.get(game.day)!).map(
+                      ({ outcome, count }) => (
+                        <span key={outcome} className={colors[outcome]}>
+                          {count} {outcome[0].toUpperCase()}
+                        </span>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+              <div
+                className={
+                  i > 0 && rows[i - 1].day === game.day ? 'border-t' : ''
+                }
+              >
+                <GameRow
+                  game={game}
+                  expanded={game.id === expanded}
+                  toggle={() =>
+                    setExpanded(expanded === game.id ? undefined : game.id)
+                  }
+                />
+              </div>
+            </Fragment>
+          ))}
+          {!rows.length && (
+            <div className='px-4 py-14 text-center'>
+              {error ? (
+                <>
+                  <p role='alert'>{error}</p>
+                  <button
+                    className='mt-2 p-1 text-primary hover:underline'
+                    onClick={retry}
+                  >
+                    Try again
+                  </button>
+                </>
+              ) : !games ? (
+                <p role='status'>Loading games…</p>
+              ) : !games.length ? (
+                <p>No rated standard games this month.</p>
+              ) : (
+                <>
+                  <p>No matching games.</p>
+                  <button
+                    className='mt-2 p-1 text-primary hover:underline'
+                    onClick={() => update(defaults)}
+                  >
+                    Clear filters
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {games && (
+            <div className='flex items-center justify-between border-t px-3 py-2.5 text-[13px] text-[#c0c0ce] lg:px-4'>
+              <span aria-live='polite'>
+                {total ? `${start + 1}–${end} of ` : ''}
+                {gameCount(total)}
+              </span>
+              <div className='flex gap-2 [&>button]:border'>
+                <Arrows
+                  label='games'
+                  previous={page ? () => changePage(page - 1) : undefined}
+                  next={end < total ? () => changePage(page + 1) : undefined}
+                />
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+      <p className='mt-4 text-center text-xs text-[#c0c0ce]'>
+        Rated standard games · Dates in UTC
+      </p>
+    </main>
   );
 }

@@ -1,0 +1,68 @@
+import type { HistoryGame, GameType } from '@/types';
+
+export type Filters = {
+  mode: GameType | 'all';
+  term: string;
+  result: HistoryGame['outcome'] | 'all';
+  day: number | null;
+};
+
+export const defaults: Filters = {
+  mode: 'all',
+  term: '',
+  result: 'all',
+  day: null
+};
+
+export function opponentColor(game: HistoryGame) {
+  return game.color === 'white' ? 'black' : 'white';
+}
+
+export function selectGames(
+  games: HistoryGame[],
+  filters: Filters,
+  page: number
+) {
+  const { mode, term, day, result } = filters;
+  const search = term.trim().toLowerCase();
+  const daily = new Map<number, HistoryGame[]>();
+  const month = games.filter(game => {
+    if (mode !== 'all' && game.mode !== mode) return false;
+    if (!game[opponentColor(game)].username.toLowerCase().includes(search))
+      return false;
+    if (!daily.has(game.day)) daily.set(game.day, []);
+    daily.get(game.day)!.push(game);
+    return true;
+  });
+  const period = day ? (daily.get(day) ?? []) : month;
+  const matches = period.filter(
+    game => result === 'all' || game.outcome === result
+  );
+  const size = 6;
+  const start = page * size;
+  return {
+    daily,
+    period,
+    total: matches.length,
+    start,
+    rows: matches.slice(start, start + size)
+  };
+}
+
+export function gameCount(n: number) {
+  return n + ' game' + (n === 1 ? '' : 's');
+}
+
+export const outcomes = ['win', 'draw', 'loss'] as const;
+export const labels = { win: 'Wins', draw: 'Draws', loss: 'Losses' };
+export function breakdown(games: HistoryGame[]) {
+  return outcomes.map(outcome => {
+    const count = games.filter(game => game.outcome === outcome).length;
+    const rate = games.length
+      ? ((100 * count) / games.length).toLocaleString('en-US', {
+          maximumFractionDigits: 1
+        }) + '%'
+      : '—';
+    return { outcome, count, rate };
+  });
+}

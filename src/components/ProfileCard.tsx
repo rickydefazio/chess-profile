@@ -2,7 +2,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import ProfileHeader from './ProfileHeader';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import ModeSelector, { modeIcons } from './ModeSelector';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
   GameType,
@@ -24,13 +24,9 @@ import {
   ChartArea,
   ChartNoAxesColumn,
   ChevronDown,
-  Clock,
   Flame,
-  Gauge,
-  LayoutGrid,
   Percent,
-  Swords,
-  Zap
+  Swords
 } from 'lucide-react';
 
 function RatingPlaceholder({ retry }: { retry?: () => void }) {
@@ -68,13 +64,6 @@ const RatingChart = dynamic(() => import('./RatingChart'), {
   loading: () => <RatingPlaceholder />
 });
 
-const GAME_MODES = ['all', ...GAME_TYPES] as const;
-const modeIcons = {
-  all: LayoutGrid,
-  chess_rapid: Clock,
-  chess_blitz: Zap,
-  chess_bullet: Gauge
-};
 const periods = [
   ['all', 'All time'],
   ['7', 'Last 7 days'],
@@ -126,31 +115,11 @@ export default function ProfileCard({
     <div className='space-y-3 sm:space-y-5'>
       <ProfileHeader profile={profile} />
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <ToggleGroup
-          type='single'
+        <ModeSelector
           aria-label='Game mode'
-          spacing={1}
-          className='w-full rounded-xl border bg-navigation/25 p-1 sm:w-auto'
           value={selectedMode}
-          onValueChange={value => {
-            const mode = GAME_MODES.find(mode => mode === value);
-            if (mode) setSelectedMode(mode);
-          }}
-        >
-          {GAME_MODES.map(mode => {
-            const Icon = modeIcons[mode];
-            return (
-              <ToggleGroupItem
-                key={mode}
-                value={mode}
-                className='h-10 flex-1 gap-1 rounded-lg px-1 text-foreground/80 data-[state=on]:bg-primary/15 data-[state=on]:text-primary sm:flex-none sm:gap-2 sm:px-3'
-              >
-                <Icon className='size-4 max-[380px]:hidden' />
-                {mode === 'all' ? 'All' : formatGameTypes(mode)}
-              </ToggleGroupItem>
-            );
-          })}
-        </ToggleGroup>
+          onValueChange={setSelectedMode}
+        />
         <label className='relative flex items-center'>
           <CalendarDays className='pointer-events-none absolute left-3 size-4 text-secondary' />
           <select

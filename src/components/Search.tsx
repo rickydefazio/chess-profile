@@ -56,19 +56,7 @@ function ProfileSearch({
   setWinStreaks
 }: SearchProps & { selectedUsername: string }) {
   const router = useRouter();
-  const [username, setUsername] = useState(selectedUsername);
   const [requestVersion, setRequestVersion] = useState(0);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, []);
-
-  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setUsername(e.target.value.trimStart().trimEnd());
-  };
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -122,6 +110,41 @@ function ProfileSearch({
     setIsLoading
   ]);
 
+  return (
+    <UsernameSearch
+      selectedUsername={selectedUsername}
+      compact={compact}
+      isLoading={isLoading}
+      onRepeat={() => setRequestVersion(version => version + 1)}
+    />
+  );
+}
+
+export function UsernameSearch({
+  selectedUsername,
+  compact,
+  isLoading = false,
+  onRepeat
+}: {
+  selectedUsername: string;
+  compact: boolean;
+  isLoading?: boolean;
+  onRepeat?: () => void;
+}) {
+  const router = useRouter();
+  const [username, setUsername] = useState(selectedUsername);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, []);
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUsername(e.target.value.trimStart().trimEnd());
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cleanedUsername = cleanUsername(username);
@@ -129,7 +152,7 @@ function ProfileSearch({
 
     if (cleanedUsername === selectedUsername) {
       setUsername(selectedUsername);
-      setRequestVersion(version => version + 1);
+      onRepeat?.();
       return;
     }
 

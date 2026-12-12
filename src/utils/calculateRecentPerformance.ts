@@ -24,6 +24,30 @@ const LOSS_RESULTS = new Set([
   'abandoned'
 ]);
 
+export function classifyGame(
+  game: ArchivedGame,
+  normalizedUsername: string,
+  timestamp: number
+) {
+  const mode = `chess_${game.time_class}`;
+  if (!isGameType(mode) || game.rules !== 'chess' || !game.rated) return null;
+  if (!Number.isFinite(game.end_time) || game.end_time > timestamp) return null;
+
+  const player = [game.white, game.black].find(
+    player => player.username.toLowerCase() === normalizedUsername
+  );
+  if (!player) return null;
+  const outcome: 'win' | 'draw' | 'loss' | null =
+    player.result === 'win'
+      ? 'win'
+      : DRAW_RESULTS.has(player.result)
+        ? 'draw'
+        : LOSS_RESULTS.has(player.result)
+          ? 'loss'
+          : null;
+  return outcome ? { mode, player, outcome } : null;
+}
+
 const emptyRecords = (): RecordStats => ({
   chess_rapid: { record: { win: 0, loss: 0, draw: 0 } },
   chess_blitz: { record: { win: 0, loss: 0, draw: 0 } },
@@ -49,23 +73,9 @@ export default function calculateRecentPerformance(
   const normalizedUsername = username.toLowerCase();
 
   for (const game of games) {
-    const mode = `chess_${game.time_class}`;
-    if (!isGameType(mode) || game.rules !== 'chess' || !game.rated) continue;
-    if (!Number.isFinite(game.end_time) || game.end_time > timestamp) continue;
-
-    const player = [game.white, game.black].find(
-      player => player.username.toLowerCase() === normalizedUsername
-    );
-    if (!player) continue;
-    const outcome =
-      player.result === 'win'
-        ? 'win'
-        : DRAW_RESULTS.has(player.result)
-          ? 'draw'
-          : LOSS_RESULTS.has(player.result)
-            ? 'loss'
-            : null;
-    if (!outcome) continue;
+    const match = classifyGame(game, normalizedUsername, timestamp);
+    if (!match) continue;
+    const { mode, player, outcome } = match;
 
     if (
       typeof player.rating === 'number' &&

@@ -81,7 +81,31 @@ export interface PlayerPerformance extends RecentPerformance {
   history: RatingPage[];
 }
 
+export interface HistoryGame {
+  id: string;
+  url?: string;
+  timestamp: number;
+  day: number;
+  mode: GameType;
+  timeControl?: string;
+  color: 'white' | 'black';
+  white: Omit<Player, 'result'>;
+  black: Omit<Player, 'result'>;
+  outcome: keyof Record;
+  finish?: string;
+  opening?: string;
+  moves?: number;
+}
+
+export type HistoryResponse = { games: HistoryGame[] } | { error: string };
+
 export interface ArchivedGame {
+  uuid?: string;
+  url?: string;
+  pgn?: string;
+  eco?: string;
+  opening?: string;
+  time_control?: string;
   white: Player;
   black: Player;
   end_time: number;
