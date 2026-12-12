@@ -108,7 +108,7 @@ export default function Activity({
   const title = month.toFormat('LLLL yyyy');
   return (
     <section
-      aria-label='Activity and results'
+      aria-label='Activity and Results'
       className='rounded-2xl border bg-panel px-3 lg:px-3.5'
     >
       <div
@@ -164,7 +164,7 @@ export default function Activity({
           })}
         </div>
         <div className='flex items-center justify-center gap-1.5 border-b pb-4 text-xs text-[#c0c0ce]'>
-          Fewer games
+          Fewer Games
           {levels.slice(1).map(level => (
             <span key={level} className={`size-3 rounded-[3px] ${level}`} />
           ))}

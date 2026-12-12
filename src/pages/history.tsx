@@ -105,7 +105,7 @@ function Archive({ username }: { username: string }) {
       <div className='my-3 flex flex-col justify-between gap-2 sm:my-4 md:flex-row md:items-center'>
         <ModeSelector
           compact
-          aria-label='Game mode'
+          aria-label='Game Mode'
           value={mode}
           onValueChange={mode => update({ mode })}
         />
@@ -144,7 +144,7 @@ function Archive({ username }: { username: string }) {
                 update({ result: e.target.value as Filters['result'] })
               }
             >
-              <option value='all'>All results</option>
+              <option value='all'>All Results</option>
               {outcomes.map(value => (
                 <option key={value} value={value}>
                   {labels[value]}
@@ -171,7 +171,7 @@ function Archive({ username }: { username: string }) {
         />
         <section
           className='overflow-hidden rounded-2xl border bg-panel'
-          aria-label='Game list'
+          aria-label='Game List'
           aria-busy={!games && !error}
         >
           <div className='flex min-h-13 items-center justify-between px-3 sm:min-h-15 lg:px-4'>
@@ -190,10 +190,10 @@ function Archive({ username }: { username: string }) {
                 onClick={() => selectDay(null)}
                 className='p-1 text-[13px] font-medium text-primary hover:underline'
               >
-                Full month
+                Full Month
               </button>
             ) : (
-              <span className='text-xs text-[#c0c0ce]'>Newest first</span>
+              <span className='text-xs text-[#c0c0ce]'>Newest First</span>
             )}
           </div>
           {rows.map((game, i) => (

@@ -33,7 +33,7 @@ function RatingPlaceholder({ retry }: { retry?: () => void }) {
   return (
     <Card
       role='region'
-      aria-label='Rating history'
+      aria-label='Rating History'
       className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
     >
       <h2 className='h-12 text-lg font-semibold tracking-tight'>
@@ -65,11 +65,11 @@ const RatingChart = dynamic(() => import('./RatingChart'), {
 });
 
 const periods = [
-  ['all', 'All time'],
-  ['7', 'Last 7 days'],
-  ['30', 'Last 30 days'],
-  ['90', 'Last 90 days'],
-  ['365', 'Last year']
+  ['all', 'All Time'],
+  ['7', 'Last 7 Days'],
+  ['30', 'Last 30 Days'],
+  ['90', 'Last 90 Days'],
+  ['365', 'Last Year']
 ] as const;
 type SelectedMode = 'all' | GameType;
 
@@ -116,14 +116,14 @@ export default function ProfileCard({
       <ProfileHeader profile={profile} />
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <ModeSelector
-          aria-label='Game mode'
+          aria-label='Game Mode'
           value={selectedMode}
           onValueChange={setSelectedMode}
         />
         <label className='relative flex items-center'>
           <CalendarDays className='pointer-events-none absolute left-3 size-4 text-secondary' />
           <select
-            aria-label='Time period'
+            aria-label='Time Period'
             className='h-11 w-full cursor-pointer appearance-none rounded-xl border bg-panel pr-9 pl-10 text-sm font-medium hover:border-secondary/50 focus-visible:outline-2 focus-visible:outline-ring'
             value={selectedPeriod}
             onChange={event => {
@@ -143,7 +143,7 @@ export default function ProfileCard({
         </label>
       </div>
       <section
-        aria-label='Player statistics'
+        aria-label='Player Statistics'
         className={`grid grid-cols-2 gap-2 sm:gap-4 ${selectedMode !== 'all' ? 'md:grid-cols-4' : ''}`}
       >
         {selectedMode !== 'all' && (
@@ -155,7 +155,7 @@ export default function ProfileCard({
               color='text-secondary'
             />
             <Metric
-              label='Win streak'
+              label='Win Streak'
               value={winStreak?.current.toString() ?? '—'}
               icon={Flame}
               filled={!!winStreak && winStreak.current >= 3}
@@ -170,7 +170,7 @@ export default function ProfileCard({
           color='text-foreground'
         />
         <Metric
-          label='Win rate'
+          label='Win Rate'
           value={
             performance?.winPercentage == null
               ? '—'
@@ -183,11 +183,11 @@ export default function ProfileCard({
       {selectedMode === 'all' ? (
         <Card
           role='region'
-          aria-label='Rating history'
+          aria-label='Rating History'
           className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
         >
           <h2 className='text-lg font-semibold tracking-tight'>
-            Rating history
+            Rating History
           </h2>
           <div className='relative flex h-48 flex-col items-center justify-center gap-4 text-center sm:h-60'>
             <div

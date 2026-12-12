@@ -81,17 +81,17 @@ export default function RatingChart({
   return (
     <Card
       role='region'
-      aria-label='Rating history'
+      aria-label='Rating History'
       className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
     >
       <div className='flex flex-wrap items-start justify-between gap-2'>
         <div>
           <h2 className='text-lg font-semibold tracking-tight'>
-            Rating history
+            Rating History
           </h2>
           <p className='text-sm text-muted-foreground'>
             {formatGameTypes(mode)} ·{' '}
-            {period === '7' ? 'Rating over time (UTC)' : 'Daily rating (UTC)'}
+            {period === '7' ? 'Rating over Time (UTC)' : 'Daily Rating (UTC)'}
           </p>
         </div>
         {intervals > 0 && (

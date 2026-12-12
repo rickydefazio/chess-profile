@@ -455,16 +455,17 @@ test('rating and streak are static mode-specific values independent of the perio
     return matches(node) ? node : find(node.props.children, matches);
   };
   const select = mode => {
-    const filter = find(renderCard(), node => node.props['aria-label'] === 'Game mode');
+    const filter = find(renderCard(), node => node.props['aria-label'] === 'Game Mode');
     filter.props.onValueChange(mode);
   };
   const metric = label => find(renderCard(), node => node.props.label === label);
 
-  assert.equal(metric('Win streak'), undefined);
+  assert.equal(metric('Win Streak'), undefined);
   assert.equal(metric('Rating'), undefined);
   assert.equal(metric('Games').props.value, '40');
-  const prompt = () => find(renderCard(), node => node.props['aria-label'] === 'Rating history');
+  const prompt = () => find(renderCard(), node => node.props['aria-label'] === 'Rating History');
   const promptHtml = renderToStaticMarkup(prompt());
+  assert.match(promptHtml, />Rating History<\/h2>/);
   assert.match(promptHtml, /Choose a mode to see your rating journey/);
   for (const mode of ['Rapid', 'Blitz', 'Bullet']) assert.ok(promptHtml.includes(mode));
   for (const [key, count] of [
@@ -474,10 +475,10 @@ test('rating and streak are static mode-specific values independent of the perio
   ]) {
     select(key);
     assert.equal(prompt(), undefined);
-    const streak = metric('Win streak');
+    const streak = metric('Win Streak');
     assert.equal(streak.props.value, String(count));
     assert.equal(streak.props.filled, count >= 3);
-    for (const label of ['Rating', 'Win streak']) {
+    for (const label of ['Rating', 'Win Streak']) {
       const html = renderToStaticMarkup(metric(label));
       assert.ok(html.includes(label));
       assert.doesNotMatch(html, /<button|aria-haspopup|role="button"|tabindex/i);
@@ -488,21 +489,23 @@ test('rating and streak are static mode-specific values independent of the perio
   const pending = renderCard();
   assert.equal(find(pending, node => node.props.mode === 'chess_rapid'), undefined);
   const placeholder = tree => find(tree, node => Object.hasOwn(node.props, 'retry'));
-  assert.match(renderToStaticMarkup(placeholder(pending)), /Loading rating history/);
+  const loadingHtml = renderToStaticMarkup(placeholder(pending));
+  assert.match(loadingHtml, />Rating History<\/h2>/);
+  assert.match(loadingHtml, /Loading rating history/);
   history.error = true;
   history.retry = () => {};
   assert.match(renderToStaticMarkup(placeholder(renderCard())), /Try again/);
   history.loadingOlder = false;
   history.error = false;
   assert.equal(find(renderCard(), node => node.props.mode === 'chess_rapid').props.period, 'all');
-  const period = find(renderCard(), node => node.props['aria-label'] === 'Time period');
+  const period = find(renderCard(), node => node.props['aria-label'] === 'Time Period');
   period.props.onChange({ target: { value: '7' } });
   assert.equal(metric('Games').props.value, '8');
-  assert.equal(metric('Win rate').props.value, '75.0%');
-  assert.equal(metric('Win streak').props.value, '3');
+  assert.equal(metric('Win Rate').props.value, '75.0%');
+  assert.equal(metric('Win Streak').props.value, '3');
   assert.equal(metric('Rating').props.value, '1,800');
   select('all');
-  assert.equal(metric('Win streak'), undefined);
+  assert.equal(metric('Win Streak'), undefined);
   assert.equal(metric('Rating'), undefined);
   const blitz = find(prompt(), node => node.props.onClick && node.props.children.includes('Blitz'));
   blitz.props.onClick();
@@ -635,6 +638,7 @@ test('rating chart shows changes and flat lines, keeping the empty state for unr
     })), 'example', asOf)
   }));
   const chart = render([1250, 1200]);
+  assert.match(chart, />Rating History<\/h2>/);
   assert.match(chart, /data-slot="chart"/);
   assert.match(chart, /\+50 points/);
   assert.match(chart, /1,200 → 1,250/);

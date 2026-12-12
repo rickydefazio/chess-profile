@@ -64,7 +64,7 @@ test('scorecard always shows White, the White–Black score, then Black', () => 
   }
 });
 
-test('November 30 keeps its actual rates under Wins and Full month restores monthly totals', () => {
+test('November 30 keeps its actual rates under Wins and Full Month restores monthly totals', () => {
   const games = ['win', 'loss', 'draw', 'win', 'loss'].map((outcome, i) => ({
     ...baseGame,
     id: String(i),

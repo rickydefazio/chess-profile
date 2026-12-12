@@ -61,7 +61,7 @@ export function Scorecard({ game }: { game: HistoryGame }) {
   const [white, black] =
     game.outcome === 'draw' ? ['½', '½'] : whiteWon ? ['1', '0'] : ['0', '1'];
   return (
-    <div role='group' aria-label='Game details' className='@container'>
+    <div role='group' aria-label='Game Details' className='@container'>
       <div className='px-3.5 lg:px-5'>
         <div className='grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 py-4 @min-[471px]:gap-3 @min-[471px]:py-4.5'>
           <Player game={game} side='white' />
