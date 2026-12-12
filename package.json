@@ -4,7 +4,7 @@
   "private": true,
   "license": "UNLICENSED",
   "engines": {
-    "node": "^22.13.0 || >=24"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "next dev",
