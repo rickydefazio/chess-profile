@@ -44,24 +44,21 @@ The application follows a clean, layered architecture:
 2. View detailed statistics about the player
 3. Click on specific metrics to see additional details
 4. Choose a Game mode: All, Rapid, Blitz, or Bullet
-5. Choose a Time period: 7D, 30D, 90D, 1Y, or All
+5. Choose All time, Last 7 days, Last 30 days, Last 90 days, or Last year
 
-Game mode All combines Rapid, Blitz, and Bullet. Time period All uses the
-existing lifetime profile stats. The other time periods count completed, rated
-standard-chess games in rolling windows: 7D, 30D, and 90D cover the last 7, 30,
-and 90 days; 1Y covers the last 365 days. Recent history loads on demand and
-its summaries are cached for one hour.
+The All option combines Rapid, Blitz, and Bullet. All time uses lifetime profile
+statistics. The other options count completed, rated standard chess games
+over the last 7, 30, 90, or 365 days. The app preloads recent history when
+the profile opens and caches its summaries for one hour.
 
-Both filters apply to Wins, Draws, Losses, Total games, Win percentage, and the
-outcome detail tables. Win percentage includes draws in the total and displays
-a dash when there are no games.
+Both filters apply to Games, Win rate, and the Performance breakdown. The bar
+shows the share of wins, draws, and losses. Select an outcome to see details
+by mode. Win rate includes draws in the total and shows a dash for zero games.
 
-The current rating and Win Streak badges appear only when Rapid, Blitz, or
-Bullet is selected; both are hidden for Game mode All. The rating belongs to
-the selected mode and is unaffected by the time period. Win Streak counts
-consecutive wins in the selected mode, using rated standard chess games from the
-last 90 days. Losses and draws in that mode end the streak. The time period
-filter has no effect on the streak. Click either badge to see its details.
+Choose an individual mode to see Rating and Win streak. Both show current
+values regardless of the selected period. The streak counts consecutive
+rated wins in that mode in the last 90 days. A loss or draw in the same mode
+ends the streak. Select either card for details.
 
 Run `npm test` for date-window, result classification, archive, and API cache tests.
 

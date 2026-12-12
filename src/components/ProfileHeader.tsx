@@ -12,7 +12,7 @@ export default function ProfileHeader({ profile }: { profile: Profile }) {
   const lastSeen = last_online ? DateTime.fromSeconds(last_online) : null;
 
   return (
-    <header className='flex flex-wrap items-center gap-4 rounded-2xl border bg-panel bg-linear-to-r from-secondary/10 to-transparent p-4 shadow-sm sm:gap-6 sm:p-6'>
+    <header className='flex flex-wrap items-center gap-3 rounded-2xl border bg-panel bg-linear-to-r from-secondary/10 to-transparent p-3 shadow-sm sm:gap-6 sm:p-6'>
       <div className='flex min-w-0 flex-1 basis-72 items-center gap-4 sm:gap-5'>
         <Image
           unoptimized
@@ -55,7 +55,7 @@ export default function ProfileHeader({ profile }: { profile: Profile }) {
           </div>
         </div>
       </div>
-      <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-xs'>
+      <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-xs max-sm:[&>[data-slot=button]]:flex-1'>
         <CopyProfileLinkButton username={username} />
         <Button asChild className='h-10 rounded-xl'>
           <a href={url} target='_blank' rel='noopener noreferrer'>

@@ -33,11 +33,11 @@ export default function CopyProfileLinkButton({
       <Button
         type='button'
         variant='outline'
-        className='h-10 rounded-xl bg-transparent hover:bg-muted hover:text-foreground'
+        className='h-10 min-w-28 rounded-xl bg-transparent hover:bg-muted hover:text-foreground'
         onClick={copyLink}
       >
         {status === 'copied' ? <Check /> : <Link2 />}
-        {status === 'copied' ? 'Link copied!' : 'Copy link'}
+        {status === 'copied' ? 'Copied!' : 'Copy link'}
       </Button>
       <span
         role='status'

@@ -25,7 +25,7 @@ export default function Performance({ records, summary }: PerformanceProps) {
   return (
     <section
       aria-label='Performance'
-      className='rounded-2xl border bg-panel p-4 shadow-sm sm:p-6'
+      className='rounded-2xl border bg-panel p-3 shadow-sm sm:p-6'
     >
       <h2 className='text-lg font-semibold tracking-tight'>Performance</h2>
       {totalGames === 0 ? (
@@ -36,7 +36,7 @@ export default function Performance({ records, summary }: PerformanceProps) {
         <>
           <div
             aria-hidden='true'
-            className='my-4 flex h-3 overflow-hidden rounded-full sm:h-4'
+            className='my-2 flex h-3 sm:my-4 overflow-hidden rounded-full sm:h-4'
           >
             {outcomes.map(({ metric, value, color }) => (
               <span key={metric} className={color} style={{ flex: value }} />
@@ -50,7 +50,7 @@ export default function Performance({ records, summary }: PerformanceProps) {
                 trigger={
                   <button
                     type='button'
-                    className='flex min-w-0 flex-col items-center gap-1 rounded-lg py-2 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring'
+                    className='flex min-w-0 flex-col items-center gap-0 py-1 sm:gap-1 sm:py-2 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring'
                   >
                     <span className='flex items-center gap-1.5 text-sm font-medium'>
                       <span className={`size-2 rounded-full ${color}`} />

@@ -7,6 +7,7 @@ interface MetricProps {
   value: string;
   icon: LucideIcon;
   color: string;
+  filled?: boolean;
   children?: ReactNode;
 }
 
@@ -15,6 +16,7 @@ export default function Metric({
   value,
   icon: Icon,
   color,
+  filled,
   children
 }: MetricProps) {
   const panel =
@@ -22,12 +24,15 @@ export default function Metric({
   const content = (
     <>
       <span className='flex items-center gap-1.5 text-sm font-medium text-muted-foreground'>
-        <Icon className={`size-4 shrink-0 ${color}`} />
+        <Icon
+          fill={filled ? 'currentColor' : 'none'}
+          className={`size-4 shrink-0 ${color}`}
+        />
         {label}
         {children && <ChevronRight className='ml-auto size-4' />}
       </span>
       <span
-        className={`mt-2 block text-xl font-bold tracking-tight tabular-nums wrap-anywhere min-[360px]:text-2xl sm:text-3xl ${color}`}
+        className={`mt-1 block text-xl sm:mt-2 font-bold tracking-tight tabular-nums wrap-anywhere min-[360px]:text-2xl sm:text-3xl ${color}`}
       >
         {value}
       </span>

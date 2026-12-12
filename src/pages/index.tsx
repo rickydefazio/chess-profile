@@ -20,14 +20,14 @@ export default function Home() {
     <main
       className={
         showDashboard
-          ? 'mx-auto w-full max-w-5xl flex-1 px-3 py-5 min-[360px]:px-4 sm:px-6 sm:py-8'
+          ? 'mx-auto w-full max-w-5xl flex-1 px-3 py-3 min-[360px]:px-4 sm:px-6 sm:py-8'
           : 'page-surface flex flex-1 flex-col items-center justify-center px-3 py-[50px]'
       }
     >
       <div
         className={
           showDashboard
-            ? 'mb-5 flex flex-wrap items-center justify-between gap-3'
+            ? 'mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5'
             : 'relative isolate flex w-full flex-col items-center'
         }
       >

@@ -517,6 +517,7 @@ test('mode selection updates the streak card and its details independently of th
     select(key);
     const streak = metric('Win streak');
     assert.equal(streak.props.value, String(count));
+    assert.equal(streak.props.filled, count >= 3);
     const content = streak.props.children;
     assert.deepEqual(content.props.data, { ...winStreaks[key], mode: key });
     const details = renderToStaticMarkup(content);

@@ -86,9 +86,9 @@ export default function ProfileCard({
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
   return (
-    <div className='space-y-5'>
+    <div className='space-y-3 sm:space-y-5'>
       <ProfileHeader profile={profile} />
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+      <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <ToggleGroup
           type='single'
           aria-label='Game mode'
@@ -138,7 +138,7 @@ export default function ProfileCard({
       </div>
       <section
         aria-label='Player statistics'
-        className={`grid grid-cols-2 gap-3 sm:gap-4 ${selectedMode !== 'all' ? 'md:grid-cols-4' : ''}`}
+        className={`grid grid-cols-2 gap-2 sm:gap-4 ${selectedMode !== 'all' ? 'md:grid-cols-4' : ''}`}
       >
         {selectedMode !== 'all' && (
           <>
@@ -158,6 +158,7 @@ export default function ProfileCard({
               label='Win streak'
               value={winStreak?.current.toString() ?? '—'}
               icon={Flame}
+              filled={!!winStreak && winStreak.current >= 3}
               color='text-accent'
             >
               {winStreak ? (
@@ -185,10 +186,10 @@ export default function ProfileCard({
           color='text-info'
         />
       </section>
-      <p className='text-sm text-muted-foreground'>
+      <p className='text-xs text-muted-foreground sm:text-sm'>
         {selectedMode === 'all'
           ? 'Choose a game mode to see the current rating and win streak.'
-          : 'The time period filters game results only. Rating and win streak are current.'}
+          : 'The date filter only affects game results.'}
       </p>
       {performance ? (
         <Performance records={filteredRecords} summary={performance} />
