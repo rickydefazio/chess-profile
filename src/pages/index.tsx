@@ -1,11 +1,11 @@
-import Search from '@/components/Search';
-import { useState } from 'react';
-import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
-import ProfileCard from '@/components/ProfileCard';
 import Header from '@/components/Header';
+import ProfileCard from '@/components/ProfileCard';
+import Search from '@/components/Search';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
+import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import { CircleX } from 'lucide-react';
+import { useState } from 'react';
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
@@ -21,7 +21,7 @@ export default function Home() {
       className={
         showDashboard
           ? 'mx-auto w-full max-w-5xl flex-1 px-3 py-3 min-[360px]:px-4 sm:px-6 sm:py-8'
-          : 'page-surface flex flex-1 flex-col items-center justify-center px-3 py-[50px]'
+          : 'page-surface flex flex-1 flex-col items-center justify-center px-3 py-12.5'
       }
     >
       <div
@@ -33,7 +33,7 @@ export default function Home() {
       >
         {showDashboard ? (
           <h1 className='text-2xl font-bold tracking-tight max-sm:sr-only'>
-            Player overview
+            Player Overview
           </h1>
         ) : (
           <>
