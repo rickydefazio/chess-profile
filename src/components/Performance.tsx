@@ -19,7 +19,7 @@ export default function Performance({ summary }: PerformanceProps) {
             {['Wins', 'Draws', 'Losses'].map(label => (
               <div
                 key={label}
-                className='flex h-19 flex-col items-center justify-evenly sm:h-26'
+                className='flex h-19 flex-col items-center justify-evenly sm:h-24'
               >
                 <Skeleton className='h-3 w-14' />
                 <Skeleton className='h-5 w-10 sm:h-6' />

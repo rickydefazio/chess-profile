@@ -36,18 +36,18 @@ export default function ProfileSkeleton() {
               <Skeleton className='h-3 w-full max-w-60' />
             </div>
           </div>
-          <div className='flex w-full gap-2 sm:w-62'>
+          <div className='flex w-full gap-2 sm:w-60'>
             <Skeleton className='h-10 flex-1 rounded-xl' />
             <Skeleton className='h-10 flex-1 rounded-xl' />
           </div>
         </div>
         <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-          <div className='flex gap-1 rounded-xl border bg-navigation/25 p-1 sm:w-96'>
+          <div className='flex gap-1 rounded-xl border bg-navigation/25 p-1 sm:w-84'>
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className='h-10 flex-1 rounded-lg' />
             ))}
           </div>
-          <Skeleton className='h-11 rounded-xl sm:w-36' />
+          <Skeleton className='h-11 rounded-xl sm:w-41' />
         </div>
         <div className='grid grid-cols-2 gap-2 sm:gap-4'>
           <Metric
