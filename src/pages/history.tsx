@@ -1,7 +1,7 @@
 import ModeSelector from '@/components/ModeSelector';
 import { UsernameSearch } from '@/components/Search';
 import Activity, { Arrows, colors } from '@/components/history/Activity';
-import GameRow from '@/components/history/GameRow';
+import GameRow, { GameRowsSkeleton } from '@/components/history/GameRow';
 import useGameArchive from '@/hooks/useGameArchive';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import {
@@ -45,6 +45,7 @@ function Archive({ username }: { username: string }) {
     month.toFormat('yyyy-MM')
   );
   const { day, mode, term, result } = filters;
+  const loading = !games && !error;
   const { daily, period, total, start, rows } = selectGames(
     games ?? [],
     filters,
@@ -158,8 +159,14 @@ function Archive({ username }: { username: string }) {
           </label>
         </div>
       </div>
+      {loading && (
+        <span role='status' className='sr-only'>
+          Loading games…
+        </span>
+      )}
       <div className='grid items-start gap-3 md:grid-cols-[minmax(252px,31%)_minmax(0,1fr)] lg:gap-4'>
         <Activity
+          status={loading ? 'loading' : error ? 'error' : 'ready'}
           month={month}
           latest={month >= current}
           daily={daily}
@@ -175,7 +182,7 @@ function Archive({ username }: { username: string }) {
         <section
           className='overflow-hidden rounded-2xl border bg-panel'
           aria-label='Game List'
-          aria-busy={!games && !error}
+          aria-busy={loading}
         >
           <div className='flex min-h-13 items-center justify-between px-3 sm:min-h-15 lg:px-4'>
             <h2
@@ -230,7 +237,8 @@ function Archive({ username }: { username: string }) {
               </div>
             </Fragment>
           ))}
-          {!rows.length && (
+          {loading && <GameRowsSkeleton />}
+          {!loading && !rows.length && (
             <div className='px-4 pt-6 pb-14 text-center'>
               {error ? (
                 <>
@@ -242,9 +250,7 @@ function Archive({ username }: { username: string }) {
                     Try again
                   </button>
                 </>
-              ) : !games ? (
-                <p role='status'>Loading games…</p>
-              ) : !games.length ? (
+              ) : !games?.length ? (
                 <p role='status'>No rated standard games this month.</p>
               ) : (
                 <>

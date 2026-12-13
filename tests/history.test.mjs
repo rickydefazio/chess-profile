@@ -43,6 +43,29 @@ test('History keeps the UTC note by the heading and hides list controls for empt
   assert.match(populated, /Next games/);
 });
 
+test('History shows placeholders only while the month is pending, without announcing false totals', () => {
+  let archive = {};
+  const History = loadTs('src/pages/history.tsx', {
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/hooks/useGameArchive': () => archive
+  }).default;
+  const render = () => renderToStaticMarkup(createElement(History));
+  const pending = render();
+  assert.match(pending, /Loading games/);
+  assert.match(pending, /Previous month.*data-slot="skeleton".*Game List.*aria-busy="true".*data-slot="skeleton"/);
+  assert.doesNotMatch(pending, /0 games|0 active days|No matching games|No rated standard games/);
+
+  archive = { error: 'Archive unavailable' };
+  const failed = render();
+  assert.match(failed, /Archive unavailable.*Try again/);
+  assert.doesNotMatch(failed, /data-slot="skeleton"|0 games|0 active days/);
+
+  archive = { games: [] };
+  const empty = render();
+  assert.match(empty, /0 games.*0 active days.*No rated standard games/);
+  assert.doesNotMatch(empty, /data-slot="skeleton"/);
+});
+
 test('GameRow displays the player rating instead of a UTC timestamp', () => {
   const html = renderToStaticMarkup(
     createElement(GameRow, { game: baseGame, expanded: false, toggle: () => {} })

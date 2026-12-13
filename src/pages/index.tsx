@@ -1,8 +1,8 @@
 import Header from '@/components/Header';
 import ProfileCard from '@/components/ProfileCard';
+import ProfileSkeleton from '@/components/ProfileSkeleton';
 import Search from '@/components/Search';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import { CircleX } from 'lucide-react';
@@ -64,17 +64,7 @@ function Overview({ username }: { username: string }) {
       </div>
 
       {isLoading ? (
-        <div
-          role='status'
-          className='flex flex-col items-center gap-1 py-14 text-info'
-        >
-          <Progress
-            value={null}
-            className='w-56'
-            aria-label='Loading profile'
-          />
-          <span className='motion-safe:animate-pulse'>Loading...</span>
-        </div>
+        <ProfileSkeleton />
       ) : (
         profile &&
         stats && (

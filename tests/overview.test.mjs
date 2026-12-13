@@ -28,12 +28,13 @@ test('a profile URL shows the Overview loading state before the fetch starts', (
   assert.match(html, /Player Overview/);
   assert.match(html, /value="example"/);
   assert.match(html, /aria-label="Loading profile"/);
-  assert.doesNotMatch(html, /Explore any/);
+  assert.match(html, /data-slot="skeleton".*Games.*Win Rate.*Rating History.*Performance/);
+  assert.doesNotMatch(html, /Explore any|role="progressbar"/);
 });
 
 test('a ready route without a username shows the landing search', () => {
   const html = renderOverview({});
   assert.match(html, /Explore any/);
   assert.match(html, /role="search"/);
-  assert.doesNotMatch(html, /Player Overview|Loading profile/);
+  assert.doesNotMatch(html, /Player Overview|Loading profile|data-slot="skeleton"/);
 });

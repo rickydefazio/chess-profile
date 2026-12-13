@@ -12,6 +12,7 @@ import type { HistoryGame } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { opponentColor } from '@/utils/history';
 import { modeIcons } from '../ModeSelector';
+import { Skeleton } from '../ui/skeleton';
 import { colors } from './Activity';
 
 const paceColors = {
@@ -163,6 +164,42 @@ export function Scorecard({
   );
 }
 
+const rowLayout =
+  'grid min-h-15.25 w-full grid-cols-[minmax(0,1fr)_48px_36px_46px_16px] items-center gap-1.5 px-3 py-2.5 text-left text-[13px] min-[400px]:grid-cols-[minmax(0,1fr)_54px_42px_50px_16px] min-[400px]:gap-2 min-[541px]:grid-cols-[minmax(0,1.5fr)_1fr_1fr_56px_16px] lg:grid-cols-[minmax(0,1.7fr)_1fr_1fr_60px_16px] lg:gap-3 lg:px-4';
+
+export function GameRowsSkeleton() {
+  return (
+    <div aria-hidden='true'>
+      <div className='flex h-8.5 items-center justify-between border-y border-white/5 bg-background px-3 lg:px-4'>
+        <Skeleton className='h-3 w-20' />
+        <Skeleton className='h-3 w-24' />
+      </div>
+      <div className='divide-y'>
+        {['w-3/4', 'w-1/2', 'w-2/3', 'w-4/5', 'w-3/5', 'w-1/2'].map(
+          (width, i) => (
+            <div key={i} className={rowLayout}>
+              <div className='flex items-center gap-2 lg:gap-2.5'>
+                <Skeleton className='hidden size-8.5 rounded-[10px] min-[541px]:block' />
+                <div className='flex-1 space-y-2'>
+                  <Skeleton className={'h-3.5 ' + width} />
+                  <Skeleton className='h-2.5 w-2/3 max-w-20' />
+                </div>
+              </div>
+              <div className='space-y-2'>
+                <Skeleton className='h-3 w-10 min-[541px]:w-16' />
+                <Skeleton className='h-2.5 w-7' />
+              </div>
+              <Skeleton className='h-3 w-8' />
+              <Skeleton className='h-6 w-11 justify-self-end' />
+              <Skeleton className='size-3' />
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function GameRow({
   game,
   expanded,
@@ -188,7 +225,9 @@ export default function GameRow({
       <button
         aria-expanded={expanded}
         onClick={toggle}
-        className='grid min-h-15.25 w-full grid-cols-[minmax(0,1fr)_48px_36px_46px_16px] items-center gap-1.5 px-3 py-2.5 text-left text-[13px] hover:bg-white/5 aria-expanded:bg-secondary/11 min-[400px]:grid-cols-[minmax(0,1fr)_54px_42px_50px_16px] min-[400px]:gap-2 min-[541px]:grid-cols-[minmax(0,1.5fr)_1fr_1fr_56px_16px] lg:grid-cols-[minmax(0,1.7fr)_1fr_1fr_60px_16px] lg:gap-3 lg:px-4'
+        className={
+          rowLayout + ' hover:bg-white/5 aria-expanded:bg-secondary/11'
+        }
       >
         <span className='flex items-center gap-2 lg:gap-2.5'>
           <span

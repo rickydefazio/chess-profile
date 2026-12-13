@@ -5,7 +5,8 @@ import type { Archive } from '@/hooks/useCompareArchive';
 import type { ComparePlayer } from '@/hooks/useCompareProfile';
 import { forecast, headToHead, type Period } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
-import { ArchiveStatus, Meetings } from './GameList';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ArchiveError, Meetings } from './GameList';
 
 type Match = { first: ComparePlayer; second: ComparePlayer; mode: GameType };
 const panel =
@@ -14,9 +15,38 @@ const header =
   'flex min-h-11 items-center justify-between gap-1 text-xs text-[#c0c0ce] sm:text-[13px]';
 const metrics =
   'mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-1 text-xs text-[#cdcfde] sm:text-[13px]';
-const figure =
-  'block text-2xl leading-tight font-bold tracking-tight lg:text-[32px]';
+const figure = 'text-2xl leading-tight font-bold tracking-tight lg:text-[32px]';
 const message = 'py-4 text-center text-[13px] text-[#cdcfde]';
+
+function ResultsSkeleton({ forecast = false }: { forecast?: boolean }) {
+  return (
+    <div role='status'>
+      <span className='sr-only'>
+        {forecast ? 'Loading ratings…' : 'Loading head-to-head results…'}
+      </span>
+      <div className={metrics}>
+        {['left', 'center', 'right'].map(position =>
+          forecast && position === 'center' ? (
+            <Skeleton key={position} className='h-3 w-20 self-center' />
+          ) : (
+            <div
+              key={position}
+              className='flex flex-col items-center first:items-start last:items-end'
+            >
+              <div className={'flex h-lh items-center ' + figure}>
+                <Skeleton className='h-5 w-10 lg:h-7 lg:w-14' />
+              </div>
+              <div className='mt-1 flex h-lh items-center'>
+                <Skeleton className='h-3 w-16' />
+              </div>
+            </div>
+          )
+        )}
+      </div>
+      <Skeleton className='mt-3.5 h-2.5 rounded-full' />
+    </div>
+  );
+}
 
 function Metric({
   value,
@@ -29,7 +59,7 @@ function Metric({
 }) {
   return (
     <div className='min-w-0 text-center first:text-left first:[&>strong]:text-primary last:text-right last:[&>strong]:text-info'>
-      <strong className={figure}>
+      <strong className={'block ' + figure}>
         {points ? (
           <>
             {value.toFixed(1)}
@@ -91,11 +121,12 @@ export function Forecast({ first, second, mode }: Match) {
             })}
           </div>
         </>
+      ) : first.loading || second.loading ? (
+        <ResultsSkeleton forecast />
       ) : (
         <p role='status' className={message}>
-          {first.loading || second.loading
-            ? 'Loading ratings…'
-            : `Both players need a current ${label} rating for an estimate. Try another mode.`}
+          Both players need a current {label} rating for an estimate. Try
+          another mode.
         </p>
       )}
       {explain && (
@@ -141,8 +172,10 @@ export default function Results({
               <ChevronDown className='pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2' />
             </label>
           </div>
-          {!games ? (
-            <ArchiveStatus error={error} retry={archive.retry} />
+          {error ? (
+            <ArchiveError error={error} retry={archive.retry} />
+          ) : !games ? (
+            <ResultsSkeleton />
           ) : !meetings.length ? (
             <p role='status' className={message}>
               No rated {formatGameTypes(mode)} meetings in the last {period}{' '}

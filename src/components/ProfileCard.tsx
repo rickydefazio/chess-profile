@@ -28,6 +28,8 @@ import Metric from './Metric';
 import ModeSelector, { modeIcons } from './ModeSelector';
 import Performance from './Performance';
 import ProfileHeader from './ProfileHeader';
+import { ChartSkeleton } from './ProfileSkeleton';
+import { Skeleton } from './ui/skeleton';
 
 function RatingPlaceholder({ retry }: { retry?: () => void }) {
   return (
@@ -36,26 +38,23 @@ function RatingPlaceholder({ retry }: { retry?: () => void }) {
       aria-label='Rating History'
       className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
     >
-      <h2 className='h-12 text-lg font-semibold tracking-tight'>
-        Rating History
-      </h2>
-      <div className='flex h-48 items-center justify-center gap-2 text-sm sm:h-60'>
-        {retry ? (
-          <>
-            <span role='alert'>Rating history is unavailable.</span>
-            <Button size='sm' variant='outline' onClick={retry}>
-              Try again
-            </Button>
-          </>
-        ) : (
-          <span
-            role='status'
-            className='text-muted-foreground motion-safe:animate-pulse'
-          >
-            Loading rating history…
-          </span>
-        )}
+      <div className='h-12'>
+        <h2 className='text-lg font-semibold tracking-tight'>Rating History</h2>
+        {!retry && <Skeleton className='mt-1 h-3 w-40' />}
       </div>
+      {retry ? (
+        <div className='flex h-48 items-center justify-center gap-2 text-sm sm:h-60'>
+          <span role='alert'>Rating history is unavailable.</span>
+          <Button size='sm' variant='outline' onClick={retry}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <div role='status'>
+          <span className='sr-only'>Loading rating history…</span>
+          <ChartSkeleton />
+        </div>
+      )}
     </Card>
   );
 }
@@ -104,6 +103,7 @@ export default function ProfileCard({
       ? periodStats
       : { [selectedMode]: periodStats[selectedMode] };
   const performanceReady = selectedPeriod === 'all' || !!recentPerformance;
+  const loadingPerformance = !performanceReady && !historyError;
   const performance = performanceReady
     ? calculatePerformance(filteredRecords)
     : null;
@@ -165,16 +165,22 @@ export default function ProfileCard({
         )}
         <Metric
           label='Games'
-          value={performance?.totalGames.toLocaleString('en-US') ?? '—'}
+          value={
+            loadingPerformance
+              ? null
+              : (performance?.totalGames.toLocaleString('en-US') ?? '—')
+          }
           icon={Swords}
           color='text-foreground'
         />
         <Metric
           label='Win Rate'
           value={
-            performance?.winPercentage == null
-              ? '—'
-              : `${performance.winPercentage.toFixed(1)}%`
+            loadingPerformance
+              ? null
+              : performance?.winPercentage == null
+                ? '—'
+                : `${performance.winPercentage.toFixed(1)}%`
           }
           icon={Percent}
           color='text-info'
@@ -241,10 +247,11 @@ export default function ProfileCard({
         ) : (
           <RatingPlaceholder retry={historyError ? retry : undefined} />
         ))}
-      {performance && <Performance summary={performance} />}
+      {(performance || loadingPerformance) && (
+        <Performance summary={performance} />
+      )}
       {selectedMode === 'all' &&
-        selectedPeriod !== 'all' &&
-        !recentPerformance &&
+        !performanceReady &&
         (historyError ? (
           <Alert>
             <AlertDescription className='justify-items-center gap-2 text-foreground'>
@@ -255,10 +262,7 @@ export default function ProfileCard({
             </AlertDescription>
           </Alert>
         ) : (
-          <p
-            role='status'
-            className='py-4 text-center text-sm motion-safe:animate-pulse'
-          >
+          <p role='status' className='sr-only'>
             Loading recent games…
           </p>
         ))}

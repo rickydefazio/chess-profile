@@ -10,6 +10,7 @@ import {
   type Selection
 } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Suggestions } from './GameList';
 import Results from './Results';
 
@@ -255,7 +256,11 @@ export default function Matchup({
             : 'sm:flex-row sm:text-left')
         }
       >
-        <Portrait avatar={player.avatar} right={right} />
+        {player.loading ? (
+          <Skeleton className='size-12 shrink-0 rounded-full sm:size-15 lg:size-17' />
+        ) : (
+          <Portrait avatar={player.avatar} right={right} />
+        )}
         <div className='min-w-0'>
           <button
             id={'change-' + key}
@@ -279,7 +284,12 @@ export default function Matchup({
             }
           >
             {player.loading ? (
-              <span role='status'>Loading…</span>
+              <span role='status' className='flex h-6 items-center sm:h-7'>
+                <span className='sr-only'>
+                  Loading profile for {player.name}…
+                </span>
+                <Skeleton className='h-4 w-12 sm:w-20' />
+              </span>
             ) : player.error ? (
               <span role='alert'>
                 Profile unavailable.{' '}

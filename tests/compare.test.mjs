@@ -172,6 +172,24 @@ test('exact opponents, draws and full record totals are independent of the three
   assert.doesNotMatch(html, / pts</);
 });
 
+test('Compare loads ratings and head-to-head results independently', () => {
+  const render = (second, archive) => renderToStaticMarkup(createElement(Results, {
+    first: { name: player.username, rating: player.rating },
+    second: { name: opponent.username, ...second },
+    mode: rapid,
+    archive: { 90: archive }
+  }));
+  const pendingRatings = render({ loading: true }, { games });
+  assert.match(pendingRatings, /Loading ratings.*data-slot="skeleton".*Recent meetings/);
+  assert.doesNotMatch(pendingRatings, /Both players need|Loading head-to-head/);
+  const pendingGames = render({ rating: opponent.rating }, {});
+  assert.match(pendingGames, /Loading head-to-head.*data-slot="skeleton".*Expected score/);
+  assert.doesNotMatch(pendingGames, /No rated|Loading ratings/);
+  const failed = render({ rating: opponent.rating }, { error: 'Missing history' });
+  assert.match(failed, /Missing history.*Retry.*Expected score/);
+  assert.doesNotMatch(failed, /data-slot="skeleton"/);
+});
+
 test('suggestions take four distinct opponents in encounter order across all modes', () => {
   const others = ['A', 'B', 'C', 'D'].map((username, i) => ({
     ...games[0],

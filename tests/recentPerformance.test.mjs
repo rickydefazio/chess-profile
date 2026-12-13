@@ -492,9 +492,13 @@ test('rating and streak are static mode-specific values independent of the perio
   const loadingHtml = renderToStaticMarkup(placeholder(pending));
   assert.match(loadingHtml, />Rating History<\/h2>/);
   assert.match(loadingHtml, /Loading rating history/);
+  assert.match(loadingHtml, /data-slot="skeleton"/);
+  assert.equal(metric('Games').props.value, '40');
   history.error = true;
   history.retry = () => {};
-  assert.match(renderToStaticMarkup(placeholder(renderCard())), /Try again/);
+  const failedHtml = renderToStaticMarkup(placeholder(renderCard()));
+  assert.match(failedHtml, /Try again/);
+  assert.doesNotMatch(failedHtml, /data-slot="skeleton"/);
   history.loadingOlder = false;
   history.error = false;
   assert.equal(find(renderCard(), node => node.props.mode === 'chess_rapid').props.period, 'all');

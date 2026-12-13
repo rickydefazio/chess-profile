@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DateTime } from 'luxon';
 import type { HistoryGame } from '@/types';
 import { breakdown, gameCount, labels } from '@/utils/history';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const levels = [
   'bg-white/2 text-[#a7a9b8]',
@@ -85,6 +86,7 @@ function RecordBar({ games }: { games: HistoryGame[] }) {
 }
 
 interface ActivityProps {
+  status: 'loading' | 'error' | 'ready';
   month: DateTime;
   latest: boolean;
   open: boolean;
@@ -96,6 +98,7 @@ interface ActivityProps {
 }
 
 export default function Activity({
+  status,
   month,
   latest,
   open,
@@ -109,7 +112,7 @@ export default function Activity({
   return (
     <section
       aria-label='Activity and Results'
-      className='rounded-2xl border bg-panel px-3 lg:px-3.5'
+      className={`rounded-2xl border bg-panel px-3 lg:px-3.5 ${status === 'error' && !open ? 'max-md:hidden' : ''}`}
     >
       <div
         id='dates'
@@ -138,6 +141,28 @@ export default function Activity({
           ))}
           {Array.from({ length: month.daysInMonth! }, (_, i) => {
             const n = i + 1;
+            const style =
+              i === 0
+                ? { gridColumnStart: (month.weekday % 7) + 1 }
+                : undefined;
+            if (status === 'loading')
+              return (
+                <Skeleton
+                  key={n}
+                  style={style}
+                  className='aspect-square rounded-[7px]'
+                />
+              );
+            if (status === 'error')
+              return (
+                <span
+                  key={n}
+                  style={style}
+                  className='grid aspect-square place-items-center text-[13px] text-muted-foreground'
+                >
+                  {n}
+                </span>
+              );
             const count = daily.get(n)?.length ?? 0;
             const label =
               month.set({ day: n }).toFormat('LLLL d, yyyy') +
@@ -146,11 +171,7 @@ export default function Activity({
             return (
               <button
                 key={n}
-                style={
-                  i === 0
-                    ? { gridColumnStart: (month.weekday % 7) + 1 }
-                    : undefined
-                }
+                style={style}
                 aria-label={label}
                 title={label}
                 aria-pressed={day === n}
@@ -171,23 +192,44 @@ export default function Activity({
           More
         </div>
       </div>
-      <div
-        aria-live='polite'
-        aria-atomic='true'
-        className='py-3 text-[13px] text-[#c0c0ce] md:py-4'
-      >
-        <div className='flex flex-wrap items-center justify-between gap-1'>
-          <strong className='font-semibold text-foreground'>
-            {month.monthLong} {day}
-          </strong>
-          <span>
-            {gameCount(period.length)}
-            {!day &&
-              ` · ${daily.size} active day${daily.size === 1 ? '' : 's'}`}
-          </span>
+      {status === 'loading' ? (
+        <div className='py-3 md:py-4'>
+          <div className='flex h-5 items-center justify-between'>
+            <Skeleton className='h-3 w-16' />
+            <Skeleton className='h-3 w-1/2' />
+          </div>
+          <Skeleton className='my-2 h-1.75 rounded-full md:my-3' />
+          <div className='grid grid-cols-3'>
+            {['Wins', 'Draws', 'Losses'].map(label => (
+              <div
+                key={label}
+                className='flex h-11 flex-col items-center justify-around'
+              >
+                <Skeleton className='h-4 w-10' />
+                <Skeleton className='h-3 w-14' />
+              </div>
+            ))}
+          </div>
         </div>
-        <RecordBar games={period} />
-      </div>
+      ) : status === 'error' ? null : (
+        <div
+          aria-live='polite'
+          aria-atomic='true'
+          className='py-3 text-[13px] text-[#c0c0ce] md:py-4'
+        >
+          <div className='flex flex-wrap items-center justify-between gap-1'>
+            <strong className='font-semibold text-foreground'>
+              {month.monthLong} {day}
+            </strong>
+            <span>
+              {gameCount(period.length)}
+              {!day &&
+                ` · ${daily.size} active day${daily.size === 1 ? '' : 's'}`}
+            </span>
+          </div>
+          <RecordBar games={period} />
+        </div>
+      )}
     </section>
   );
 }

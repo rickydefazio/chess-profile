@@ -1,8 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
+import { Skeleton } from './ui/skeleton';
 
 interface MetricProps {
   label: string;
-  value: string;
+  value: string | null;
   icon: LucideIcon;
   color: string;
   filled?: boolean;
@@ -27,7 +28,11 @@ export default function Metric({
       <span
         className={`mt-1 block text-xl sm:mt-2 font-bold tracking-tight tabular-nums wrap-anywhere min-[360px]:text-2xl sm:text-3xl ${color}`}
       >
-        {value}
+        {value ?? (
+          <span className='flex h-lh items-center'>
+            <Skeleton className='h-[70%] w-20 max-w-full' />
+          </span>
+        )}
       </span>
     </div>
   );

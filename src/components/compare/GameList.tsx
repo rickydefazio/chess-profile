@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
 import { Scorecard, timeControl } from '@/components/history/GameRow';
 import { colors } from '@/components/history/Activity';
+import { Skeleton } from '@/components/ui/skeleton';
 import { opponentColor } from '@/utils/history';
 import { recentOpponents } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
@@ -15,27 +16,24 @@ const date = new Intl.DateTimeFormat('en-US', {
 });
 const heading = 'flex min-h-12 items-center justify-between gap-2 px-3 sm:px-5';
 const row =
-  'grid min-h-16 w-full items-center gap-2 border-t px-3 py-3 text-left text-[13px] hover:bg-white/5 sm:min-h-18 sm:gap-4 sm:px-5 sm:text-sm';
+  'grid min-h-16 w-full items-center gap-2 border-t px-3 py-3 text-left text-[13px] enabled:hover:bg-white/5 sm:min-h-18 sm:gap-4 sm:px-5 sm:text-sm';
+const opponentRow =
+  row +
+  ' grid-cols-[minmax(0,1.3fr)_minmax(max-content,1fr)_auto] sm:grid-cols-[minmax(0,1.6fr)_1fr_auto]';
 
-export function ArchiveStatus({
+export function ArchiveError({
   error,
   retry
 }: {
-  error?: string;
+  error: string;
   retry: () => void;
 }) {
   return (
     <div role='status' className='py-4 text-center text-[13px] text-[#c0c0ce]'>
-      {error ? (
-        <>
-          {error}{' '}
-          <button onClick={retry} className='p-2 font-semibold text-primary'>
-            Retry
-          </button>
-        </>
-      ) : (
-        'Loading game history…'
-      )}
+      {error}{' '}
+      <button onClick={retry} className='p-2 font-semibold text-primary'>
+        Retry
+      </button>
     </div>
   );
 }
@@ -59,8 +57,22 @@ export function Suggestions({
         <h2>Recent opponents</h2>
         <span className='text-xs text-[#c0c0ce]'>Last game</span>
       </div>
-      {!opponents ? (
-        <ArchiveStatus error={error} retry={archive.retry} />
+      {error ? (
+        <ArchiveError error={error} retry={archive.retry} />
+      ) : !opponents ? (
+        <div role='status'>
+          <span className='sr-only'>Loading recent opponents…</span>
+          {['w-2/3', 'w-1/2', 'w-3/4', 'w-3/5'].map(width => (
+            <div key={width} className={opponentRow}>
+              <Skeleton className={'h-3.5 max-w-40 ' + width} />
+              <div className='space-y-2'>
+                <Skeleton className='h-3 w-10' />
+                <Skeleton className='h-2.5 w-20 sm:w-28' />
+              </div>
+              <Skeleton className='h-3.5 w-14 sm:w-20' />
+            </div>
+          ))}
+        </div>
       ) : !opponents.length ? (
         <p className='border-t p-4 text-center text-[#c0c0ce]'>
           No recent opponents in the last 90 days.
@@ -71,10 +83,7 @@ export function Suggestions({
           return (
             <button
               key={game.id}
-              className={
-                row +
-                ' grid-cols-[minmax(0,1.3fr)_minmax(max-content,1fr)_auto] sm:grid-cols-[minmax(0,1.6fr)_1fr_auto]'
-              }
+              className={opponentRow}
               onClick={() => choose(player.username)}
               disabled={busy}
             >
