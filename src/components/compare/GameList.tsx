@@ -1,13 +1,13 @@
-import { useState } from 'react';
-import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
-import { Scorecard, timeControl } from '@/components/history/GameRow';
 import { colors } from '@/components/history/Activity';
+import { Scorecard, timeControl } from '@/components/history/GameRow';
 import { Skeleton } from '@/components/ui/skeleton';
-import { opponentColor } from '@/utils/history';
-import { recentOpponents } from '@/utils/compare';
-import formatGameTypes from '@/utils/formatGameTypes';
 import type { Archive } from '@/hooks/useCompareArchive';
 import type { HistoryGame } from '@/types';
+import { recentOpponents } from '@/utils/compare';
+import formatGameTypes from '@/utils/formatGameTypes';
+import { opponentColor } from '@/utils/history';
+import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 
 const date = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -54,7 +54,7 @@ export function Suggestions({
   return (
     <section className='overflow-hidden rounded-2xl border bg-panel'>
       <div className={heading}>
-        <h2>Recent opponents</h2>
+        <h2>Recent Opponents</h2>
         <span className='text-xs text-[#c0c0ce]'>Last game</span>
       </div>
       {error ? (

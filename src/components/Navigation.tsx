@@ -1,4 +1,3 @@
-import useSavedProfile from '@/hooks/useSavedProfile';
 import { compareUrl, handle } from '@/utils/compare';
 import {
   ArrowLeftRight,
@@ -19,12 +18,9 @@ export default function Navigation() {
   const { pathname, query } = useRouter();
   const username =
     typeof query.username === 'string' ? query.username : undefined;
-  const saved = useSavedProfile();
   const destination = (path: string) => {
     if (path === '/compare')
-      return compareUrl(
-        saved || (pathname === '/compare' ? '' : handle(username))
-      );
+      return compareUrl(pathname === '/compare' ? '' : handle(username));
     return username ? { pathname: path, query: { username } } : path;
   };
 

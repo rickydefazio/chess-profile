@@ -87,7 +87,7 @@ change months. On phones, tap the date above the filters to open the calendar.
 - Expand a game to see White on the left and Black on the right. A win as
   Black reads **0–1**. The scorecard includes the opening, move count, and
   **Review Game on Chess.com** link when available.
-- Choose **Compare with** the opponent (**Compare players** on phones) to
+- Choose **Compare with** the opponent (**Compare Players** on phones) to
   open both players in that game's mode. The viewed player stays on the
   left even if they played Black.
 
@@ -99,14 +99,9 @@ confirm or Escape to cancel. Share the address to open the same players
 and mode, for example
 `/compare?username=rdefazio&opponent=chapaev136&mode=rapid`.
 
-- Check **Save as my profile** when selecting the first player to remember
-  a verified username in this browser. Edit the first name and check the
-  box again to replace it, or choose **Clear saved profile**. No sign-in
-  is required. Shared links and other searches leave this preference alone.
-- **New comparison** starts with your saved profile and an empty opponent.
-  **Use my profile** puts you back on the left and keeps a different opponent.
-  Without a saved profile, the Compare tab uses the player selected on
-  Overview or History.
+- Opening **Compare** from Overview or History puts the current player on
+  the left. Choose **New comparison** or select the **Compare** tab again
+  to clear both players and return to Rapid.
 - Choose Rapid, Blitz, or Bullet. **Head-to-head** and **Recent meetings**
   count completed, rated standard games in the last 90 or 30 days. Dates
   are in UTC. An older game opened from History can fall outside this range.

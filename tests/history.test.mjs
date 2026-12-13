@@ -338,7 +338,7 @@ test('History actions preserve the viewed color and mode, with accessible mobile
       assert.doesNotMatch(links[1], /target=/);
       for (const link of links) assert.match(link, /min-h-11/);
       assert.match(html, /Review game ↗/);
-      assert.match(html, /Compare players/);
+      assert.match(html, /Compare Players/);
       assert.ok(html.includes('Compare with ' + second));
     }
   }

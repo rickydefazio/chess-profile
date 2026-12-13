@@ -20,8 +20,8 @@ export function handle(value: unknown) {
   return /^[a-z0-9_-]{1,100}$/.test(name) ? name : '';
 }
 
-export function selection(query: Record<string, unknown>, saved: string) {
-  const username = handle(query.username ?? saved);
+export function selection(query: Record<string, unknown>) {
+  const username = handle(query.username);
   const opponent = handle(query.opponent);
   const mode =
     GAME_TYPES.find(type => type.slice(6) === query.mode) ?? 'chess_rapid';

@@ -19,10 +19,9 @@ type Props = {
   selection: Selection & { error: string };
   first: ComparePlayer;
   second: ComparePlayer;
-  saved: string;
   lookup: Lookup;
   archive: Archive;
-  confirm: (players: Selection, side: Side, save: boolean) => void;
+  confirm: (players: Selection, side: Side) => void;
 };
 
 function Portrait({ avatar, right }: { avatar?: string; right: boolean }) {
@@ -59,7 +58,6 @@ export default function Matchup({
   selection,
   first,
   second,
-  saved,
   lookup,
   archive,
   confirm
@@ -75,7 +73,6 @@ export default function Matchup({
   const side = editing ?? required;
   const players = { username: first, opponent: second };
   const [draft, setDraft] = useState('');
-  const [save, setSave] = useState(false);
   const [problem, setProblem] = useState(error);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -104,7 +101,6 @@ export default function Matchup({
   function edit(next: Side | null) {
     request.current?.abort();
     setBusy(false);
-    setSave(false);
     setProblem('');
     setDraft(next ? players[next].name : '');
     setEditing(next);
@@ -150,8 +146,7 @@ export default function Matchup({
       restore.current = side;
       confirm(
         { username, opponent, mode: activeMode.current, [side]: resolved },
-        side,
-        save
+        side
       );
       edit(null);
     } catch {
@@ -215,29 +210,15 @@ export default function Matchup({
               {problem || duplicateError}
             </p>
           )}
-          <div className='flex items-center justify-between gap-1 text-xs'>
-            {!right && (
-              <label className='flex min-h-9 items-center gap-1.5'>
-                <input
-                  type='checkbox'
-                  checked={save}
-                  disabled={busy}
-                  onChange={e => setSave(e.target.checked)}
-                  className='size-4 accent-primary'
-                />
-                Save as my profile
-              </label>
-            )}
-            {(editing || busy || draft) && (
-              <button
-                type='button'
-                className='ml-auto min-h-9 font-semibold hover:text-primary'
-                onClick={cancel}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
+          {(editing || busy || draft) && (
+            <button
+              type='button'
+              className='ml-auto block min-h-9 text-xs font-semibold hover:text-primary'
+              onClick={cancel}
+            >
+              Cancel
+            </button>
+          )}
         </form>
       );
     if (!player.name)
@@ -313,11 +294,6 @@ export default function Matchup({
                 <span className='hidden sm:inline'>
                   {formatGameTypes(mode)}
                 </span>
-                {saved === handle(player.name) && (
-                  <span className='rounded-md bg-primary/12 px-1.5 py-0.5 text-[11px] font-semibold text-primary'>
-                    You
-                  </span>
-                )}
               </>
             )}
           </div>

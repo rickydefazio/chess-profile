@@ -22,15 +22,15 @@ const now = Date.UTC(2026, 11, 12, 14) / 1000;
 const rapid = 'chess_rapid';
 const day = 86400;
 
-test('fresh Compare uses a saved profile, shared pairs override it and normalize modes', () => {
-  assert.deepEqual(selection({}, ''), { username: '', opponent: '', mode: rapid, error: '' });
-  assert.equal(selection({}, 'Saved').username, 'saved');
+test('Compare starts empty and shared links restore both players and mode', () => {
+  assert.equal(compareUrl(), '/compare');
+  assert.deepEqual(selection({}), { username: '', opponent: '', mode: rapid, error: '' });
+  assert.equal(selection({ opponent: 'Rival' }).username, '');
   for (const mode of ['rapid', 'blitz', 'bullet']) {
     const url = compareUrl('@Example', 'Rival', 'chess_' + mode);
     assert.equal(url, '/compare?username=example&opponent=rival&mode=' + mode);
     const pair = selection(
-      Object.fromEntries(new URL(url, 'https://example.org').searchParams),
-      'saved'
+      Object.fromEntries(new URL(url, 'https://example.org').searchParams)
     );
     assert.deepEqual(pair, {
       username: 'example',
@@ -39,35 +39,32 @@ test('fresh Compare uses a saved profile, shared pairs override it and normalize
       error: ''
     });
   }
-  assert.equal(selection({ mode: 'all' }, '').mode, rapid);
+  assert.equal(selection({ mode: 'all' }).mode, rapid);
 });
 
-test('navigation starts fresh and only passes username back to Overview and History', () => {
-  let saved = '';
+test('Compare carries over the viewed player and starts fresh when reselected', () => {
   const router = { pathname: '/history', query: { username: 'example' } };
   const Navigation = loadTs('src/components/Navigation.tsx', {
-    'next/router': { useRouter: () => router },
-    '@/hooks/useSavedProfile': () => saved
+    'next/router': { useRouter: () => router }
   }).default;
   const render = () => renderToStaticMarkup(createElement(Navigation));
   assert.match(render(), /href="\/compare\?username=example"/);
-  saved = 'mine';
-  assert.match(render(), /href="\/compare\?username=mine"/);
+  router.pathname = '/';
+  assert.match(render(), /href="\/compare\?username=example"/);
   router.pathname = '/compare';
   Object.assign(router.query, { opponent: 'rival', mode: 'bullet' });
   const html = render();
   assert.match(html, /href="\/\?username=example"/);
   assert.match(html, /href="\/history\?username=example"/);
   assert.doesNotMatch(html, /opponent=|mode=/);
-  saved = '';
-  assert.match(render(), /href="\/compare"/);
+  assert.match(html, /href="\/compare"/);
 });
 
 test('invalid and duplicate handles never replace the other side', () => {
   assert.equal(handle('  @First Player_1 '), 'first-player_1');
   for (const invalid of ['@', 'a/b', 'a'.repeat(101), 'https://other.org/member/test', ['test']]) {
     assert.equal(handle(invalid), '');
-    const pair = selection({ username: invalid, opponent: 'Valid' }, 'saved');
+    const pair = selection({ username: invalid, opponent: 'Valid' });
     assert.equal(pair.error, usernameError);
     assert.equal(pair.username, '');
     assert.equal(pair.opponent, 'valid');
@@ -77,7 +74,7 @@ test('invalid and duplicate handles never replace the other side', () => {
     '@Example',
     'https://www.chess.com/member/Example/?ref=share'
   ]) {
-    const pair = selection({ username: 'example', opponent }, 'saved');
+    const pair = selection({ username: 'example', opponent });
     assert.equal(pair.error, duplicateError);
     assert.equal(pair.username, 'example');
     assert.equal(pair.opponent, '');

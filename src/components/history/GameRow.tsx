@@ -1,16 +1,16 @@
+import type { HistoryGame } from '@/types';
+import { compareUrl } from '@/utils/compare';
+import formatGameTypes from '@/utils/formatGameTypes';
+import { opponentColor } from '@/utils/history';
 import {
-  ArrowUpRight,
   ArrowLeftRight,
+  ArrowUpRight,
   BookOpen,
   ChessPawn,
   ChevronDown,
   MoveRight
 } from 'lucide-react';
 import Link from 'next/link';
-import { compareUrl } from '@/utils/compare';
-import type { HistoryGame } from '@/types';
-import formatGameTypes from '@/utils/formatGameTypes';
-import { opponentColor } from '@/utils/history';
 import { modeIcons } from '../ModeSelector';
 import { Skeleton } from '../ui/skeleton';
 import { colors } from './Activity';
@@ -155,7 +155,7 @@ export function Scorecard({
               <span className='hidden wrap-anywhere @min-[541px]:inline'>
                 Compare with {opponent}
               </span>
-              <span className='@min-[541px]:hidden'>Compare players</span>
+              <span className='@min-[541px]:hidden'>Compare Players</span>
             </Link>
           )}
         </div>
