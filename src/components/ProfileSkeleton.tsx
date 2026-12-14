@@ -42,10 +42,15 @@ export default function ProfileSkeleton() {
           </div>
         </div>
         <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-          <div className='flex gap-1 rounded-xl border bg-navigation/25 p-1 sm:w-84'>
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className='h-10 flex-1 rounded-lg' />
-            ))}
+          <div className='flex gap-2 sm:w-96 md:w-112'>
+            <div className='flex flex-1 gap-1 rounded-xl border bg-navigation/25 p-1'>
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className='h-10 flex-1 rounded-lg' />
+              ))}
+            </div>
+            <div className='rounded-xl border bg-navigation/25 p-1'>
+              <Skeleton className='h-10 w-16 rounded-lg sm:w-22' />
+            </div>
           </div>
           <Skeleton className='h-11 rounded-xl sm:w-41' />
         </div>
