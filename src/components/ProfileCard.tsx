@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
-  GameType,
   Profile,
   RecordStats,
   StatsWithCalculated,
@@ -12,7 +11,7 @@ import type {
 } from '@/types';
 import { calculatePerformance } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
-import { GAME_TYPES } from '@/utils/isGameType';
+import isGameType, { GAME_TYPES } from '@/utils/isGameType';
 import {
   CalendarDays,
   ChartArea,
@@ -20,12 +19,14 @@ import {
   ChevronDown,
   Flame,
   Percent,
-  Swords
+  Swords,
+  Timer,
+  Trophy
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Metric from './Metric';
-import ModeSelector, { modeIcons } from './ModeSelector';
+import ModeSelector, { modeIcons, type OverviewMode } from './ModeSelector';
 import Performance from './Performance';
 import ProfileHeader from './ProfileHeader';
 import { ChartSkeleton } from './ProfileSkeleton';
@@ -70,7 +71,6 @@ const periods = [
   ['90', 'Last 90 Days'],
   ['365', 'Last Year']
 ] as const;
-type SelectedMode = 'all' | GameType;
 
 interface ProfileCardProps {
   profile: Profile;
@@ -83,7 +83,7 @@ export default function ProfileCard({
   stats,
   winStreaks
 }: ProfileCardProps) {
-  const [selectedMode, setSelectedMode] = useState<SelectedMode>('all');
+  const [selectedMode, setSelectedMode] = useState<OverviewMode>('all');
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('all');
   const {
     data: recentPerformance,
@@ -92,8 +92,86 @@ export default function ProfileCard({
     retry
   } = useRecentPerformance(
     profile,
-    selectedMode !== 'all' && selectedPeriod === 'all'
+    isGameType(selectedMode) && selectedPeriod === 'all'
   );
+  const header = (
+    <>
+      <ProfileHeader profile={profile} />
+      <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
+        <ModeSelector
+          aria-label='Game Mode'
+          includePuzzles
+          value={selectedMode}
+          onValueChange={setSelectedMode}
+        />
+        {selectedMode !== 'puzzles' && (
+          <label className='relative flex items-center'>
+            <CalendarDays className='pointer-events-none absolute left-3 size-4 text-secondary' />
+            <select
+              aria-label='Time Period'
+              className='h-11 w-full cursor-pointer appearance-none rounded-xl border bg-panel pr-9 pl-10 text-sm font-medium hover:border-secondary/50 focus-visible:outline-2 focus-visible:outline-ring'
+              value={selectedPeriod}
+              onChange={event => {
+                const period = periods.find(
+                  ([key]) => key === event.target.value
+                );
+                if (period) setSelectedPeriod(period[0]);
+              }}
+            >
+              {periods.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className='pointer-events-none absolute right-3 size-4' />
+          </label>
+        )}
+      </div>
+    </>
+  );
+
+  if (selectedMode === 'puzzles') {
+    const highest = stats.tactics?.highest;
+    const best = stats.puzzle_rush?.best;
+    const attempts = best?.total_attempts;
+    return (
+      <div className='space-y-3 sm:space-y-5'>
+        {header}
+        <section
+          aria-label='Puzzle Statistics'
+          className='grid grid-cols-2 gap-2 sm:gap-4 max-[380px]:[&_svg]:hidden'
+        >
+          <Metric
+            label='Highest Rated'
+            value={highest?.rating?.toLocaleString('en-US') ?? '—'}
+            detail={
+              highest?.date
+                ? new Date(highest.date * 1000).toLocaleDateString('en-US', {
+                    dateStyle: 'medium',
+                    timeZone: 'UTC'
+                  })
+                : undefined
+            }
+            icon={Trophy}
+            color='text-secondary'
+          />
+          <Metric
+            label='Best Puzzle Rush'
+            value={best?.score?.toLocaleString('en-US') ?? '—'}
+            detail={
+              attempts == null
+                ? undefined
+                : `${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}`
+            }
+            icon={Timer}
+            color='text-accent'
+          />
+        </section>
+      </div>
+    );
+  }
+
   const periodStats: RecordStats =
     selectedPeriod === 'all'
       ? stats
@@ -113,35 +191,7 @@ export default function ProfileCard({
 
   return (
     <div className='space-y-3 sm:space-y-5'>
-      <ProfileHeader profile={profile} />
-      <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <ModeSelector
-          aria-label='Game Mode'
-          value={selectedMode}
-          onValueChange={setSelectedMode}
-        />
-        <label className='relative flex items-center'>
-          <CalendarDays className='pointer-events-none absolute left-3 size-4 text-secondary' />
-          <select
-            aria-label='Time Period'
-            className='h-11 w-full cursor-pointer appearance-none rounded-xl border bg-panel pr-9 pl-10 text-sm font-medium hover:border-secondary/50 focus-visible:outline-2 focus-visible:outline-ring'
-            value={selectedPeriod}
-            onChange={event => {
-              const period = periods.find(
-                ([key]) => key === event.target.value
-              );
-              if (period) setSelectedPeriod(period[0]);
-            }}
-          >
-            {periods.map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className='pointer-events-none absolute right-3 size-4' />
-        </label>
-      </div>
+      {header}
       <section
         aria-label='Player Statistics'
         className={`grid grid-cols-2 gap-2 sm:gap-4 ${selectedMode !== 'all' ? 'md:grid-cols-4' : ''}`}

@@ -44,8 +44,13 @@ The application follows a clean, layered architecture:
 
 1. Enter a valid Chess.com username in the search box
 2. View detailed statistics about the player
-3. Choose All, Rapid, Blitz, or Bullet
-4. Choose All time, Last 7 days, Last 30 days, Last 90 days, or Last year
+3. Choose All, Rapid, Blitz, Bullet, or Puzzles
+4. For games, choose All time, Last 7 days, Last 30 days, Last 90 days, or Last year
+
+**Puzzles** shows the player's peak puzzle rating and its date in UTC,
+plus the best Puzzle Rush score and the number of puzzles attempted in
+that run. A dash means Chess.com hasn't reported that stat. These records
+are independent of the game filters.
 
 The All option combines Rapid, Blitz, and Bullet. All time uses lifetime profile
 statistics. The other options count completed, rated standard chess games
@@ -60,7 +65,7 @@ Both filters apply to Games, Win rate, and the Performance breakdown. The bar
 shows the share of wins, draws, and losses. Win rate includes draws in the
 total and shows a dash for zero games.
 
-Choose an individual mode to see Rating and Win streak. Both show current
+Choose an individual game mode to see Rating and Win streak. Both show current
 values regardless of the selected period. The streak counts consecutive
 rated wins in that mode in the last 90 days. A loss or draw in the same mode
 ends the streak.

@@ -38,3 +38,56 @@ test('a ready route without a username shows the landing search', () => {
   assert.match(html, /role="search"/);
   assert.doesNotMatch(html, /Player Overview|Loading profile|data-slot="skeleton"/);
 });
+
+function renderPuzzles(stats) {
+  const initialState = ['puzzles', 'all'];
+  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+    './ProfileHeader': () => null,
+    '@/hooks/useRecentPerformance': (_, loadOlder) => {
+      assert.equal(loadOlder, false);
+      return { error: true };
+    },
+    react: {
+      ...React,
+      useState: initial => React.useState(initialState.shift() ?? initial)
+    }
+  }).default;
+  return renderToStaticMarkup(createElement(ProfileCard, {
+    profile: { username: 'example' }, stats, winStreaks: null
+  }));
+}
+
+test('Puzzles shows the peak rating and best Rush run independently of game history', () => {
+  const html = renderPuzzles({
+    tactics: {
+      highest: { rating: 1937, date: Date.UTC(2026, 11, 9) / 1000 },
+      lowest: { rating: 1486 }
+    },
+    puzzle_rush: {
+      best: { score: 28, total_attempts: 31 },
+      daily: { score: 20, total_attempts: 22 }
+    }
+  });
+  assert.match(html, />Puzzles<.*Highest Rated.*>1,937<.*Dec 9, 2026/);
+  assert.match(html, /Best Puzzle Rush.*>28<.*31 attempts/);
+  assert.doesNotMatch(html, /Time Period|Rating History|Win Streak|Win Rate|Performance|1,486|22 attempts/);
+});
+
+test('Puzzles distinguishes missing records from a zero score', () => {
+  const empty = renderPuzzles({});
+  assert.equal(empty.match(/>—</g)?.length, 2);
+  const partial = renderPuzzles({ puzzle_rush: { best: { score: 0 } } });
+  assert.match(partial, /Highest Rated.*>—<.*Best Puzzle Rush.*>0</);
+  assert.doesNotMatch(partial, /attempts|Invalid Date/);
+});
+
+test('the shared mode selector keeps puzzles exclusive to Overview', () => {
+  const ModeSelector = loadTs('src/components/ModeSelector.tsx').default;
+  for (const props of [{ compact: true }, { hideAll: true }]) {
+    const html = renderToStaticMarkup(createElement(ModeSelector, {
+      ...props, value: 'chess_rapid', 'aria-label': 'Game Mode'
+    }));
+    assert.match(html, />Rapid</);
+    assert.doesNotMatch(html, /Puzzles/);
+  }
+});

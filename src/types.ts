@@ -17,6 +17,8 @@ export interface Stats {
 
 export interface StatsWithCalculated extends Stats {
   calculatedStats: CalculatedStats;
+  tactics?: { highest?: { rating: number; date?: number } };
+  puzzle_rush?: { best?: { score: number; total_attempts?: number } };
 }
 
 export interface BestRating {

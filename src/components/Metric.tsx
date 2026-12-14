@@ -4,6 +4,7 @@ import { Skeleton } from './ui/skeleton';
 interface MetricProps {
   label: string;
   value: string | null;
+  detail?: string;
   icon: LucideIcon;
   color: string;
   filled?: boolean;
@@ -12,6 +13,7 @@ interface MetricProps {
 export default function Metric({
   label,
   value,
+  detail,
   icon: Icon,
   color,
   filled
@@ -34,6 +36,11 @@ export default function Metric({
           </span>
         )}
       </span>
+      {detail && (
+        <span className='mt-1 block text-xs text-muted-foreground sm:text-sm'>
+          {detail}
+        </span>
+      )}
     </div>
   );
 }
