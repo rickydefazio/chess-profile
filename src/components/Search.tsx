@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
-import { SearchIcon } from 'lucide-react';
+import { CircleAlert, SearchIcon } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
 import { fetchProfile } from '@/utils/playerRequests';
 
-interface SearchProps {
+interface UsernameSearchProps {
   selectedUsername: string;
   compact: boolean;
+  error?: React.ReactNode;
+  isLoading?: boolean;
+  onRepeat?: () => void;
+}
+
+interface SearchProps extends Omit<UsernameSearchProps, 'onRepeat'> {
   isLoading: boolean;
   setProfile: React.Dispatch<React.SetStateAction<Profile | undefined>>;
   setStats: React.Dispatch<
@@ -24,6 +30,7 @@ export default function Search({
   selectedUsername,
   compact,
   isLoading,
+  error,
   setProfile,
   setStats,
   setIsLoading,
@@ -77,6 +84,7 @@ export default function Search({
       selectedUsername={selectedUsername}
       compact={compact}
       isLoading={isLoading}
+      error={error}
       onRepeat={() => setRequestVersion(version => version + 1)}
     />
   );
@@ -86,15 +94,12 @@ export function UsernameSearch({
   selectedUsername,
   compact,
   isLoading = false,
+  error,
   onRepeat
-}: {
-  selectedUsername: string;
-  compact: boolean;
-  isLoading?: boolean;
-  onRepeat?: () => void;
-}) {
+}: UsernameSearchProps) {
   const router = useRouter();
   const [username, setUsername] = useState(selectedUsername);
+  const showError = !!error && cleanUsername(username) === selectedUsername;
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -132,7 +137,7 @@ export function UsernameSearch({
     <form
       role='search'
       onSubmit={handleSubmit}
-      className={compact ? 'w-full sm:max-w-xs' : 'mb-6 w-full max-w-md'}
+      className={compact ? 'w-full sm:max-w-xs' : 'min-h-20 w-full max-w-md'}
     >
       <InputGroup
         className={
@@ -156,6 +161,7 @@ export function UsernameSearch({
           autoFocus
           ref={inputRef}
           aria-label='Chess.com Username'
+          aria-describedby={showError ? 'search-error' : undefined}
         />
         <Button
           type='submit'
@@ -172,6 +178,19 @@ export function UsernameSearch({
           <SearchIcon className='size-5' />
         </Button>
       </InputGroup>
+      {showError && (
+        <p
+          id='search-error'
+          role='alert'
+          className='mt-3 flex items-center justify-center gap-2 px-2 text-sm text-rose-200'
+        >
+          <CircleAlert
+            aria-hidden='true'
+            className='size-4 shrink-0 text-rose-300'
+          />
+          <span>{error}</span>
+        </p>
+      )}
     </form>
   );
 }

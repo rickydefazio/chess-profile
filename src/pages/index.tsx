@@ -2,11 +2,9 @@ import Header from '@/components/Header';
 import ProfileCard from '@/components/ProfileCard';
 import ProfileSkeleton from '@/components/ProfileSkeleton';
 import Search from '@/components/Search';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import { pageTitle } from '@/utils/pageTitle';
-import { CircleX } from 'lucide-react';
 import Head from 'next/head';
 import { useState } from 'react';
 
@@ -72,6 +70,16 @@ function Overview({ username }: { username: string }) {
             selectedUsername={username}
             compact={showDashboard}
             isLoading={isLoading}
+            error={
+              notFound && !isLoading && (
+                <>
+                  Couldn’t load this profile.{' '}
+                  <span className='block min-[480px]:inline'>
+                    Check the username and try again.
+                  </span>
+                </>
+              )
+            }
             setIsLoading={setIsLoading}
             setProfile={setProfile}
             setStats={setStats}
@@ -92,15 +100,6 @@ function Overview({ username }: { username: string }) {
               winStreaks={winStreaks}
             />
           )
-        )}
-
-        {!isLoading && notFound && (
-          <Alert className='flex w-full items-center justify-center gap-3 bg-primary text-primary-foreground shadow-lg sm:w-4/5 md:w-2/3 lg:w-1/2 xl:w-1/3'>
-            <CircleX className='shrink-0' />
-            <AlertDescription className='text-current min-[360px]:text-base'>
-              No user found. Please try again. 🤞🏻
-            </AlertDescription>
-          </Alert>
         )}
       </main>
     </>
