@@ -91,3 +91,36 @@ test('the shared mode selector keeps puzzles exclusive to Overview', () => {
     assert.doesNotMatch(html, /Puzzles/);
   }
 });
+
+function renderProfileHeader(profile) {
+  const ProfileHeader = loadTs('src/components/ProfileHeader.tsx', {
+    'next/image': () => null,
+    '../../public/defaultImage.jpg': '/defaultImage.jpg'
+  }).default;
+  return renderToStaticMarkup(createElement(ProfileHeader, { profile }));
+}
+
+test('ProfileHeader shows Member since next to Last online when joined is present', () => {
+  const html = renderProfileHeader({
+    username: 'hikaru',
+    name: 'Hikaru Nakamura',
+    url: 'https://www.chess.com/member/hikaru',
+    location: 'Sunrise, Florida',
+    last_online: Date.UTC(2026, 11, 14, 12, 0, 0) / 1000,
+    joined: Date.UTC(2014, 0, 15, 12, 0, 0) / 1000
+  });
+  assert.match(html, /Last online .*Member since Jan 2014/);
+  assert.match(html, /dateTime="2014-01-15"|datetime="2014-01-15"/);
+});
+
+test('ProfileHeader omits Member since when joined is missing or invalid', () => {
+  for (const joined of [undefined, 0, Number.NaN]) {
+    const html = renderProfileHeader({
+      username: 'example',
+      name: '',
+      url: 'https://www.chess.com/member/example',
+      joined
+    });
+    assert.doesNotMatch(html, /Member since|Invalid DateTime/);
+  }
+});
