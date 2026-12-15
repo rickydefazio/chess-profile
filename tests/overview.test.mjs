@@ -28,7 +28,7 @@ test('a profile URL shows the Overview loading state before the fetch starts', (
   assert.match(html, /Player Overview/);
   assert.match(html, /value="example"/);
   assert.match(html, /aria-label="Loading profile"/);
-  assert.match(html, /data-slot="skeleton".*Games.*Win Rate.*Rating History.*Performance/);
+  assert.match(html, /data-slot="skeleton".*Top Rating.*Top Format.*Games.*Win Rate.*Rating History.*Performance/);
   assert.doesNotMatch(html, /Explore any|role="progressbar"/);
 });
 
@@ -39,28 +39,72 @@ test('a ready route without a username shows the landing search', () => {
   assert.doesNotMatch(html, /Player Overview|Loading profile|data-slot="skeleton"/);
 });
 
-function renderPuzzles(stats) {
+function renderProfileCard(stats, { mode = 'all', period = 'all', recentPeriods } = {}) {
+  const modeSlug = mode.replace(/^chess_/, '');
+  const query = {
+    username: 'example',
+    ...(modeSlug !== 'all' ? { mode: modeSlug } : {}),
+    ...(period !== 'all' ? { period } : {})
+  };
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
     'next/router': {
       useRouter: () => ({
         pathname: '/',
-        asPath: '/?username=example&mode=puzzles',
+        asPath: '/?' + new URLSearchParams(query).toString(),
         isReady: true,
-        query: { username: 'example', mode: 'puzzles' },
+        query,
         push: () => {},
         replace: () => {}
       })
     },
     './ProfileHeader': () => null,
     '@/hooks/useRecentPerformance': (_, loadOlder) => {
-      assert.equal(loadOlder, false);
-      return { error: true };
+      if (mode === 'puzzles') assert.equal(loadOlder, false);
+      return recentPeriods ? { data: { periods: recentPeriods } } : { error: true };
     }
   }).default;
   return renderToStaticMarkup(createElement(ProfileCard, {
     profile: { username: 'example' }, stats, winStreaks: null
   }));
 }
+
+function renderPuzzles(stats) {
+  return renderProfileCard(stats, { mode: 'puzzles' });
+}
+
+test('All view displays Top Rating and Top Format side by side independently of the period', () => {
+  const calculateStats = loadTs('src/utils/calculateStats.ts').default;
+  const baseStats = {
+    chess_rapid: { last: { rating: 1510 }, record: { win: 10, loss: 5, draw: 2 } },
+    chess_blitz: { last: { rating: 1642 }, record: { win: 20, loss: 10, draw: 3 } },
+    chess_bullet: { last: { rating: 1490 }, record: { win: 8, loss: 12, draw: 0 } }
+  };
+  const stats = { ...baseStats, calculatedStats: calculateStats(baseStats) };
+
+  const allTimeHtml = renderProfileCard(stats);
+  assert.match(allTimeHtml, /Top Rating.*>1,642<.*Top Format.*>Blitz<.*Games.*>70<.*Win Rate.*>54\.3%</);
+  assert.match(allTimeHtml, /Top rating and top format reflect the highest current rating and are independent of the date filter\./);
+  assert.doesNotMatch(allTimeHtml, />Rating<|Win Streak/);
+
+  const weeklyHtml = renderProfileCard(stats, {
+    period: '7',
+    recentPeriods: {
+      7: { chess_rapid: { record: { win: 3, loss: 1, draw: 0 } } }
+    }
+  });
+  assert.match(weeklyHtml, /Top Rating.*>1,642<.*Top Format.*>Blitz<.*Games.*>4<.*Win Rate.*>75\.0%</);
+
+  const blitzHtml = renderProfileCard(stats, { mode: 'chess_blitz' });
+  assert.doesNotMatch(blitzHtml, /Top Rating|Top Format/);
+  assert.match(blitzHtml, />Rating<.*>1,642<.*Win Streak/);
+});
+
+test('All view renders dashes for Top Rating and Top Format when no current rating exists', () => {
+  const calculateStats = loadTs('src/utils/calculateStats.ts').default;
+  const stats = { calculatedStats: calculateStats({}) };
+  const html = renderProfileCard(stats);
+  assert.match(html, /Top Rating.*>—<.*Top Format.*>—<.*Games.*>0<.*Win Rate.*>—</);
+});
 
 test('Puzzles shows the peak rating and best Rush run independently of game history', () => {
   const html = renderPuzzles({
@@ -86,11 +130,11 @@ test('Puzzles distinguishes missing records from a zero score', () => {
   assert.doesNotMatch(partial, /attempts|Invalid Date/);
 });
 
-test('the shared mode selector keeps puzzles exclusive to Overview', () => {
+test('the shared format selector keeps puzzles exclusive to Overview', () => {
   const ModeSelector = loadTs('src/components/ModeSelector.tsx').default;
   for (const props of [{ compact: true }, { hideAll: true }]) {
     const html = renderToStaticMarkup(createElement(ModeSelector, {
-      ...props, value: 'chess_rapid', 'aria-label': 'Game Mode'
+      ...props, value: 'chess_rapid', 'aria-label': 'Game Format'
     }));
     assert.match(html, />Rapid</);
     assert.doesNotMatch(html, /Puzzles/);
@@ -207,7 +251,7 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
 
   let tree = renderCard();
   assert.equal(capturedHref, '/?username=example&mode=blitz&period=30');
-  assert.equal(find(tree, node => node.props['aria-label'] === 'Game Mode').props.value, 'chess_blitz');
+  assert.equal(find(tree, node => node.props['aria-label'] === 'Game Format').props.value, 'chess_blitz');
   assert.equal(find(tree, node => node.props['aria-label'] === 'Time Period').props.value, '30');
 
   // Non-canonical username casing is replaced shallowly without scroll.
@@ -233,7 +277,7 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
   // Switching to puzzles omits period from both the URL and Copy Link href.
   tree = renderCard();
   assert.equal(capturedHref, '/?username=example&mode=blitz&period=90');
-  find(tree, node => node.props['aria-label'] === 'Game Mode').props.onValueChange('puzzles');
+  find(tree, node => node.props['aria-label'] === 'Game Format').props.onValueChange('puzzles');
   assert.equal(pushed.at(-1).url, '/?username=example&mode=puzzles');
   renderCard();
   assert.equal(capturedHref, '/?username=example&mode=puzzles');

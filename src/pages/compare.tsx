@@ -84,7 +84,7 @@ function Comparison() {
           </h1>
           <ModeSelector
             hideAll
-            aria-label='Game Mode'
+            aria-label='Game Format'
             value={mode}
             onValueChange={value => {
               if (value !== 'all') navigate({ username, opponent, mode: value });

@@ -119,7 +119,7 @@ function Archive({ username }: { username: string }) {
       <div className='my-3 flex flex-col justify-between gap-2 sm:my-4 md:flex-row md:items-center'>
         <ModeSelector
           compact
-          aria-label='Game Mode'
+          aria-label='Game Format'
           value={mode}
           onValueChange={mode => update({ mode })}
         />

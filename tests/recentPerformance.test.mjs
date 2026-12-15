@@ -458,7 +458,7 @@ test('rating and streak are static mode-specific values independent of the perio
     return matches(node) ? node : find(node.props.children, matches);
   };
   const select = mode => {
-    const filter = find(renderCard(), node => node.props['aria-label'] === 'Game Mode');
+    const filter = find(renderCard(), node => node.props['aria-label'] === 'Game Format');
     filter.props.onValueChange(mode);
   };
   const metric = label => find(renderCard(), node => node.props.label === label);
@@ -469,7 +469,7 @@ test('rating and streak are static mode-specific values independent of the perio
   const prompt = () => find(renderCard(), node => node.props['aria-label'] === 'Rating History');
   const promptHtml = renderToStaticMarkup(prompt());
   assert.match(promptHtml, />Rating History<\/h2>/);
-  assert.match(promptHtml, /Choose a mode to see your rating journey/);
+  assert.match(promptHtml, /Choose a format to see your rating journey/);
   for (const mode of ['Rapid', 'Blitz', 'Bullet']) assert.ok(promptHtml.includes(mode));
   for (const [key, count] of [
     ['chess_rapid', 3],

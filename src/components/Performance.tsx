@@ -30,7 +30,7 @@ export default function Performance({ summary }: PerformanceProps) {
         </>
       ) : summary.totalGames === 0 ? (
         <p className='mt-3 text-sm text-muted-foreground'>
-          No games for this mode and time period.
+          No games for this format and time period.
         </p>
       ) : (
         <Breakdown {...summary} />
