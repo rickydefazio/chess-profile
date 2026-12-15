@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import type { LucideIcon } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 
@@ -8,6 +9,7 @@ interface MetricProps {
   icon: LucideIcon;
   color: string;
   filled?: boolean;
+  className?: string;
 }
 
 export default function Metric({
@@ -16,10 +18,16 @@ export default function Metric({
   detail,
   icon: Icon,
   color,
-  filled
+  filled,
+  className
 }: MetricProps) {
   return (
-    <div className='min-w-0 rounded-2xl border bg-panel p-3 text-left shadow-sm sm:p-5'>
+    <div
+      className={cn(
+        'min-w-0 rounded-2xl border bg-panel p-3 text-left shadow-sm sm:p-5',
+        className
+      )}
+    >
       <span className='flex items-center gap-1.5 text-sm font-medium text-muted-foreground'>
         <Icon
           fill={filled ? 'currentColor' : 'none'}

@@ -63,7 +63,9 @@ full range before drawing. Switching modes reuses the loaded ratings.
 
 Both filters apply to Games, Win rate, and the Performance breakdown. The bar
 shows the share of wins, draws, and losses. Win rate includes draws in the
-total and shows a dash for zero games.
+total and shows a dash for zero games. In **All** mode, **Top Rating** shows
+the highest current rating across Rapid, Blitz, and Bullet regardless of the
+selected period.
 
 Choose an individual game mode to see Rating and Win streak. Both show current
 values regardless of the selected period. The streak counts consecutive

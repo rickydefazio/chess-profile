@@ -187,6 +187,7 @@ export default function ProfileCard({
     : null;
   const rating =
     selectedMode === 'all' ? undefined : stats[selectedMode]?.last.rating;
+  const bestRating = stats.calculatedStats?.bestRating ?? null;
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
   return (
@@ -194,9 +195,20 @@ export default function ProfileCard({
       {header}
       <section
         aria-label='Player Statistics'
-        className={`grid grid-cols-2 gap-2 sm:gap-4 ${selectedMode !== 'all' ? 'md:grid-cols-4' : ''}`}
+        className={`grid grid-cols-2 gap-2 sm:gap-4 ${
+          selectedMode === 'all' ? 'sm:grid-cols-3' : 'md:grid-cols-4'
+        }`}
       >
-        {selectedMode !== 'all' && (
+        {selectedMode === 'all' ? (
+          <Metric
+            label='Top Rating'
+            value={bestRating?.rating.toLocaleString('en-US') ?? '—'}
+            detail={bestRating ? formatGameTypes(bestRating.type) : undefined}
+            icon={Trophy}
+            color='text-secondary'
+            className='col-span-2 sm:col-span-1'
+          />
+        ) : (
           <>
             <Metric
               label='Rating'
@@ -236,7 +248,12 @@ export default function ProfileCard({
           color='text-info'
         />
       </section>
-      {selectedMode === 'all' ? (
+      <p className='text-xs text-muted-foreground sm:text-sm'>
+        {selectedMode === 'all'
+          ? 'Top rating is the highest current rating and is independent of the date filter.'
+          : 'Current rating and win streak are independent of the date filter.'}
+      </p>
+      {selectedMode === 'all' && (
         <Card
           role='region'
           aria-label='Rating History'
@@ -280,10 +297,6 @@ export default function ProfileCard({
             </div>
           </div>
         </Card>
-      ) : (
-        <p className='text-xs text-muted-foreground sm:text-sm'>
-          Current rating and win streak are independent of the date filter.
-        </p>
       )}
       {selectedMode !== 'all' &&
         (recentPerformance && !loadingOlder ? (
