@@ -6,7 +6,7 @@ Level of effort (LOE): Low, Medium, or High.
 
 - [ ] **Member since** (LOE: Low) — Show `profile.joined` next to "Last online" in `ProfileHeader.tsx` (e.g. `CalendarDays` icon + `DateTime.fromSeconds(joined).toFormat('LLL yyyy')`).
 - [ ] **Top current rating in "All" mode** (LOE: Low) — Display `stats.calculatedStats.bestRating` (already computed in `calculateStats.ts`, never shown) as a third metric, e.g. "Top Rating: 1,642 Blitz". Note: it uses `last.rating`, so it's the best *current* rating, not a career peak.
-- [ ] **Persist mode and period in the URL** (LOE: Low) — Replace the `useState` in `ProfileCard.tsx` with query params (e.g. `/?username=x&mode=blitz&period=30`) so refreshes and **Copy link** keep the view. Follow the `compareUrl` pattern from Compare.
+- [x] **Persist mode and period in the URL** (LOE: Low) — Replace the `useState` in `ProfileCard.tsx` with query params (e.g. `/?username=x&mode=blitz&period=30`) so refreshes and **Copy link** keep the view. Follow the `compareUrl` pattern from Compare.
 - [ ] **Per-page `<title>`** (LOE: Low) — Add a `<Head>` title to each page (e.g. "rdefazio · History | Chess Profile"). `SectionPlaceholder.tsx` already shows the pattern.
 - [ ] **Chart high/low markers** (LOE: Low) — Add Recharts `ReferenceDot`s at the max and min rating in `RatingChart.tsx` for the selected period.
 - [ ] **Career peak rating per mode** (LOE: Medium) — Add Chess.com's `best: { rating, date, game }` to the `GameMode` type, confirm `/api/profile` keeps it in Firestore, and show "Peak 1,720 · Mar 2024" under Rating.

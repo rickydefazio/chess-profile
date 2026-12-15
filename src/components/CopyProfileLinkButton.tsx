@@ -1,13 +1,8 @@
 import { Check, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
-import cleanUsername from '@/utils/cleanUsername';
 
-export default function CopyProfileLinkButton({
-  username
-}: {
-  username: string;
-}) {
+export default function CopyProfileLinkButton({ href }: { href: string }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   useEffect(() => {
@@ -17,8 +12,7 @@ export default function CopyProfileLinkButton({
   }, [status]);
 
   const copyLink = async () => {
-    const url = new URL(window.location.pathname, window.location.origin);
-    url.searchParams.set('username', cleanUsername(username));
+    const url = new URL(href, window.location.origin);
 
     try {
       await navigator.clipboard.writeText(url.toString());

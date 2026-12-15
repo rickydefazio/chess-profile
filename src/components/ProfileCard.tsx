@@ -13,6 +13,11 @@ import { calculatePerformance } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 import isGameType, { GAME_TYPES } from '@/utils/isGameType';
 import {
+  OVERVIEW_PERIODS,
+  overviewSelection,
+  overviewUrl
+} from '@/utils/overview';
+import {
   CalendarDays,
   ChartArea,
   ChartNoAxesColumn,
@@ -24,7 +29,8 @@ import {
   Trophy
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useRouter } from 'next/router';
+import { useEffect } from 'react';
 import Metric from './Metric';
 import ModeSelector, { modeIcons, type OverviewMode } from './ModeSelector';
 import Performance from './Performance';
@@ -64,13 +70,7 @@ const RatingChart = dynamic(() => import('./RatingChart'), {
   loading: () => <RatingPlaceholder />
 });
 
-const periods = [
-  ['all', 'All Time'],
-  ['7', 'Last 7 Days'],
-  ['30', 'Last 30 Days'],
-  ['90', 'Last 90 Days'],
-  ['365', 'Last Year']
-] as const;
+const options = { shallow: true, scroll: false };
 
 interface ProfileCardProps {
   profile: Profile;
@@ -83,8 +83,31 @@ export default function ProfileCard({
   stats,
   winStreaks
 }: ProfileCardProps) {
-  const [selectedMode, setSelectedMode] = useState<OverviewMode>('all');
-  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('all');
+  const router = useRouter();
+  const {
+    username: routeUsername,
+    mode: selectedMode,
+    period: selectedPeriod
+  } = overviewSelection(router.query);
+  const activeUsername = routeUsername || profile.username;
+  const canonical = overviewUrl(activeUsername, selectedMode, selectedPeriod);
+  const shareUrl = overviewUrl(profile.username, selectedMode, selectedPeriod);
+
+  useEffect(() => {
+    if (
+      router.isReady &&
+      router.pathname === '/' &&
+      router.asPath !== canonical
+    ) {
+      void router.replace(canonical, undefined, options);
+    }
+  }, [router, canonical]);
+
+  function navigate(mode: OverviewMode, period: TimePeriod) {
+    const url = overviewUrl(activeUsername, mode, period);
+    if (url !== router.asPath) void router.push(url, undefined, options);
+  }
+
   const {
     data: recentPerformance,
     loadingOlder,
@@ -96,13 +119,13 @@ export default function ProfileCard({
   );
   const header = (
     <>
-      <ProfileHeader profile={profile} />
+      <ProfileHeader profile={profile} shareUrl={shareUrl} />
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <ModeSelector
           aria-label='Game Mode'
           includePuzzles
           value={selectedMode}
-          onValueChange={setSelectedMode}
+          onValueChange={mode => navigate(mode, selectedPeriod)}
         />
         {selectedMode !== 'puzzles' && (
           <label className='relative flex items-center'>
@@ -112,13 +135,13 @@ export default function ProfileCard({
               className='h-11 w-full cursor-pointer appearance-none rounded-xl border bg-panel pr-9 pl-10 text-sm font-medium hover:border-secondary/50 focus-visible:outline-2 focus-visible:outline-ring'
               value={selectedPeriod}
               onChange={event => {
-                const period = periods.find(
+                const period = OVERVIEW_PERIODS.find(
                   ([key]) => key === event.target.value
                 );
-                if (period) setSelectedPeriod(period[0]);
+                if (period) navigate(selectedMode, period[0]);
               }}
             >
-              {periods.map(([key, label]) => (
+              {OVERVIEW_PERIODS.map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
@@ -269,7 +292,7 @@ export default function ProfileCard({
                       variant='outline'
                       size='sm'
                       className='rounded-lg hover:bg-primary/15 hover:text-primary'
-                      onClick={() => setSelectedMode(mode)}
+                      onClick={() => navigate(mode, selectedPeriod)}
                     >
                       <Icon className='max-[380px]:hidden' />
                       {formatGameTypes(mode)}

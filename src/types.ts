@@ -56,6 +56,7 @@ interface Player {
 }
 
 export type GameType = keyof Stats;
+export type OverviewMode = 'all' | GameType | 'puzzles';
 
 export type RecordStats = { [K in GameType]?: Pick<GameMode, 'record'> };
 export type RecentPeriod = '7' | '30' | '90' | '365';

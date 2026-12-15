@@ -416,18 +416,23 @@ test('profile API keeps the profile available when streak archives fail', async 
 });
 
 test('rating and streak are static mode-specific values independent of the period', () => {
-  const state = [];
-  let stateIndex = 0;
+  const router = {
+    pathname: '/',
+    asPath: '/?username=example',
+    isReady: true,
+    query: { username: 'example' },
+    push(url) {
+      router.asPath = url;
+      router.query = Object.fromEntries(
+        new URL(url, 'https://example.org').searchParams
+      );
+    },
+    replace() {}
+  };
   const history = {};
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
-    react: {
-      ...require('react'),
-      useState(initial) {
-        const index = stateIndex++;
-        state[index] ??= initial;
-        return [state[index], (value) => { state[index] = value; }];
-      }
-    },
+    'next/router': { useRouter: () => router },
+    react: { ...require('react'), useEffect() {} },
     'next/image': () => null,
     '../../public/defaultImage.jpg': '',
     './CopyProfileLinkButton': () => null,
@@ -441,14 +446,12 @@ test('rating and streak are static mode-specific values independent of the perio
     chess_blitz: { current: 1, since: asOf + 86400 },
     chess_bullet: { current: 0, since: null }
   };
-  const renderCard = () => {
-    stateIndex = 0;
-    return ProfileCard({
+  const renderCard = () =>
+    ProfileCard({
       profile: { username: 'example' },
       stats: { chess_rapid: { last: { rating: 1800 }, record: { win: 33, draw: 5, loss: 2 } } },
       winStreaks
     });
-  };
   const find = (node, matches) => {
     if (Array.isArray(node)) return node.map((child) => find(child, matches)).find(Boolean);
     if (!node?.props) return undefined;

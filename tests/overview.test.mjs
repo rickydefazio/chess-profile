@@ -40,16 +40,21 @@ test('a ready route without a username shows the landing search', () => {
 });
 
 function renderPuzzles(stats) {
-  const initialState = ['puzzles', 'all'];
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+    'next/router': {
+      useRouter: () => ({
+        pathname: '/',
+        asPath: '/?username=example&mode=puzzles',
+        isReady: true,
+        query: { username: 'example', mode: 'puzzles' },
+        push: () => {},
+        replace: () => {}
+      })
+    },
     './ProfileHeader': () => null,
     '@/hooks/useRecentPerformance': (_, loadOlder) => {
       assert.equal(loadOlder, false);
       return { error: true };
-    },
-    react: {
-      ...React,
-      useState: initial => React.useState(initialState.shift() ?? initial)
     }
   }).default;
   return renderToStaticMarkup(createElement(ProfileCard, {
@@ -89,5 +94,198 @@ test('the shared mode selector keeps puzzles exclusive to Overview', () => {
     }));
     assert.match(html, />Rapid</);
     assert.doesNotMatch(html, /Puzzles/);
+  }
+});
+
+test('overviewUrl and overviewSelection round-trip mode and period while omitting defaults', () => {
+  const { overviewSelection, overviewUrl } = loadTs('src/utils/overview.ts');
+  assert.equal(overviewUrl(), '/');
+  assert.equal(overviewUrl('   ', 'chess_blitz', '30'), '/');
+  assert.equal(overviewUrl('Example'), '/?username=example');
+  assert.equal(overviewUrl('Example', 'all', 'all'), '/?username=example');
+  assert.equal(overviewUrl('Example', 'puzzles', '30'), '/?username=example&mode=puzzles');
+
+  for (const [mode, slug] of [
+    ['all', null],
+    ['chess_rapid', 'rapid'],
+    ['chess_blitz', 'blitz'],
+    ['chess_bullet', 'bullet']
+  ]) {
+    for (const period of ['all', '7', '30', '90', '365']) {
+      const url = overviewUrl('Example', mode, period);
+      const expected =
+        '/?username=example' +
+        (slug ? `&mode=${slug}` : '') +
+        (period !== 'all' ? `&period=${period}` : '');
+      assert.equal(url, expected);
+      assert.deepEqual(
+        overviewSelection(
+          Object.fromEntries(new URL(url, 'https://example.org').searchParams)
+        ),
+        { username: 'example', mode, period }
+      );
+    }
+  }
+
+  assert.deepEqual(
+    overviewSelection({ username: 'Example', mode: 'puzzles', period: '30' }),
+    { username: 'example', mode: 'puzzles', period: 'all' }
+  );
+  assert.deepEqual(
+    overviewSelection({ username: 'Example', mode: 'BLITZ', period: '90' }),
+    { username: 'example', mode: 'chess_blitz', period: '90' }
+  );
+  assert.deepEqual(
+    overviewSelection({ username: ['Example'], mode: 'daily', period: '14' }),
+    { username: '', mode: 'all', period: 'all' }
+  );
+  assert.deepEqual(
+    overviewSelection({ mode: ['blitz'], period: ['30'] }),
+    { username: '', mode: 'all', period: 'all' }
+  );
+});
+
+test('ProfileCard syncs mode and period to the URL and passes the share URL to Copy Link', () => {
+  const pushed = [];
+  const replaced = [];
+  const effects = [];
+  const router = {
+    pathname: '/',
+    asPath: '/?username=Example&mode=blitz&period=30',
+    isReady: true,
+    query: { username: 'Example', mode: 'blitz', period: '30' },
+    push(url, as, opts) {
+      pushed.push({ url, as, opts });
+      router.asPath = url;
+      router.query = Object.fromEntries(
+        new URL(url, 'https://example.org').searchParams
+      );
+    },
+    replace(url, as, opts) {
+      replaced.push({ url, as, opts });
+      router.asPath = url;
+      router.query = Object.fromEntries(
+        new URL(url, 'https://example.org').searchParams
+      );
+    }
+  };
+  let capturedHref;
+  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+    'next/router': { useRouter: () => router },
+    react: { ...React, useEffect: fn => effects.push(fn) },
+    'next/image': () => null,
+    '../../public/defaultImage.jpg': '',
+    './CopyProfileLinkButton': ({ href }) => {
+      capturedHref = href;
+      return null;
+    },
+    '@/hooks/useRecentPerformance': () => ({
+      data: {
+        timestamp: 0,
+        ratings: { chess_rapid: [], chess_blitz: [], chess_bullet: [] },
+        history: [],
+        periods: { 30: { chess_blitz: { record: { win: 5, draw: 1, loss: 4 } } } }
+      }
+    })
+  }).default;
+  const find = (node, matches) => {
+    if (Array.isArray(node)) return node.map(child => find(child, matches)).find(Boolean);
+    if (!node?.props) return undefined;
+    return matches(node) ? node : find(node.props.children, matches);
+  };
+  const renderCard = () => {
+    effects.length = 0;
+    const tree = ProfileCard({
+      profile: { username: 'Example' },
+      stats: { chess_blitz: { last: { rating: 1500 }, record: { win: 10, draw: 2, loss: 8 } } },
+      winStreaks: null
+    });
+    const header = find(tree, node => typeof node.type === 'function' && node.type.name === 'ProfileHeader');
+    renderToStaticMarkup(header);
+    return tree;
+  };
+
+  let tree = renderCard();
+  assert.equal(capturedHref, '/?username=example&mode=blitz&period=30');
+  assert.equal(find(tree, node => node.props['aria-label'] === 'Game Mode').props.value, 'chess_blitz');
+  assert.equal(find(tree, node => node.props['aria-label'] === 'Time Period').props.value, '30');
+
+  // Non-canonical username casing is replaced shallowly without scroll.
+  for (const effect of effects) effect();
+  assert.deepEqual(replaced, [
+    {
+      url: '/?username=example&mode=blitz&period=30',
+      as: undefined,
+      opts: { shallow: true, scroll: false }
+    }
+  ]);
+
+  // Changing period updates the URL via shallow push.
+  find(tree, node => node.props['aria-label'] === 'Time Period').props.onChange({
+    target: { value: '90' }
+  });
+  assert.deepEqual(pushed.at(-1), {
+    url: '/?username=example&mode=blitz&period=90',
+    as: undefined,
+    opts: { shallow: true, scroll: false }
+  });
+
+  // Switching to puzzles omits period from both the URL and Copy Link href.
+  tree = renderCard();
+  assert.equal(capturedHref, '/?username=example&mode=blitz&period=90');
+  find(tree, node => node.props['aria-label'] === 'Game Mode').props.onValueChange('puzzles');
+  assert.equal(pushed.at(-1).url, '/?username=example&mode=puzzles');
+  renderCard();
+  assert.equal(capturedHref, '/?username=example&mode=puzzles');
+});
+
+test('CopyProfileLinkButton copies the full URL including mode and period query params', async () => {
+  const copied = [];
+  const prevWindow = globalThis.window;
+  const prevNavigator = globalThis.navigator;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { location: { origin: 'https://chess.example' } }
+  });
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      clipboard: {
+        writeText: async text => {
+          copied.push(text);
+        }
+      }
+    }
+  });
+  try {
+    const CopyProfileLinkButton = loadTs('src/components/CopyProfileLinkButton.tsx', {
+      react: {
+        ...React,
+        useState: initial => [initial, () => {}],
+        useEffect: () => {}
+      }
+    }).default;
+    const tree = CopyProfileLinkButton({
+      href: '/?username=example&mode=blitz&period=30'
+    });
+    const find = (node, matches) => {
+      if (Array.isArray(node)) return node.map(child => find(child, matches)).find(Boolean);
+      if (!node?.props) return undefined;
+      return matches(node) ? node : find(node.props.children, matches);
+    };
+    const button = find(tree, node => typeof node.props.onClick === 'function');
+    await button.props.onClick();
+    assert.deepEqual(copied, [
+      'https://chess.example/?username=example&mode=blitz&period=30'
+    ]);
+  } finally {
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: prevWindow
+    });
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: prevNavigator
+    });
   }
 });
