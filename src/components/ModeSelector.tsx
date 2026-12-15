@@ -1,4 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import type { OverviewMode } from '@/types';
 import { GAME_TYPES } from '@/utils/isGameType';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { cn } from 'cn';
@@ -13,7 +14,7 @@ export const modeIcons = {
 };
 
 type Mode = (typeof GAME_MODES)[number];
-export type OverviewMode = Mode | 'puzzles';
+export type { OverviewMode };
 
 type ModeSelectorProps<T extends OverviewMode> = {
   'aria-label': string;
