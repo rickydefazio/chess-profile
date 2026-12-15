@@ -163,7 +163,7 @@ test('exact opponents, draws and full record totals are independent of the three
       archive: { 90: { games: archive } }
     })
   );
-  assert.match(html, /View all 4/);
+  assert.match(html, /View All 4/);
   assert.equal(html.match(/Englund Gambit/g).length, 3);
   assert.match(html, /Both players need a current Rapid rating/);
   assert.doesNotMatch(html, / pts</);
@@ -177,13 +177,13 @@ test('Compare loads ratings and head-to-head results independently', () => {
     archive: { 90: archive }
   }));
   const pendingRatings = render({ loading: true }, { games });
-  assert.match(pendingRatings, /Loading ratings.*data-slot="skeleton".*Recent meetings/);
+  assert.match(pendingRatings, /Loading ratings.*data-slot="skeleton".*Recent Meetings/);
   assert.doesNotMatch(pendingRatings, /Both players need|Loading head-to-head/);
   const pendingGames = render({ rating: opponent.rating }, {});
-  assert.match(pendingGames, /Loading head-to-head.*data-slot="skeleton".*Expected score/);
+  assert.match(pendingGames, /Loading head-to-head.*data-slot="skeleton".*Expected Score/);
   assert.doesNotMatch(pendingGames, /No rated|Loading ratings/);
   const failed = render({ rating: opponent.rating }, { error: 'Missing history' });
-  assert.match(failed, /Missing history.*Retry.*Expected score/);
+  assert.match(failed, /Missing history.*Retry.*Expected Score/);
   assert.doesNotMatch(failed, /data-slot="skeleton"/);
 });
 

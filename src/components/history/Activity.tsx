@@ -185,7 +185,7 @@ export default function Activity({
           })}
         </div>
         <div className='flex items-center justify-center gap-1.5 border-b pb-4 text-xs text-[#c0c0ce]'>
-          Fewer Games
+          Fewer
           {levels.slice(1).map(level => (
             <span key={level} className={`size-3 rounded-[3px] ${level}`} />
           ))}

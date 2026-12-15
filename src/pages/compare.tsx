@@ -64,7 +64,7 @@ function Comparison() {
         </h1>
         <ModeSelector
           hideAll
-          aria-label='Game mode'
+          aria-label='Game Mode'
           value={mode}
           onValueChange={value => {
             if (value !== 'all') navigate({ username, opponent, mode: value });
@@ -90,7 +90,7 @@ function Comparison() {
           className='min-h-11 self-end text-xs font-semibold text-primary hover:underline sm:text-[13px]'
           onClick={() => void router.push(compareUrl(), undefined, options)}
         >
-          New comparison
+          New Comparison
         </button>
       )}
     </main>

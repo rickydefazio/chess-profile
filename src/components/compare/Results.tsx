@@ -83,7 +83,7 @@ export function Forecast({ first, second, mode }: Match) {
       <div className={header}>
         <h2>
           <Sparkles className='hidden size-4 text-secondary min-[360px]:block' />
-          Match forecast
+          Match Forecast
         </h2>
         <button
           className='flex min-h-11 items-center gap-1 hover:text-foreground'
@@ -99,7 +99,7 @@ export function Forecast({ first, second, mode }: Match) {
           <div className={metrics}>
             <Metric value={points[0]} label={first.name} points />
             <span className='self-center text-center text-[11px] sm:text-xs'>
-              Expected score
+              Expected Score
               <span className='sr-only'> over 10 {label} games</span>
             </span>
             <Metric value={points[1]} label={second.name} points />
@@ -157,17 +157,17 @@ export default function Results({
           <div className={header}>
             <h2>
               <Swords className='hidden size-4 text-secondary min-[360px]:block' />
-              Head-to-head
+              Head-to-Head
             </h2>
             <label className='relative'>
               <select
                 className='min-h-11 cursor-pointer appearance-none bg-transparent pr-5 font-medium hover:text-foreground'
-                aria-label='Head-to-head period'
+                aria-label='Head-to-Head Period'
                 value={period}
                 onChange={e => setPeriod(e.target.value === '30' ? 30 : 90)}
               >
-                <option value={90}>Last 90 days</option>
-                <option value={30}>Last 30 days</option>
+                <option value={90}>Last 90 Days</option>
+                <option value={30}>Last 30 Days</option>
               </select>
               <ChevronDown className='pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2' />
             </label>

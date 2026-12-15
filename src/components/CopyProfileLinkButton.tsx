@@ -37,7 +37,7 @@ export default function CopyProfileLinkButton({
         onClick={copyLink}
       >
         {status === 'copied' ? <Check /> : <Link2 />}
-        {status === 'copied' ? 'Copied!' : 'Copy link'}
+        {status === 'copied' ? 'Copied!' : 'Copy Link'}
       </Button>
       <span
         role='status'

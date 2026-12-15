@@ -163,7 +163,7 @@ export default function Matchup({
   function identity(key: Side) {
     const player = players[key];
     const right = key === 'opponent';
-    const label = right ? 'Opponent' : 'First player';
+    const label = right ? 'Opponent' : 'First Player';
     if (side === key)
       return (
         <form
@@ -305,7 +305,7 @@ export default function Matchup({
   return (
     <>
       <section
-        aria-label='Player matchup'
+        aria-label='Player Matchup'
         className={
           'matchup grid items-center gap-1.5 rounded-2xl border px-2 py-4 min-[360px]:gap-3 min-[360px]:px-4 sm:min-h-35 sm:gap-6 sm:px-6 lg:px-9 ' +
           (side
