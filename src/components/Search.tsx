@@ -145,7 +145,7 @@ export function UsernameSearch({
           type='search'
           id='searchInput'
           name='q'
-          placeholder='Chess.com username'
+          placeholder='Chess.com Username'
           className='h-full pl-3 md:text-base'
           onChange={handleTextChange}
           value={username}
@@ -155,7 +155,7 @@ export function UsernameSearch({
           enterKeyHint='search'
           autoFocus
           ref={inputRef}
-          aria-label='Chess.com username'
+          aria-label='Chess.com Username'
         />
         <Button
           type='submit'

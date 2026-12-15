@@ -190,8 +190,8 @@ export default function Matchup({
                 setDraft(e.target.value);
                 setProblem('');
               }}
-              aria-label={label + ' Chess.com username'}
-              placeholder='Chess.com username'
+              aria-label={label + ' Chess.com Username'}
+              placeholder='Chess.com Username'
               autoCapitalize='none'
               autoComplete='off'
               spellCheck={false}
