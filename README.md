@@ -6,9 +6,9 @@ A modern web application for viewing and analyzing Chess.com player statistics w
 
 Chess Profile is a Next.js application that allows users to search for Chess.com players and view their statistics in a beautifully designed interface. The application provides detailed insights into a player's performance, including:
 
-- Current rating for the selected game mode
+- Current rating for the selected format
 - Win/loss/draw statistics
-- Current win streak for the selected game mode
+- Current win streak for the selected format
 - Visual representation of performance metrics
 
 ## Architecture
@@ -57,18 +57,20 @@ statistics. The other options count completed, rated standard chess games
 over the last 7, 30, 90, or 365 days.
 
 When a profile opens, the app loads recent results and saved rating history
-for all three modes together. The first time you open an all-time chart, it
+for all three formats together. The first time you open an all-time chart, it
 may need to fetch missing years from Chess.com. The chart waits for the
-full range before drawing. Switching modes reuses the loaded ratings.
+full range before drawing. Switching formats reuses the loaded ratings.
 
 Both filters apply to Games, Win rate, and the Performance breakdown. The bar
 shows the share of wins, draws, and losses. Win rate includes draws in the
-total and shows a dash for zero games.
+total and shows a dash for zero games. In **All** view, **Top Rating** and
+**Top Format** show the highest current rating and its format across Rapid,
+Blitz, and Bullet regardless of the selected period.
 
-Choose an individual game mode to see Rating and Win streak. Both show current
+Choose an individual format to see Rating and Win streak. Both show current
 values regardless of the selected period. The streak counts consecutive
-rated wins in that mode in the last 90 days. A loss or draw in the same mode
-ends the streak.
+rated wins in that format in the last 90 days. A loss or draw in the same
+format ends the streak.
 
 ### History
 
@@ -81,7 +83,7 @@ History opens on the current UTC month and lists completed, rated standard
 Rapid, Blitz, and Bullet games, newest first. Use the calendar arrows to
 change months. On phones, tap the date above the filters to open the calendar.
 
-- Choose a mode or enter part of an opponent’s name to update the calendar,
+- Choose a format or enter part of an opponent’s name to update the calendar,
   breakdown, and game list. Brighter dates indicate more games.
 - Select a day to see its results. Select it again or choose **Full month**
   to clear the date. The result filter changes only the list. For example,
@@ -93,7 +95,7 @@ change months. On phones, tap the date above the filters to open the calendar.
   Black reads **0–1**. The scorecard includes the opening, move count, and
   **Review Game on Chess.com** link when available.
 - Choose **Compare with** the opponent (**Compare Players** on phones) to
-  open both players in that game's mode. The viewed player stays on the
+  open both players in that game's format. The viewed player stays on the
   left even if they played Black.
 
 ### Compare
@@ -101,7 +103,7 @@ change months. On phones, tap the date above the filters to open the calendar.
 Open **Compare** and select a Chess.com username for each side. You can
 also pick a recent opponent. Select either name to edit it. Press Enter to
 confirm or Escape to cancel. Share the address to open the same players
-and mode, for example
+and format, for example
 `/compare?username=rdefazio&opponent=chapaev136&mode=rapid`.
 
 - Opening **Compare** from Overview or History puts the current player on
@@ -112,7 +114,7 @@ and mode, for example
   are in UTC. An older game opened from History can fall outside this range.
   Expand a meeting for the White–Black score and ratings at the time.
 - **Match forecast** estimates points over ten games from current ratings
-  in the selected mode. Each win earns one point and each draw earns half.
+  in the selected format. Each win earns one point and each draw earns half.
   This Elo-style approximation uses a different model from Chess.com's
   Glicko ratings. It cannot predict a win count, a single-game win
   probability, or statistical significance. The period only affects game

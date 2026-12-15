@@ -122,7 +122,7 @@ export default function ProfileCard({
       <ProfileHeader profile={profile} shareUrl={shareUrl} />
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <ModeSelector
-          aria-label='Game Mode'
+          aria-label='Game Format'
           includePuzzles
           value={selectedMode}
           onValueChange={mode => navigate(mode, selectedPeriod)}
@@ -210,6 +210,7 @@ export default function ProfileCard({
     : null;
   const rating =
     selectedMode === 'all' ? undefined : stats[selectedMode]?.last.rating;
+  const bestRating = stats.calculatedStats?.bestRating ?? null;
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
   return (
@@ -217,9 +218,26 @@ export default function ProfileCard({
       {header}
       <section
         aria-label='Player Statistics'
-        className={`grid grid-cols-2 gap-2 sm:gap-4 ${selectedMode !== 'all' ? 'md:grid-cols-4' : ''}`}
+        className='grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-4'
       >
-        {selectedMode !== 'all' && (
+        {selectedMode === 'all' ? (
+          <>
+            <Metric
+              label='Top Rating'
+              value={bestRating?.rating.toLocaleString('en-US') ?? '—'}
+              icon={Trophy}
+              color='text-secondary'
+            />
+            <Metric
+              label='Top Format'
+              value={
+                bestRating ? (formatGameTypes(bestRating.type) ?? '—') : '—'
+              }
+              icon={bestRating ? modeIcons[bestRating.type] : modeIcons.all}
+              color='text-accent'
+            />
+          </>
+        ) : (
           <>
             <Metric
               label='Rating'
@@ -259,7 +277,12 @@ export default function ProfileCard({
           color='text-info'
         />
       </section>
-      {selectedMode === 'all' ? (
+      <p className='text-xs text-muted-foreground sm:text-sm'>
+        {selectedMode === 'all'
+          ? 'Top rating and top format reflect the highest current rating and are independent of the date filter.'
+          : 'Current rating and win streak are independent of the date filter.'}
+      </p>
+      {selectedMode === 'all' && (
         <Card
           role='region'
           aria-label='Rating History'
@@ -280,7 +303,7 @@ export default function ProfileCard({
             <div className='relative flex flex-col items-center gap-3 bg-panel px-3 py-2'>
               <ChartArea aria-hidden='true' className='size-8 text-secondary' />
               <p className='text-sm font-medium text-balance sm:text-base'>
-                Choose a mode to see your rating journey.
+                Choose a format to see your rating journey.
               </p>
               <div className='flex flex-wrap justify-center gap-2'>
                 {GAME_TYPES.map(mode => {
@@ -303,10 +326,6 @@ export default function ProfileCard({
             </div>
           </div>
         </Card>
-      ) : (
-        <p className='text-xs text-muted-foreground sm:text-sm'>
-          Current rating and win streak are independent of the date filter.
-        </p>
       )}
       {selectedMode !== 'all' &&
         (recentPerformance && !loadingOlder ? (

@@ -32,7 +32,7 @@ test('History keeps the UTC note by the heading and hides list controls for empt
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
   const empty = render();
-  assert.match(empty, /Game History.*Rated Standard Games · Dates in UTC.*Game Mode/);
+  assert.match(empty, /Game History.*Rated Standard Games · Dates in UTC.*Game Format/);
   assert.match(empty, /No rated standard games this month/);
   assert.doesNotMatch(empty, /Newest First|Previous games|Next games/);
 

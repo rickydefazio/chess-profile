@@ -126,7 +126,7 @@ export function Forecast({ first, second, mode }: Match) {
       ) : (
         <p role='status' className={message}>
           Both players need a current {label} rating for an estimate. Try
-          another mode.
+          another format.
         </p>
       )}
       {explain && (

@@ -1,4 +1,4 @@
-import { Percent, Swords } from 'lucide-react';
+import { LayoutGrid, Percent, Swords, Trophy } from 'lucide-react';
 import Metric from './Metric';
 import Performance from './Performance';
 import { Card } from './ui/card';
@@ -54,7 +54,19 @@ export default function ProfileSkeleton() {
           </div>
           <Skeleton className='h-11 rounded-xl sm:w-41' />
         </div>
-        <div className='grid grid-cols-2 gap-2 sm:gap-4'>
+        <div className='grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-4'>
+          <Metric
+            label='Top Rating'
+            icon={Trophy}
+            color='text-secondary'
+            value={null}
+          />
+          <Metric
+            label='Top Format'
+            icon={LayoutGrid}
+            color='text-accent'
+            value={null}
+          />
           <Metric
             label='Games'
             icon={Swords}
