@@ -55,7 +55,7 @@ export function Suggestions({
     <section className='overflow-hidden rounded-2xl border bg-panel'>
       <div className={heading}>
         <h2>Recent Opponents</h2>
-        <span className='text-xs text-[#c0c0ce]'>Last game</span>
+        <span className='text-xs text-[#c0c0ce]'>Last Game</span>
       </div>
       {error ? (
         <ArchiveError error={error} retry={archive.retry} />
@@ -119,7 +119,7 @@ export function Meetings({ games }: { games: HistoryGame[] }) {
   return (
     <section className='overflow-hidden rounded-2xl border bg-panel'>
       <div className={heading}>
-        <h2>Recent meetings</h2>
+        <h2>Recent Meetings</h2>
         {games.length > 3 ? (
           <button
             className='min-h-11 text-[13px] font-semibold text-secondary'
@@ -129,10 +129,10 @@ export function Meetings({ games }: { games: HistoryGame[] }) {
               setExpanded(undefined);
             }}
           >
-            {more ? 'Show fewer' : 'View all ' + games.length}
+            {more ? 'Show Fewer' : 'View All ' + games.length}
           </button>
         ) : (
-          <span className='text-xs text-[#c0c0ce]'>Rated games</span>
+          <span className='text-xs text-[#c0c0ce]'>Rated Games</span>
         )}
       </div>
       {(more ? games : games.slice(0, 3)).map(game => {

@@ -337,7 +337,7 @@ test('History actions preserve the viewed color and mode, with accessible mobile
       assert.ok(links[1].includes(`href="/compare?username=${first.toLowerCase()}&amp;opponent=${second.toLowerCase()}&amp;mode=${mode}"`));
       assert.doesNotMatch(links[1], /target=/);
       for (const link of links) assert.match(link, /min-h-11/);
-      assert.match(html, /Review game ↗/);
+      assert.match(html, /Review Game ↗/);
       assert.match(html, /Compare Players/);
       assert.ok(html.includes('Compare with ' + second));
     }

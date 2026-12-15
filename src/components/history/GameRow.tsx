@@ -138,7 +138,7 @@ export function Scorecard({
               <span className='hidden @min-[541px]:inline'>
                 Review Game on Chess.com
               </span>
-              <span className='@min-[541px]:hidden'>Review game ↗</span>
+              <span className='@min-[541px]:hidden'>Review Game ↗</span>
               <ArrowUpRight
                 aria-hidden
                 className='hidden size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 @min-[541px]:block'

@@ -130,7 +130,7 @@ function Archive({ username }: { username: string }) {
           <label className='flex h-10.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-panel px-2 focus-within:outline-2 focus-within:outline-ring md:w-42 md:flex-none lg:w-50 lg:px-3'>
             <Search className='size-4 shrink-0 text-[#c0c0ce]' />
             <input
-              aria-label='Find opponent'
+              aria-label='Find Opponent'
               type='search'
               placeholder='Opponent'
               autoComplete='off'
