@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Profile } from '@/types';
 import { overviewUrl } from '@/utils/overview';
-import { ArrowUpRight, Clock3, MapPin } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Clock3, MapPin } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Image from 'next/image';
 import defaultImage from '../../public/defaultImage.jpg';
@@ -15,8 +15,10 @@ export default function ProfileHeader({
   profile: Profile;
   shareUrl?: string;
 }) {
-  const { avatar, name, username, title, location, last_online, url } = profile;
+  const { avatar, name, username, title, location, last_online, joined, url } =
+    profile;
   const lastSeen = last_online ? DateTime.fromSeconds(last_online) : null;
+  const memberSince = joined ? DateTime.fromSeconds(joined) : null;
 
   return (
     <header className='flex flex-wrap items-center gap-3 rounded-2xl border bg-panel bg-linear-to-r from-secondary/10 to-transparent p-3 shadow-sm sm:gap-6 sm:p-6'>
@@ -57,6 +59,16 @@ export default function ProfileHeader({
               >
                 <Clock3 className='size-3.5 shrink-0' />
                 Last online {lastSeen.toRelative()}
+              </time>
+            )}
+            {memberSince?.isValid && (
+              <time
+                dateTime={memberSince.toISODate() ?? undefined}
+                title={memberSince.toLocaleString(DateTime.DATE_FULL)}
+                className='flex items-center gap-1.5'
+              >
+                <CalendarDays className='size-3.5 shrink-0' />
+                Member since {memberSince.toFormat('LLL yyyy')}
               </time>
             )}
           </div>

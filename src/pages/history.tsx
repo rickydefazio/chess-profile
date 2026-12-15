@@ -13,21 +13,31 @@ import {
   selectGames,
   type Filters
 } from '@/utils/history';
+import { pageTitle } from '@/utils/pageTitle';
 import { CalendarDays, ChevronDown, Search } from 'lucide-react';
 import { DateTime } from 'luxon';
+import Head from 'next/head';
 import { Fragment, useRef, useState } from 'react';
 
 export default function History() {
   const username = useRouteUsername();
-  if (username === null) return <main className='flex-1' aria-busy='true' />;
-  if (!username)
-    return (
-      <main className='page-surface flex flex-1 flex-col items-center justify-center gap-6 px-3'>
-        <h1 className='text-3xl font-bold tracking-tight'>Game History</h1>
-        <UsernameSearch selectedUsername='' compact={false} />
-      </main>
-    );
-  return <Archive key={username} username={username} />;
+  return (
+    <>
+      <Head>
+        <title>{pageTitle('History', username || undefined)}</title>
+      </Head>
+      {username === null ? (
+        <main className='flex-1' aria-busy='true' />
+      ) : !username ? (
+        <main className='page-surface flex flex-1 flex-col items-center justify-center gap-6 px-3'>
+          <h1 className='text-3xl font-bold tracking-tight'>Game History</h1>
+          <UsernameSearch selectedUsername='' compact={false} />
+        </main>
+      ) : (
+        <Archive key={username} username={username} />
+      )}
+    </>
+  );
 }
 
 function Archive({ username }: { username: string }) {

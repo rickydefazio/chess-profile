@@ -3,13 +3,23 @@ import Matchup from '@/components/compare/Matchup';
 import useCompareArchive from '@/hooks/useCompareArchive';
 import useCompareProfile, { createLookup } from '@/hooks/useCompareProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
-import { compareUrl, selection, type Selection } from '@/utils/compare';
+import { compareUrl, handle, selection, type Selection } from '@/utils/compare';
+import { pageTitle } from '@/utils/pageTitle';
+import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 
 export default function Compare() {
   const username = useRouteUsername();
-  if (username === null) return <main className='flex-1' aria-busy='true' />;
+  if (username === null)
+    return (
+      <>
+        <Head>
+          <title>{pageTitle('Compare')}</title>
+        </Head>
+        <main className='flex-1' aria-busy='true' />
+      </>
+    );
   return <Comparison />;
 }
 
@@ -56,43 +66,54 @@ function Comparison() {
     if (url !== router.asPath) void router.push(url, undefined, options);
   }
 
+  const duplicate = !!first.name && handle(first.name) === handle(second.name);
+  const subject =
+    first.name && second.name && !duplicate
+      ? `${first.name} vs ${second.name}`
+      : first.name || second.name || undefined;
+
   return (
-    <main className='mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-3 py-4 text-sm tabular-nums min-[360px]:px-4 sm:gap-4 sm:px-6 sm:py-6 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-foreground sm:[&_h2]:text-[17px] [&_:is(button,select):focus-visible]:outline-2 [&_:is(button,select):focus-visible]:outline-ring'>
-      <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
-        <h1 className='text-[21px] font-bold tracking-tight sm:text-[25px]'>
-          Compare Players
-        </h1>
-        <ModeSelector
-          hideAll
-          aria-label='Game Mode'
-          value={mode}
-          onValueChange={value => {
-            if (value !== 'all') navigate({ username, opponent, mode: value });
+    <>
+      <Head>
+        <title>{pageTitle('Compare', subject)}</title>
+      </Head>
+      <main className='mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-3 py-4 text-sm tabular-nums min-[360px]:px-4 sm:gap-4 sm:px-6 sm:py-6 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-foreground sm:[&_h2]:text-[17px] [&_:is(button,select):focus-visible]:outline-2 [&_:is(button,select):focus-visible]:outline-ring'>
+        <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
+          <h1 className='text-[21px] font-bold tracking-tight sm:text-[25px]'>
+            Compare Players
+          </h1>
+          <ModeSelector
+            hideAll
+            aria-label='Game Mode'
+            value={mode}
+            onValueChange={value => {
+              if (value !== 'all') navigate({ username, opponent, mode: value });
+            }}
+          />
+        </div>
+        <Matchup
+          key={[username, opponent, error, reset].join(':')}
+          selection={current}
+          first={first}
+          second={second}
+          archive={archive}
+          lookup={lookup}
+          confirm={(players, side) => {
+            const player = side === 'username' ? first : second;
+            if (current[side] === players[side] && player.error) player.retry();
+            if (current[side] !== players[side]) focus.current = side;
+            navigate(players);
           }}
         />
-      </div>
-      <Matchup
-        key={[username, opponent, error, reset].join(':')}
-        selection={current}
-        first={first}
-        second={second}
-        archive={archive}
-        lookup={lookup}
-        confirm={(players, side) => {
-          const player = side === 'username' ? first : second;
-          if (current[side] === players[side] && player.error) player.retry();
-          if (current[side] !== players[side]) focus.current = side;
-          navigate(players);
-        }}
-      />
-      {(username || opponent) && (
-        <button
-          className='min-h-11 self-end text-xs font-semibold text-primary hover:underline sm:text-[13px]'
-          onClick={() => void router.push(compareUrl(), undefined, options)}
-        >
-          New Comparison
-        </button>
-      )}
-    </main>
+        {(username || opponent) && (
+          <button
+            className='min-h-11 self-end text-xs font-semibold text-primary hover:underline sm:text-[13px]'
+            onClick={() => void router.push(compareUrl(), undefined, options)}
+          >
+            New Comparison
+          </button>
+        )}
+      </main>
+    </>
   );
 }
