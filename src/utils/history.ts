@@ -1,4 +1,7 @@
 import type { HistoryGame, GameType } from '@/types';
+import type { ParsedUrlQuery } from 'node:querystring';
+import { ARCHIVE_MONTH } from './getRatingPages';
+import { GAME_TYPES } from './isGameType';
 
 export type Filters = {
   mode: GameType | 'all';
@@ -13,6 +16,29 @@ export const defaults: Filters = {
   result: 'all',
   day: null
 };
+
+export function historySelection(query: ParsedUrlQuery, current: string) {
+  const { month, mode } = query;
+  const slug = typeof mode === 'string' ? mode.toLowerCase() : '';
+  return {
+    month:
+      typeof month === 'string' && ARCHIVE_MONTH.test(month) && month <= current
+        ? month
+        : current,
+    mode: GAME_TYPES.find(type => type.slice(6) === slug) ?? defaults.mode
+  };
+}
+
+export function historyQuery(
+  query: ParsedUrlQuery,
+  month: string,
+  mode: Filters['mode']
+) {
+  const next: ParsedUrlQuery = { ...query, month };
+  if (mode === 'all') delete next.mode;
+  else next.mode = mode.slice(6);
+  return next;
+}
 
 export function opponentColor(game: HistoryGame) {
   return game.color === 'white' ? 'black' : 'white';
