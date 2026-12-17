@@ -8,6 +8,8 @@ import {
   breakdown,
   defaults,
   gameCount,
+  historyQuery,
+  historySelection,
   labels,
   outcomes,
   selectGames,
@@ -17,7 +19,8 @@ import { pageTitle } from '@/utils/pageTitle';
 import { CalendarDays, ChevronDown, Search } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Head from 'next/head';
-import { Fragment, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 export default function History() {
   const username = useRouteUsername();
@@ -40,25 +43,46 @@ export default function History() {
   );
 }
 
+const options = { shallow: true, scroll: false };
+
 function Archive({ username }: { username: string }) {
-  const current = DateTime.utc().setLocale('en-US').startOf('month');
-  const [month, setMonth] = useState(current);
-  const [filters, setFilters] = useState(defaults);
+  const router = useRouter();
+  const current = DateTime.utc().toFormat('yyyy-MM');
+  const { month: monthKey, mode } = historySelection(router.query, current);
+  const month = DateTime.fromISO(monthKey, { zone: 'utc', locale: 'en-US' });
+  const [previous, setPrevious] = useState({ monthKey, mode });
+  const [filters, setFilters] = useState<Omit<Filters, 'mode'>>(defaults);
   const [page, setPage] = useState(0);
   const [expanded, setExpanded] = useState<string>();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const jump = useRef<HTMLButtonElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const { games, error, retry } = useGameArchive(
-    username,
-    month.toFormat('yyyy-MM')
-  );
-  const { day, mode, term, result } = filters;
+  const { games, error, retry } = useGameArchive(username, monthKey);
+  const { day, term, result } = filters;
+
+  useEffect(() => {
+    const query = historyQuery(router.query, monthKey, mode);
+    if (router.query.month !== monthKey || router.query.mode !== query.mode)
+      void router.replace({ query }, undefined, options);
+  }, [router, monthKey, mode]);
+
+  function navigate(nextMonth: string, nextMode: Filters['mode']) {
+    const query = historyQuery(router.query, nextMonth, nextMode);
+    void router.push({ query }, undefined, options);
+  }
+
+  // Back and Forward can also change the month or mode.
+  if (previous.monthKey !== monthKey || previous.mode !== mode) {
+    setPrevious({ monthKey, mode });
+    if (previous.monthKey !== monthKey) setFilters({ ...filters, day: null });
+    changePage(0);
+  }
+
   const loading = !games && !error;
   const { daily, period, total, start, rows } = selectGames(
     games ?? [],
-    filters,
+    { ...filters, mode },
     page
   );
   const end = start + rows.length;
@@ -67,7 +91,7 @@ function Archive({ username }: { username: string }) {
     setPage(index);
     setExpanded(undefined);
   }
-  function update(changes: Partial<Filters>) {
+  function update(changes: Partial<Omit<Filters, 'mode'>>) {
     setFilters({ ...filters, ...changes });
     changePage(0);
   }
@@ -121,7 +145,7 @@ function Archive({ username }: { username: string }) {
           compact
           aria-label='Game Format'
           value={mode}
-          onValueChange={mode => update({ mode })}
+          onValueChange={next => navigate(monthKey, next)}
         />
         <div className='flex flex-wrap gap-2'>
           <button
@@ -178,16 +202,15 @@ function Archive({ username }: { username: string }) {
         <Activity
           status={loading ? 'loading' : error ? 'error' : 'ready'}
           month={month}
-          latest={month >= current}
+          latest={monthKey === current}
           daily={daily}
           day={day}
           period={period}
           open={open}
           selectDay={selectDay}
-          changeMonth={offset => {
-            setMonth(month.plus({ months: offset }));
-            update({ day: null });
-          }}
+          changeMonth={offset =>
+            navigate(month.plus({ months: offset }).toFormat('yyyy-MM'), mode)
+          }
         />
         <section
           className='overflow-hidden rounded-2xl border bg-panel'
@@ -267,7 +290,10 @@ function Archive({ username }: { username: string }) {
                   <p role='status'>No matching games.</p>
                   <button
                     className='mt-2 p-1 text-primary hover:underline'
-                    onClick={() => update(defaults)}
+                    onClick={() => {
+                      update(defaults);
+                      if (mode !== 'all') navigate(monthKey, 'all');
+                    }}
                   >
                     Clear filters
                   </button>

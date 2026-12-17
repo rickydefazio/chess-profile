@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DateTime } from 'luxon';
 import { loadTs } from './helpers.mjs';
 
-const { breakdown, defaults, selectGames } = loadTs('src/utils/history.ts');
+const { breakdown, defaults, historyQuery, historySelection, selectGames } =
+  loadTs('src/utils/history.ts');
 const { default: GameRow, Scorecard } = loadTs('src/components/history/GameRow.tsx');
 const Activity = loadTs('src/components/history/Activity.tsx').default;
 
@@ -24,9 +25,52 @@ const baseGame = {
   moves: 38
 };
 
+test('History links keep the player and month and omit the default mode', () => {
+  const query = { username: 'example', month: '2026-10', mode: 'rapid', ref: 'share' };
+  const next = historyQuery(query, '2026-09', 'chess_blitz');
+  assert.deepEqual(next, { ...query, month: '2026-09', mode: 'blitz' });
+  assert.deepEqual(historySelection(next, '2026-11'), {
+    month: '2026-09', mode: 'chess_blitz'
+  });
+  assert.deepEqual(historyQuery(next, '2026-09', 'all'), {
+    username: 'example', month: '2026-09', ref: 'share'
+  });
+});
+
+test('History validates month and mode independently before loading an archive', () => {
+  const current = '2026-11';
+  for (const month of [undefined, '1999-12', '2026-9', '2025-13', '2026-12', ['2026-09']]) {
+    assert.deepEqual(historySelection({ month, mode: 'Bullet' }, current), {
+      month: current, mode: 'chess_bullet'
+    });
+  }
+  for (const mode of [undefined, 'all', 'puzzles', ['rapid', 'blitz']]) {
+    assert.deepEqual(historySelection({ month: '2000-01', mode }, current), {
+      month: '2000-01', mode: 'all'
+    });
+  }
+});
+
+test('a shared History URL opens the requested calendar and filtered games immediately', () => {
+  const query = { username: 'example', month: '2025-09', mode: 'blitz' };
+  const History = loadTs('src/pages/history.tsx', {
+    'next/router': { useRouter: () => ({ query }) },
+    '@/hooks/useRouteUsername': () => query.username,
+    '@/hooks/useGameArchive': (username, month) => {
+      assert.equal(username, query.username);
+      assert.equal(month, query.month);
+      return { games: [baseGame, { ...baseGame, id: '2', mode: 'chess_rapid' }] };
+    }
+  }).default;
+  const html = renderToStaticMarkup(createElement(History));
+  assert.match(html, /September 2025/);
+  assert.match(html, /1–1 of 1 game/);
+});
+
 test('History keeps the UTC note by the heading and hides list controls for empty months', () => {
   let games = [];
   const History = loadTs('src/pages/history.tsx', {
+    'next/router': { useRouter: () => ({ query: {} }) },
     '@/hooks/useRouteUsername': () => 'example',
     '@/hooks/useGameArchive': () => ({ games })
   }).default;
@@ -46,6 +90,7 @@ test('History keeps the UTC note by the heading and hides list controls for empt
 test('History shows placeholders only while the month is pending, without announcing false totals', () => {
   let archive = {};
   const History = loadTs('src/pages/history.tsx', {
+    'next/router': { useRouter: () => ({ query: {} }) },
     '@/hooks/useRouteUsername': () => 'example',
     '@/hooks/useGameArchive': () => archive
   }).default;

@@ -5,7 +5,6 @@
 ## History (`/history`)
 
 - [ ] **"Today" / current month button** — Jump back to the current month, shown only when `month < current`.
-- [ ] **Month in the URL** — Sync the viewed month (and optionally the mode filter) to the query string, e.g. `?month=2026-09`.
 - [ ] **Color filter (White / Black)** — Add to `Filters` and `selectGames` using `game.color`; cover it in `tests/history.test.mjs`.
 - [ ] **Monthly summary strip** — Net rating change per mode, most-played opponent, and most common opening, calculated client-side in `utils/history.ts`.
 - [ ] **Streak markers** — Flag win/loss streaks in daily headers (e.g. "5-game win streak").
