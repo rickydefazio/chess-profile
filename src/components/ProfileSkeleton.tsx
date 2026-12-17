@@ -1,3 +1,4 @@
+import { ALL_FORMATS_NOTE } from '@/utils/overview';
 import { LayoutGrid, Percent, Swords, Trophy } from 'lucide-react';
 import Metric from './Metric';
 import Performance from './Performance';
@@ -80,6 +81,7 @@ export default function ProfileSkeleton() {
             value={null}
           />
         </div>
+        <p className='invisible text-xs sm:text-sm'>{ALL_FORMATS_NOTE}</p>
         <Card className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'>
           <h2 className='text-lg font-semibold tracking-tight'>
             Rating History

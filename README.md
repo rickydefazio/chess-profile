@@ -47,6 +47,11 @@ The application follows a clean, layered architecture:
 3. Choose All, Rapid, Blitz, Bullet, or Puzzles
 4. For games, choose All time, Last 7 days, Last 30 days, Last 90 days, or Last year
 
+A new search opens All formats for Last Year (365 days). If there are no
+rated games across Rapid, Blitz and Bullet in that period, the overview
+falls back to All Time. Switching formats keeps the selected time period.
+Shared links with filters keep their selection.
+
 **Puzzles** shows the player's peak puzzle rating and its date in UTC,
 plus the best Puzzle Rush score and the number of puzzles attempted in
 that run. A dash means Chess.com hasn't reported that stat. These records
