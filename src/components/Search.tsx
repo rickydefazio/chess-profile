@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
 import { CircleAlert, History, SearchIcon, X } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
-import { fetchProfile } from '@/utils/playerRequests';
+import { fetchProfile, type ProfileResponse } from '@/utils/playerRequests';
 import {
   clearRecentPlayers,
   readRecentPlayers,
@@ -23,11 +22,7 @@ interface UsernameSearchProps {
 
 interface SearchProps extends Omit<UsernameSearchProps, 'onRepeat'> {
   isLoading: boolean;
-  setProfile: React.Dispatch<React.SetStateAction<Profile | undefined>>;
-  setStats: React.Dispatch<
-    React.SetStateAction<StatsWithCalculated | undefined>
-  >;
-  setWinStreaks: React.Dispatch<React.SetStateAction<WinStreaks | null>>;
+  setPlayer: React.Dispatch<React.SetStateAction<ProfileResponse | undefined>>;
   setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
   setNotFound: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -37,11 +32,9 @@ export default function Search({
   compact,
   isLoading,
   error,
-  setProfile,
-  setStats,
+  setPlayer,
   setIsLoading,
-  setNotFound,
-  setWinStreaks
+  setNotFound
 }: SearchProps) {
   const [requestVersion, setRequestVersion] = useState(0);
 
@@ -49,9 +42,7 @@ export default function Search({
     if (!selectedUsername) return;
 
     const controller = new AbortController();
-    setProfile(undefined);
-    setStats(undefined);
-    setWinStreaks(null);
+    setPlayer(undefined);
     setNotFound(false);
 
     setIsLoading(true);
@@ -61,9 +52,7 @@ export default function Search({
         const data = await fetchProfile(selectedUsername, controller.signal);
         if (controller.signal.aborted) return;
 
-        setProfile(data.profile);
-        setStats(data.stats);
-        setWinStreaks(data.winStreaks);
+        setPlayer(data);
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error(error);
@@ -75,15 +64,7 @@ export default function Search({
 
     void loadProfile();
     return () => controller.abort();
-  }, [
-    selectedUsername,
-    requestVersion,
-    setProfile,
-    setStats,
-    setWinStreaks,
-    setNotFound,
-    setIsLoading
-  ]);
+  }, [selectedUsername, requestVersion, setPlayer, setNotFound, setIsLoading]);
 
   return (
     <UsernameSearch

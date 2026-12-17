@@ -40,6 +40,11 @@ export interface GameMode {
   last: {
     rating: number;
   };
+  best?: {
+    rating: number;
+    date?: number;
+    game?: string;
+  };
   record: Record;
 }
 

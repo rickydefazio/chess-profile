@@ -6,7 +6,7 @@ A modern web application for viewing and analyzing Chess.com player statistics w
 
 Chess Profile is a Next.js application that allows users to search for Chess.com players and view their statistics in a beautifully designed interface. The application provides detailed insights into a player's performance, including:
 
-- Current rating for the selected format
+- Current and peak ratings for the selected format
 - Win/loss/draw statistics
 - Current win streak for the selected format
 - Visual representation of performance metrics
@@ -61,16 +61,26 @@ for all three formats together. The first time you open an all-time chart, it
 may need to fetch missing years from Chess.com. The chart waits for the
 full range before drawing. Switching formats reuses the loaded ratings.
 
-Both filters apply to Games, Win rate, and the Performance breakdown. The bar
-shows the share of wins, draws, and losses. Win rate includes draws in the
-total and shows a dash for zero games. In **All** view, **Top Rating** and
-**Top Format** show the highest current rating and its format across Rapid,
-Blitz, and Bullet regardless of the selected period.
+Both filters apply to Games, Win rate, and the Performance breakdown.
+Games shows the daily average over the full period, including inactive days.
+For **All Time**, the average uses the time from account creation to the
+profile update, with a minimum of one day. Win Rate shows the win count
+and divides wins by all games, including draws. Zero wins in games played
+shows 0.0%, while zero games shows a dash.
 
-Choose an individual format to see Rating and Win streak. Both show current
-values regardless of the selected period. The streak counts consecutive
-rated wins in that format in the last 90 days. A loss or draw in the same
-format ends the streak.
+The Performance bar shows the share of wins, draws, and losses.
+In **All** view, **Peak Rating** shows the highest peak Chess.com reports
+across Rapid, Blitz, and Bullet, along with the format and month.
+**Top Format** shows the format with the highest current rating and its
+rating. Both stay the same when you change the time period.
+
+Choose an individual format to see your current rating and win streak.
+When available, the Rating card also shows the highest rating Chess.com
+recorded after a win and the month you reached it. The date filter leaves
+both ratings and the streak unchanged. The streak counts consecutive
+rated wins in that format in the last 90 days. For an active streak, the
+card shows the UTC date of the first win counted. A loss or draw in the
+same format ends the streak.
 
 ### History
 

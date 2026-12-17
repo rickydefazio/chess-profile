@@ -355,7 +355,11 @@ test('win streak scanning stops when all three modes reach a non-win', async (t)
   assert.equal(calls, 1);
 });
 
-test('profile API refreshes a legacy cache and reuses per-mode streaks', async () => {
+test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks', async () => {
+  const best = { rating: 1720, date: asOf, game: 'https://www.chess.com/game/live/123' };
+  const stats = {
+    chess_rapid: { last: { rating: 1584 }, best, record: { win: 3, loss: 2, draw: 0 } }
+  };
   let cached = { timestamp: asOf, data: { winStreak: { current: 7, since: asOf } } };
   let streakLookups = 0;
   const winStreaks = {
@@ -370,7 +374,9 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks', async (
       updatePlayer: async (_username, document) => { cached = document; }
     },
     '@/utils/withinTimeFrame': () => true,
-    '@/utils/fetchWithRetry': async () => ({ ok: true, json: async () => ({}) }),
+    '@/utils/fetchWithRetry': async url => ({
+      ok: true, json: async () => url.endsWith('/stats') ? stats : {}
+    }),
     '@/utils/getWinStreaks': async () => {
       streakLookups++;
       return winStreaks;
@@ -382,6 +388,7 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks', async (
     await handler({ query: { username: 'EXAMPLE' } }, response);
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body.winStreaks, winStreaks);
+    assert.deepEqual(response.body.stats.chess_rapid.best, best);
     assert.deepEqual(cached.data, response.body);
   }
   assert.equal(streakLookups, 1);
@@ -442,8 +449,8 @@ test('rating and streak are static mode-specific values independent of the perio
     })
   }).default;
   const winStreaks = {
-    chess_rapid: { current: 3, since: asOf },
-    chess_blitz: { current: 1, since: asOf + 86400 },
+    chess_rapid: { current: 3, since: Date.UTC(2026, 11, 5) / 1000 },
+    chess_blitz: { current: 1, since: Date.UTC(2026, 11, 21) / 1000 },
     chess_bullet: { current: 0, since: null }
   };
   const renderCard = () =>
@@ -471,15 +478,16 @@ test('rating and streak are static mode-specific values independent of the perio
   assert.match(promptHtml, />Rating History<\/h2>/);
   assert.match(promptHtml, /Choose a format to see your rating journey/);
   for (const mode of ['Rapid', 'Blitz', 'Bullet']) assert.ok(promptHtml.includes(mode));
-  for (const [key, count] of [
-    ['chess_rapid', 3],
-    ['chess_blitz', 1],
-    ['chess_bullet', 0]
+  for (const [key, count, detail] of [
+    ['chess_rapid', 3, 'Since Dec 5th, 2026'],
+    ['chess_blitz', 1, 'Since Dec 21st, 2026'],
+    ['chess_bullet', 0, 'No active streak']
   ]) {
     select(key);
     assert.equal(prompt(), undefined);
     const streak = metric('Win Streak');
     assert.equal(streak.props.value, String(count));
+    assert.equal(streak.props.detail, detail);
     assert.equal(streak.props.filled, count >= 3);
     for (const label of ['Rating', 'Win Streak']) {
       const html = renderToStaticMarkup(metric(label));
@@ -510,6 +518,7 @@ test('rating and streak are static mode-specific values independent of the perio
   assert.equal(metric('Games').props.value, '8');
   assert.equal(metric('Win Rate').props.value, '75.0%');
   assert.equal(metric('Win Streak').props.value, '3');
+  assert.equal(metric('Win Streak').props.detail, 'Since Dec 5th, 2026');
   assert.equal(metric('Rating').props.value, '1,800');
   select('all');
   assert.equal(metric('Win Streak'), undefined);

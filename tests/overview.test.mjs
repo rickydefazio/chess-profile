@@ -28,7 +28,7 @@ test('a profile URL shows the Overview loading state before the fetch starts', (
   assert.match(html, /Player Overview/);
   assert.match(html, /value="example"/);
   assert.match(html, /aria-label="Loading profile"/);
-  assert.match(html, /data-slot="skeleton".*Top Rating.*Top Format.*Games.*Win Rate.*Rating History.*Performance/);
+  assert.match(html, /data-slot="skeleton".*Peak Rating.*Top Format.*Games.*Win Rate.*Rating History.*Performance/);
   assert.doesNotMatch(html, /Explore any|role="progressbar"/);
 });
 
@@ -39,7 +39,9 @@ test('a ready route without a username shows the landing search', () => {
   assert.doesNotMatch(html, /Player Overview|Loading profile|data-slot="skeleton"/);
 });
 
-function renderProfileCard(stats, { mode = 'all', period = 'all', recentPeriods } = {}) {
+function renderProfileCard(stats, {
+  mode = 'all', period = 'all', recentPeriods, joined, timestamp, winStreaks = null
+} = {}) {
   const modeSlug = mode.replace(/^chess_/, '');
   const query = {
     username: 'example',
@@ -64,7 +66,7 @@ function renderProfileCard(stats, { mode = 'all', period = 'all', recentPeriods 
     }
   }).default;
   return renderToStaticMarkup(createElement(ProfileCard, {
-    profile: { username: 'example' }, stats, winStreaks: null
+    profile: { username: 'example', joined }, stats, winStreaks, timestamp
   }));
 }
 
@@ -72,18 +74,23 @@ function renderPuzzles(stats) {
   return renderProfileCard(stats, { mode: 'puzzles' });
 }
 
-test('All view displays Top Rating and Top Format side by side independently of the period', () => {
+test('All view shows the career peak and current leader independently of the period', () => {
   const calculateStats = loadTs('src/utils/calculateStats.ts').default;
   const baseStats = {
-    chess_rapid: { last: { rating: 1510 }, record: { win: 10, loss: 5, draw: 2 } },
-    chess_blitz: { last: { rating: 1642 }, record: { win: 20, loss: 10, draw: 3 } },
-    chess_bullet: { last: { rating: 1490 }, record: { win: 8, loss: 12, draw: 0 } }
+    chess_rapid: { last: { rating: 1510 }, best: { rating: 1700 }, record: { win: 10, loss: 5, draw: 2 } },
+    chess_blitz: { last: { rating: 1642 }, best: { rating: 1680 }, record: { win: 20, loss: 10, draw: 3 } },
+    chess_bullet: {
+      last: { rating: 1490 }, record: { win: 8, loss: 12, draw: 0 },
+      best: { rating: 1720, date: Date.UTC(2024, 2, 1) / 1000 }
+    }
   };
   const stats = { ...baseStats, calculatedStats: calculateStats(baseStats) };
 
   const allTimeHtml = renderProfileCard(stats);
-  assert.match(allTimeHtml, /Top Rating.*>1,642<.*Top Format.*>Blitz<.*Games.*>70<.*Win Rate.*>54\.3%</);
-  assert.match(allTimeHtml, /Top rating and top format reflect the highest current rating and are independent of the date filter\./);
+  const leaders = /Peak Rating.*>1,720<.*>Bullet · Mar 2024<.*Top Format.*>Blitz<.*>Current rating 1,642</;
+  assert.match(allTimeHtml, leaders);
+  assert.match(allTimeHtml, /Games.*>70<.*Win Rate.*>54\.3%</);
+  assert.match(allTimeHtml, /Both are independent of the date filter\./);
   assert.doesNotMatch(allTimeHtml, />Rating<|Win Streak/);
 
   const weeklyHtml = renderProfileCard(stats, {
@@ -92,18 +99,80 @@ test('All view displays Top Rating and Top Format side by side independently of 
       7: { chess_rapid: { record: { win: 3, loss: 1, draw: 0 } } }
     }
   });
-  assert.match(weeklyHtml, /Top Rating.*>1,642<.*Top Format.*>Blitz<.*Games.*>4<.*Win Rate.*>75\.0%</);
+  assert.match(weeklyHtml, leaders);
+  assert.match(weeklyHtml, /Games.*>4<.*>0\.6 per day<.*Win Rate.*>75\.0%<.*>3 wins</);
 
   const blitzHtml = renderProfileCard(stats, { mode: 'chess_blitz' });
-  assert.doesNotMatch(blitzHtml, /Top Rating|Top Format/);
+  assert.doesNotMatch(blitzHtml, /Peak Rating|Top Format/);
   assert.match(blitzHtml, />Rating<.*>1,642<.*Win Streak/);
 });
 
-test('All view renders dashes for Top Rating and Top Format when no current rating exists', () => {
+test('Rating shows the selected career peak in UTC regardless of the period', () => {
+  const record = { win: 6, loss: 2, draw: 0 };
+  const stats = {
+    chess_rapid: {
+      last: { rating: 1584 }, record,
+      best: { rating: 1720, date: Date.UTC(2024, 2, 1) / 1000 }
+    },
+    chess_blitz: { last: { rating: 1200 }, record, best: { rating: 1390 } },
+    chess_bullet: { last: { rating: 950 }, record }
+  };
+  for (const period of ['all', '7']) {
+    const html = renderProfileCard(stats, { mode: 'chess_rapid', period });
+    assert.match(html, />Rating<.*>1,584<.*>Peak 1,720 · Mar 2024<.*Win Streak/);
+  }
+  assert.match(renderProfileCard(stats, { mode: 'chess_blitz' }), />Peak 1,390</);
+  assert.doesNotMatch(renderProfileCard(stats, { mode: 'chess_bullet' }), /Peak/);
+  assert.match(renderProfileCard(stats), /Peak Rating.*>1,720<.*>Rapid · Mar 2024</);
+});
+
+test('All view handles missing peaks and current ratings independently', () => {
   const calculateStats = loadTs('src/utils/calculateStats.ts').default;
   const stats = { calculatedStats: calculateStats({}) };
   const html = renderProfileCard(stats);
-  assert.match(html, /Top Rating.*>—<.*Top Format.*>—<.*Games.*>0<.*Win Rate.*>—</);
+  assert.match(html, /Peak Rating.*>—<.*No peak recorded.*Top Format.*>—<.*No rating recorded.*Games.*>0<.*Win Rate.*>—</);
+  const rapid = { last: { rating: 1200 }, record: { win: 0, loss: 1, draw: 0 } };
+  const current = { chess_rapid: rapid };
+  const currentOnly = renderProfileCard({ ...current, calculatedStats: calculateStats(current) });
+  assert.match(currentOnly, /No peak recorded.*Top Format.*>Rapid<.*Current rating 1,200/);
+});
+
+test('tied peaks follow format order and a missing date leaves just the format', () => {
+  const mode = { last: { rating: 1200 }, best: { rating: 1300 }, record: { win: 3, loss: 1, draw: 0 } };
+  const html = renderProfileCard({ chess_blitz: mode, chess_rapid: mode });
+  assert.match(html, /Peak Rating.*>1,300<.*>Rapid<.*Top Format/);
+  assert.doesNotMatch(html, /Invalid Date/);
+});
+
+test('All Time uses account age and handles short, inactive and undated accounts', () => {
+  const timestamp = Date.UTC(2026, 11, 15) / 1000;
+  const stats = {
+    chess_rapid: { last: { rating: 900 }, record: { win: 1, loss: 2, draw: 1 } },
+    chess_blitz: { last: { rating: 800 }, record: { win: 28, loss: 0, draw: 0 } }
+  };
+  const render = (days, mode = 'all') => renderProfileCard(stats, {
+    mode, timestamp, joined: days == null ? undefined : timestamp - days * 86400
+  });
+  assert.match(render(10), />32<.*>3\.2 per day<.*>29 wins</);
+  assert.match(render(10, 'chess_rapid'), />4<.*>0\.4 per day<.*>1 win</);
+  assert.match(render(0), />32\.0 per day</);
+  assert.match(render(1000), />&lt;0\.1 per day</);
+  assert.doesNotMatch(render(), /per day|Infinity|NaN/);
+});
+
+test('Overview distinguishes no wins, no games and unavailable statistics', () => {
+  const options = {
+    mode: 'chess_rapid', period: '30',
+    winStreaks: { chess_rapid: { current: 0, since: null } }
+  };
+  const render = loss => renderProfileCard({}, {
+    ...options,
+    recentPeriods: { 30: { chess_rapid: { record: { win: 0, draw: 0, loss } } } }
+  });
+  assert.match(render(12), />No peak recorded<.*>No active streak<.*>0\.4 per day<.*>0\.0%<.*>0 wins</);
+  assert.match(render(0), />0\.0 per day<.*Win Rate.*>—<.*>0 wins</);
+  const unavailable = renderProfileCard({}, { ...options, winStreaks: null });
+  assert.doesNotMatch(unavailable, /No active streak|per day|0 wins/);
 });
 
 test('Puzzles shows the peak rating and best Rush run independently of game history', () => {

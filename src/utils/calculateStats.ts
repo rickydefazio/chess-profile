@@ -1,17 +1,12 @@
-import type { BestRating, GameType, Stats, RecordStats } from '@/types';
-
-const GAME_TYPE_KEYS: GameType[] = [
-  'chess_rapid',
-  'chess_blitz',
-  'chess_bullet'
-];
+import type { BestRating, Stats, RecordStats } from '@/types';
+import { GAME_TYPES } from './isGameType';
 
 export function calculateRecords(stats: RecordStats) {
   let wins = 0;
   let losses = 0;
   let draws = 0;
 
-  for (const key of GAME_TYPE_KEYS) {
+  for (const key of GAME_TYPES) {
     wins += stats[key]?.record.win ?? 0;
     losses += stats[key]?.record.loss ?? 0;
     draws += stats[key]?.record.draw ?? 0;
@@ -31,7 +26,7 @@ export function calculatePerformance(stats: RecordStats) {
 export function getBestRating(stats: Stats): BestRating | null {
   let bestRating: BestRating | null = null;
 
-  for (const type of GAME_TYPE_KEYS) {
+  for (const type of GAME_TYPES) {
     const rating = stats[type]?.last.rating;
     if (rating == null) continue;
     if (bestRating === null || rating > bestRating.rating) {
@@ -40,6 +35,18 @@ export function getBestRating(stats: Stats): BestRating | null {
   }
 
   return bestRating;
+}
+
+export function getPeakRating(stats: Stats) {
+  let peak: (BestRating & { date?: number }) | null = null;
+  for (const type of GAME_TYPES) {
+    const best = stats[type]?.best;
+    if (best?.rating == null || !Number.isFinite(best.rating)) continue;
+    if (!peak || best.rating > peak.rating) {
+      peak = { type, rating: best.rating, date: best.date };
+    }
+  }
+  return peak;
 }
 
 export default function calculateStats(stats: Stats) {
