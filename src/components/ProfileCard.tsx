@@ -103,7 +103,7 @@ function RatingPlaceholder({ retry }: { retry?: () => void }) {
       </div>
       {retry ? (
         <div className='flex h-48 items-center justify-center gap-2 text-sm sm:h-60'>
-          <span role='alert'>Rating history is unavailable.</span>
+          <span role='alert'>Rating History Is Unavailable.</span>
           <Button size='sm' variant='outline' onClick={retry}>
             Try Again
           </Button>

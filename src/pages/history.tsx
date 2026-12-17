@@ -126,7 +126,7 @@ function Archive({ username }: { username: string }) {
           >
             {username.slice(0, 2)}
           </span>
-          <span className='truncate' title={username}>
+          <span className='truncate' title={`@${username}`}>
             @{username}
           </span>
         </button>
@@ -285,10 +285,10 @@ function Archive({ username }: { username: string }) {
                   </button>
                 </>
               ) : !games?.length ? (
-                <p role='status'>No rated standard games this month.</p>
+                <p role='status'>No Rated Standard Games This Month.</p>
               ) : (
                 <>
-                  <p role='status'>No matching games.</p>
+                  <p role='status'>No Matching Games.</p>
                   <button
                     className='mt-2 p-1 text-primary hover:underline'
                     onClick={() => {

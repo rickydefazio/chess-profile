@@ -7,7 +7,7 @@ import { loadTs } from './helpers.mjs';
 
 const history = loadTs('src/utils/history.ts');
 const { breakdown, defaults, historyQuery, historySelection, selectGames } = history;
-const { default: GameRow, Scorecard } = loadTs('src/components/history/GameRow.tsx');
+const { default: GameRow, Scorecard, timeControl } = loadTs('src/components/history/GameRow.tsx');
 const Activity = loadTs('src/components/history/Activity.tsx').default;
 
 const baseGame = {
@@ -104,7 +104,7 @@ test('History keeps the UTC note by the heading and hides list controls for empt
   const render = () => renderToStaticMarkup(createElement(History));
   const empty = render();
   assert.match(empty, /Game History.*Rated Standard Games · Dates in UTC.*Game Format/);
-  assert.match(empty, /No rated standard games this month/);
+  assert.match(empty, /No Rated Standard Games This Month/);
   assert.doesNotMatch(empty, /Newest First|Previous Games|Next Games/);
 
   games = [baseGame];
@@ -125,7 +125,7 @@ test('History shows placeholders only while the month is pending, without announ
   const pending = render();
   assert.match(pending, /Loading games/);
   assert.match(pending, /Previous Month.*data-slot="skeleton".*Game List.*aria-busy="true".*data-slot="skeleton"/);
-  assert.doesNotMatch(pending, /0 Games|0 Active Days|No matching games|No rated standard games/);
+  assert.doesNotMatch(pending, /0 Games|0 Active Days|No Matching Games|No Rated Standard Games/);
 
   archive = { error: 'Archive unavailable' };
   const failed = render();
@@ -134,8 +134,15 @@ test('History shows placeholders only while the month is pending, without announ
 
   archive = { games: [] };
   const empty = render();
-  assert.match(empty, /0 Games.*0 Active Days.*No rated standard games/);
+  assert.match(empty, /0 Games.*0 Active Days.*No Rated Standard Games/);
   assert.doesNotMatch(empty, /data-slot="skeleton"/);
+});
+
+test('time controls keep min and sec lowercase', () => {
+  assert.equal(timeControl('600'), '10 min');
+  assert.equal(timeControl('30'), '30 sec');
+  assert.equal(timeControl('90+1'), '90 sec | 1');
+  assert.equal(timeControl('180+2'), '3 | 2');
 });
 
 test('GameRow displays the player rating instead of a UTC timestamp', () => {
@@ -157,6 +164,7 @@ test('GameRow identifies the profile player’s side and the opposing player’s
     const text = html.replace(/<[^>]+>/g, '');
     assert.ok(text.startsWith('Opponent (1520)'));
     assert.ok(text.includes('Played as ' + side));
+    assert.match(html, new RegExp(`title="Played as ${side}"`));
   }
 });
 
@@ -300,7 +308,7 @@ test('This Month is available only for months before the current UTC month', () 
       period: []
     })
   );
-  assert.match(render(current.minus({ months: 1 })), />This Month<\/button>/);
+  assert.match(render(current.minus({ months: 1 })), /title="This Month"[^>]*>This Month<\/button>/);
   assert.doesNotMatch(render(DateTime.utc(2027, 1)), />This Month</);
   assert.doesNotMatch(render(current.plus({ months: 1 })), />This Month</);
 });

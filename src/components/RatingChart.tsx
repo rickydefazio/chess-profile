@@ -218,7 +218,7 @@ export default function RatingChart({
         </ChartContainer>
       ) : (
         <p className='flex h-48 items-center justify-center text-sm text-muted-foreground sm:h-60'>
-          No rating available for this format.
+          No Rating Available for This Format.
         </p>
       )}
     </Card>

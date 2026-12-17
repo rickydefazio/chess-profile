@@ -75,7 +75,7 @@ test('recent chips appear only on empty searches with saved players', t => {
 
   assert.doesNotMatch(render(), /Recently Viewed/);
   rememberPlayer('hikaru');
-  assert.match(render(), /Recently Viewed.*Clear All.*aria-label="Remove hikaru From Recently Viewed"/);
+  assert.match(render(), /Recently Viewed.*Clear All.*title="@hikaru".*aria-label="Remove hikaru From Recently Viewed" title="Remove hikaru From Recently Viewed"/);
   assert.doesNotMatch(render('another', true), /Recently Viewed|hikaru/);
   assert.doesNotMatch(render('another'), /Recently Viewed|hikaru/);
 });

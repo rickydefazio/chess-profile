@@ -217,6 +217,7 @@ function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
           >
             <button
               type='button'
+              title={`@${player}`}
               onClick={() => onSelect(player)}
               className='truncate rounded-l-full py-2 pl-2.5 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
             >
@@ -228,6 +229,7 @@ function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
             <button
               type='button'
               aria-label={`Remove ${player} From Recently Viewed`}
+              title={`Remove ${player} From Recently Viewed`}
               onClick={() => setPlayers(removeRecentPlayer(player))}
               className='mr-0.5 grid size-8 shrink-0 place-items-center rounded-full text-foreground/65 transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
             >

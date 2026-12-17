@@ -246,7 +246,7 @@ export default function GameRow({
             )}
             <span
               className={`block ${secondary}`}
-              title={`${player.username} ${playedAs}`}
+              title={playedAs}
             >
               {playedAs}
             </span>

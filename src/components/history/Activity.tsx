@@ -204,7 +204,7 @@ export default function Activity({
           {isPast && (
             <button
               className='ml-auto h-8 rounded-lg bg-primary/10 px-3 text-[13px] font-medium whitespace-nowrap text-primary hover:bg-primary/20 @max-[256px]:px-2 @max-[256px]:text-xs'
-              title='Jump to the Current Month'
+              title='This Month'
               onClick={() => {
                 changeMonth(current);
                 monthTitle.current?.focus({ preventScroll: true });

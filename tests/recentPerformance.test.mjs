@@ -508,7 +508,7 @@ test('rating and streak are static mode-specific values independent of the perio
   history.error = true;
   history.retry = () => {};
   const failedHtml = renderToStaticMarkup(placeholder(renderCard()));
-  assert.match(failedHtml, /Try Again/);
+  assert.match(failedHtml, /Rating History Is Unavailable.*Try Again/);
   assert.doesNotMatch(failedHtml, /data-slot="skeleton"/);
   history.loadingOlder = false;
   history.error = false;
@@ -663,7 +663,7 @@ test('rating chart shows changes and flat lines, keeping the empty state for unr
   assert.match(render([], 1700), /data-slot="chart"/);
   assert.match(render([], 1700), /1,700 → 1,700/);
   assert.match(render([], 1700), /0 Points/);
-  assert.match(render([]), /No rating available/);
+  assert.match(render([]), /No Rating Available for This Format/);
 });
 
 test('rating markers show the first high and low in the selected chart period', () => {
