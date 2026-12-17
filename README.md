@@ -47,9 +47,9 @@ The application follows a clean, layered architecture:
 3. Choose All, Rapid, Blitz, Bullet, or Puzzles
 4. For games, choose All time, Last 7 days, Last 30 days, Last 90 days, or Last year
 
-A new search opens the format with the highest current rating, or All if
-the player has no rating. The overview starts on Last Year (365 days) and
-switches to All Time if that selection has no rated games in the past year.
+A new search opens All formats for Last Year (365 days). If there are no
+rated games across Rapid, Blitz and Bullet in that period, the overview
+falls back to All Time. Switching formats keeps the selected time period.
 Shared links with filters keep their selection.
 
 **Puzzles** shows the player's peak puzzle rating and its date in UTC,

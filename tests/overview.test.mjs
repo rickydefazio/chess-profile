@@ -259,7 +259,7 @@ test('overviewUrl and overviewSelection round-trip mode and period without confu
   );
 });
 
-test('new lookups resolve the top format and wait for its own year of games', () => {
+test('new lookups use All and fall back only when every format is inactive', () => {
   const router = {
     isReady: true, pathname: '/', asPath: '/?username=example',
     query: { username: 'example' },
@@ -275,7 +275,7 @@ test('new lookups resolve the top format and wait for its own year of games', ()
     react: { ...React, useEffect: effect => effect() },
     './ProfileHeader': () => null,
     '@/hooks/useRecentPerformance': (_, backfill) => {
-      loadOlder = typeof backfill === 'function' ? !!data && backfill(data) : backfill;
+      loadOlder = backfill;
       return { data, loadingOlder: loadOlder, error: !data };
     }
   }).default;
@@ -287,30 +287,22 @@ test('new lookups resolve the top format and wait for its own year of games', ()
   const render = () => ProfileCard({ profile: { username: 'example' }, stats });
   render();
   assert.equal(router.asPath, '/?username=example');
+  assert.equal(loadOlder, false);
+
+  // A Rapid draw counts even though the top-rated format, Blitz, is inactive.
   data = { periods: { 365: year } };
   render();
-  assert.equal(router.asPath, '/?username=example&mode=blitz');
-  assert.equal(loadOlder, true);
-
-  router.query = { username: 'example', mode: 'blitz', period: '365' };
-  render();
-  assert.equal(router.asPath, '/?username=example&mode=blitz&period=365');
-  assert.equal(loadOlder, false);
-
-  router.query = { username: 'example' };
-  router.asPath = '/?username=example';
-  year.chess_blitz = played;
-  render();
-  assert.equal(router.asPath, '/?username=example&mode=blitz&period=365');
-  assert.equal(loadOlder, false);
-
-  stats.calculatedStats.bestRating = null;
-  render();
   assert.equal(router.asPath, '/?username=example&period=365');
-  year.chess_rapid = year.chess_blitz = empty;
+  assert.equal(loadOlder, false);
+
+  year.chess_rapid = empty;
   render();
   assert.equal(router.asPath, '/?username=example&mode=all');
   assert.equal(loadOlder, false);
+
+  router.query = { username: 'example', period: '365' };
+  render();
+  assert.equal(router.asPath, '/?username=example&period=365');
 });
 
 test('ProfileCard syncs mode and period to the URL and passes the share URL to Copy Link', () => {

@@ -36,9 +36,9 @@ export default function Metric({
           </span>
         )}
       </span>
-      {detail && (
+      {(detail || value === null) && (
         <span className='mt-1 block text-xs text-balance text-muted-foreground @max-[8.5rem]:tracking-tight @min-[10rem]:text-sm'>
-          {detail}
+          {detail ?? <Skeleton className='h-lh w-24 max-w-full' />}
         </span>
       )}
     </div>
