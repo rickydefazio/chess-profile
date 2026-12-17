@@ -3,13 +3,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
-  Profile,
+  GameMode,
+  GameType,
+  IWinStreak,
   RecordStats,
-  StatsWithCalculated,
-  TimePeriod,
-  WinStreaks
+  TimePeriod
 } from '@/types';
-import { calculatePerformance } from '@/utils/calculateStats';
+import { calculatePerformance, getPeakRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 import isGameType, { GAME_TYPES } from '@/utils/isGameType';
 import {
@@ -17,6 +17,8 @@ import {
   overviewSelection,
   overviewUrl
 } from '@/utils/overview';
+import type { ProfileResponse } from '@/utils/playerRequests';
+import { DAY } from '@/utils/ratingHistory';
 import {
   CalendarDays,
   ChartArea,
@@ -37,6 +39,56 @@ import Performance from './Performance';
 import ProfileHeader from './ProfileHeader';
 import { ChartSkeleton } from './ProfileSkeleton';
 import { Skeleton } from './ui/skeleton';
+
+function formatPeak(best: GameMode['best'] | null, mode?: GameType) {
+  if (best?.rating == null) return 'No peak recorded';
+  const peak = mode
+    ? formatGameTypes(mode)
+    : `Peak ${best.rating.toLocaleString('en-US')}`;
+  if (!best.date) return peak;
+  const date = new Date(best.date * 1000);
+  if (Number.isNaN(date.getTime())) return peak;
+  const month = date.toLocaleDateString('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  });
+  return `${peak} · ${month}`;
+}
+
+const ordinals = new Intl.PluralRules('en-US', { type: 'ordinal' });
+const suffixes: Record<string, string> = { one: 'st', two: 'nd', few: 'rd' };
+
+function formatStreakStart(streak?: IWinStreak | null) {
+  if (!streak) return 'Unavailable';
+  if (streak.current === 0) return 'No active streak';
+  if (!streak.since) return;
+  const date = new Date(streak.since * 1000);
+  if (Number.isNaN(date.getTime())) return;
+  const month = date.toLocaleDateString('en-US', {
+    month: 'short',
+    timeZone: 'UTC'
+  });
+  const day = date.getUTCDate();
+  const suffix = suffixes[ordinals.select(day)] ?? 'th';
+  return `Since ${month} ${day}${suffix}, ${date.getUTCFullYear()}`;
+}
+
+function formatGamesPerDay(
+  games: number,
+  period: TimePeriod,
+  timestamp: number,
+  joined?: number
+) {
+  let days = Number(period);
+  if (period === 'all') {
+    if (!joined || !timestamp || joined > timestamp) return 'All time';
+    days = Math.max(1, (timestamp - joined) / DAY);
+  }
+  const average = games / days;
+  if (average > 0 && average < 0.05) return '<0.1 per day';
+  return `${average.toFixed(1)} per day`;
+}
 
 function RatingPlaceholder({ retry }: { retry?: () => void }) {
   return (
@@ -72,17 +124,12 @@ const RatingChart = dynamic(() => import('./RatingChart'), {
 
 const options = { shallow: true, scroll: false };
 
-interface ProfileCardProps {
-  profile: Profile;
-  stats: StatsWithCalculated;
-  winStreaks: WinStreaks | null;
-}
-
 export default function ProfileCard({
   profile,
   stats,
-  winStreaks
-}: ProfileCardProps) {
+  winStreaks,
+  timestamp
+}: ProfileResponse) {
   const router = useRouter();
   const {
     username: routeUsername,
@@ -208,8 +255,9 @@ export default function ProfileCard({
   const performance = performanceReady
     ? calculatePerformance(filteredRecords)
     : null;
-  const rating =
-    selectedMode === 'all' ? undefined : stats[selectedMode]?.last.rating;
+  const modeStats = selectedMode === 'all' ? undefined : stats[selectedMode];
+  const rating = modeStats?.last.rating;
+  const peak = selectedMode === 'all' ? getPeakRating(stats) : null;
   const bestRating = stats.calculatedStats?.bestRating ?? null;
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
@@ -223,8 +271,9 @@ export default function ProfileCard({
         {selectedMode === 'all' ? (
           <>
             <Metric
-              label='Top Rating'
-              value={bestRating?.rating.toLocaleString('en-US') ?? '—'}
+              label='Peak Rating'
+              value={peak?.rating.toLocaleString('en-US') ?? '—'}
+              detail={formatPeak(peak, peak?.type)}
               icon={Trophy}
               color='text-secondary'
             />
@@ -232,6 +281,11 @@ export default function ProfileCard({
               label='Top Format'
               value={
                 bestRating ? (formatGameTypes(bestRating.type) ?? '—') : '—'
+              }
+              detail={
+                bestRating
+                  ? `Current rating ${bestRating.rating.toLocaleString('en-US')}`
+                  : 'No rating recorded'
               }
               icon={bestRating ? modeIcons[bestRating.type] : modeIcons.all}
               color='text-accent'
@@ -242,12 +296,14 @@ export default function ProfileCard({
             <Metric
               label='Rating'
               value={rating?.toLocaleString('en-US') ?? '—'}
+              detail={formatPeak(modeStats?.best)}
               icon={ChartNoAxesColumn}
               color='text-secondary'
             />
             <Metric
               label='Win Streak'
               value={winStreak?.current.toString() ?? '—'}
+              detail={formatStreakStart(winStreak)}
               icon={Flame}
               filled={!!winStreak && winStreak.current >= 3}
               color='text-accent'
@@ -261,6 +317,16 @@ export default function ProfileCard({
               ? null
               : (performance?.totalGames.toLocaleString('en-US') ?? '—')
           }
+          detail={
+            performance
+              ? formatGamesPerDay(
+                  performance.totalGames,
+                  selectedPeriod,
+                  timestamp,
+                  profile.joined
+                )
+              : undefined
+          }
           icon={Swords}
           color='text-foreground'
         />
@@ -273,14 +339,19 @@ export default function ProfileCard({
                 ? '—'
                 : `${performance.winPercentage.toFixed(1)}%`
           }
+          detail={
+            performance
+              ? `${performance.wins.toLocaleString('en-US')} ${performance.wins === 1 ? 'win' : 'wins'}`
+              : undefined
+          }
           icon={Percent}
           color='text-info'
         />
       </section>
       <p className='text-xs text-muted-foreground sm:text-sm'>
         {selectedMode === 'all'
-          ? 'Top rating and top format reflect the highest current rating and are independent of the date filter.'
-          : 'Current rating and win streak are independent of the date filter.'}
+          ? 'Peak rating reflects your all-time best. Top format reflects your highest current rating. Both are independent of the date filter.'
+          : 'Ratings and win streak are independent of the date filter.'}
       </p>
       {selectedMode === 'all' && (
         <Card

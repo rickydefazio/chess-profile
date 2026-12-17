@@ -56,7 +56,7 @@ export default function ProfileSkeleton() {
         </div>
         <div className='grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-4'>
           <Metric
-            label='Top Rating'
+            label='Peak Rating'
             icon={Trophy}
             color='text-secondary'
             value={null}

@@ -3,8 +3,8 @@ import ProfileCard from '@/components/ProfileCard';
 import ProfileSkeleton from '@/components/ProfileSkeleton';
 import Search from '@/components/Search';
 import useRouteUsername from '@/hooks/useRouteUsername';
-import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import { pageTitle } from '@/utils/pageTitle';
+import type { ProfileResponse } from '@/utils/playerRequests';
 import Head from 'next/head';
 import { useState } from 'react';
 
@@ -25,13 +25,11 @@ export default function Home() {
 function Overview({ username }: { username: string }) {
   const [isLoading, setIsLoading] = useState(!!username);
   const [notFound, setNotFound] = useState(false);
-  const [winStreaks, setWinStreaks] = useState<WinStreaks | null>(null);
-  const [profile, setProfile] = useState<Profile>();
-  const [stats, setStats] = useState<StatsWithCalculated>();
+  const [player, setPlayer] = useState<ProfileResponse>();
 
   const showDashboard = !!username && !notFound;
   const title = showDashboard
-    ? pageTitle('Overview', profile?.username || username)
+    ? pageTitle('Overview', player?.profile.username || username)
     : pageTitle();
 
   return (
@@ -81,25 +79,15 @@ function Overview({ username }: { username: string }) {
               )
             }
             setIsLoading={setIsLoading}
-            setProfile={setProfile}
-            setStats={setStats}
+            setPlayer={setPlayer}
             setNotFound={setNotFound}
-            setWinStreaks={setWinStreaks}
           />
         </div>
 
         {isLoading ? (
           <ProfileSkeleton />
         ) : (
-          profile &&
-          stats && (
-            <ProfileCard
-              key={profile.username}
-              profile={profile}
-              stats={stats}
-              winStreaks={winStreaks}
-            />
-          )
+          player && <ProfileCard key={player.profile.username} {...player} />
         )}
       </main>
     </>

@@ -65,7 +65,7 @@ test('Overview sets default title on landing/not-found and player title when vie
   assert.equal(
     renderHome(
       { username: 'rdefazio' },
-      { stateOverrides: [false, false, null, { username: 'RDeFazio' }] }
+      { stateOverrides: [false, false, { profile: { username: 'RDeFazio' } }] }
     ),
     'RDeFazio · Overview | Chess Profile'
   );
