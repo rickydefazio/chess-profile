@@ -1,11 +1,11 @@
-import { ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
-import { useState } from 'react';
-import type { GameType } from '@/types';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { Archive } from '@/hooks/useCompareArchive';
 import type { ComparePlayer } from '@/hooks/useCompareProfile';
+import type { GameType } from '@/types';
 import { forecast, headToHead, type Period } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
+import { useState } from 'react';
 import { ArchiveError, Meetings } from './GameList';
 
 type Match = { first: ComparePlayer; second: ComparePlayer; mode: GameType };
@@ -91,7 +91,7 @@ export function Forecast({ first, second, mode }: Match) {
           aria-label='How the 10-game forecast works'
           onClick={() => setExplain(!explain)}
         >
-          10 games <Info size={15} />
+          10 Games <Info size={15} />
         </button>
       </div>
       {points ? (
