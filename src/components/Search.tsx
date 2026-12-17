@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Profile, StatsWithCalculated, WinStreaks } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
-import { CircleAlert, SearchIcon } from 'lucide-react';
+import { CircleAlert, History, SearchIcon, X } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
 import { fetchProfile } from '@/utils/playerRequests';
+import {
+  clearRecentPlayers,
+  readRecentPlayers,
+  rememberPlayer,
+  removeRecentPlayer
+} from '@/utils/recentPlayers';
 
 interface UsernameSearchProps {
   selectedUsername: string;
@@ -112,11 +118,11 @@ export function UsernameSearch({
     setUsername(e.target.value.trimStart().trimEnd());
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const cleanedUsername = cleanUsername(username);
+  const search = async (value: string) => {
+    const cleanedUsername = cleanUsername(value);
     if (!cleanedUsername || isLoading || !router.isReady) return;
 
+    rememberPlayer(cleanedUsername);
     if (cleanedUsername === selectedUsername) {
       setUsername(selectedUsername);
       onRepeat?.();
@@ -136,7 +142,10 @@ export function UsernameSearch({
   return (
     <form
       role='search'
-      onSubmit={handleSubmit}
+      onSubmit={event => {
+        event.preventDefault();
+        void search(username);
+      }}
       className={compact ? 'w-full sm:max-w-xs' : 'min-h-20 w-full max-w-md'}
     >
       <InputGroup
@@ -191,6 +200,61 @@ export function UsernameSearch({
           <span>{error}</span>
         </p>
       )}
+      {!compact && !selectedUsername && <RecentPlayers onSelect={search} />}
     </form>
+  );
+}
+
+function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
+  const [players, setPlayers] = useState(readRecentPlayers);
+  if (!players.length) return null;
+
+  return (
+    <div role='group' aria-labelledby='recent-players' className='mt-5'>
+      <div className='flex items-center justify-center gap-3 text-sm font-medium'>
+        <span
+          id='recent-players'
+          className='flex items-center gap-1.5 text-foreground/75'
+        >
+          <History aria-hidden className='size-4' />
+          Recently viewed
+        </span>
+        <span aria-hidden className='h-3.5 w-px bg-foreground/20' />
+        <button
+          type='button'
+          onClick={() => setPlayers(clearRecentPlayers())}
+          className='-mx-1 rounded px-1 py-2 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring'
+        >
+          Clear all
+        </button>
+      </div>
+      <div className='mt-1.5 flex flex-wrap justify-center gap-2'>
+        {players.map(player => (
+          <div
+            key={player}
+            className='flex max-w-full items-center rounded-full border border-secondary/25 bg-secondary/10 text-sm font-medium'
+          >
+            <button
+              type='button'
+              onClick={() => onSelect(player)}
+              className='truncate rounded-l-full py-2 pl-2.5 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
+            >
+              <span aria-hidden className='text-secondary'>
+                @
+              </span>
+              {player}
+            </button>
+            <button
+              type='button'
+              aria-label={`Remove ${player} from recently viewed`}
+              onClick={() => setPlayers(removeRecentPlayer(player))}
+              className='mr-0.5 grid size-8 shrink-0 place-items-center rounded-full text-foreground/65 transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
+            >
+              <X aria-hidden className='size-4' />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
