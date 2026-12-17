@@ -8,8 +8,8 @@ import cleanUsername from './cleanUsername';
 import { calculatePerformance } from './calculateStats';
 import { GAME_TYPES } from './isGameType';
 
-export const ALL_FORMATS_NOTE =
-  'Peak rating reflects your all-time best. Top format reflects your highest current rating. Both are independent of the date filter.';
+export const FORMAT_NOTE =
+  'Ratings and win streak are independent of the date filter.';
 
 export const OVERVIEW_PERIODS = [
   ['all', 'All Time'],
@@ -42,8 +42,13 @@ export function overviewSelection(query: Record<string, unknown>): {
   return { username, mode, period };
 }
 
-export function defaultPeriod(year?: RecordStats): TimePeriod {
-  return year && calculatePerformance(year).totalGames === 0 ? 'all' : '365';
+export function defaultPeriod(
+  mode: OverviewMode,
+  year?: RecordStats
+): TimePeriod {
+  if (!year || mode === 'puzzles') return '365';
+  const records = mode === 'all' ? year : { [mode]: year[mode] };
+  return calculatePerformance(records).totalGames === 0 ? 'all' : '365';
 }
 
 export function overviewUrl(
