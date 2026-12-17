@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DateTime } from 'luxon';
+import { useRef } from 'react';
 import type { HistoryGame } from '@/types';
 import { breakdown, gameCount, labels } from '@/utils/history';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -88,19 +89,19 @@ function RecordBar({ games }: { games: HistoryGame[] }) {
 interface ActivityProps {
   status: 'loading' | 'error' | 'ready';
   month: DateTime;
-  latest: boolean;
+  current: DateTime;
   open: boolean;
   daily: Map<number, HistoryGame[]>;
   period: HistoryGame[];
   day: number | null;
-  changeMonth: (offset: number) => void;
+  changeMonth: (month: DateTime) => void;
   selectDay: (day: number | null) => void;
 }
 
 export default function Activity({
   status,
   month,
-  latest,
+  current,
   open,
   daily,
   period,
@@ -109,6 +110,8 @@ export default function Activity({
   selectDay
 }: ActivityProps) {
   const title = month.toFormat('LLLL yyyy');
+  const monthTitle = useRef<HTMLSpanElement>(null);
+  const isPast = month < current;
   return (
     <section
       aria-label='Activity and Results'
@@ -124,13 +127,17 @@ export default function Activity({
             previous={
               month.toFormat('yyyy-MM') === '2000-01'
                 ? undefined
-                : () => changeMonth(-1)
+                : () => changeMonth(month.minus({ months: 1 }))
             }
-            next={latest ? undefined : () => changeMonth(1)}
+            next={
+              isPast ? () => changeMonth(month.plus({ months: 1 })) : undefined
+            }
           />
-          <span aria-live='polite'>{title}</span>
+          <span ref={monthTitle} tabIndex={-1} aria-live='polite'>
+            {title}
+          </span>
         </div>
-        <div className='mt-3 mb-4 grid grid-cols-7 gap-1'>
+        <div className='mt-3 grid grid-cols-7 gap-1'>
           {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
             <span
               key={d}
@@ -184,12 +191,26 @@ export default function Activity({
             );
           })}
         </div>
-        <div className='flex items-center justify-center gap-1.5 border-b pb-4 text-xs text-[#c0c0ce]'>
-          Fewer
-          {levels.slice(1).map(level => (
-            <span key={level} className={`size-3 rounded-[3px] ${level}`} />
-          ))}
-          More
+        <div className='@container flex min-h-12 flex-wrap items-center justify-center gap-2 border-b'>
+          <div className='flex items-center gap-1.5 text-xs text-[#c0c0ce] @max-[256px]:gap-1'>
+            Fewer
+            {levels.slice(1).map(level => (
+              <span key={level} className={`size-3 rounded-[3px] ${level}`} />
+            ))}
+            More
+          </div>
+          {isPast && (
+            <button
+              className='ml-auto h-8 rounded-lg bg-primary/10 px-3 text-[13px] font-medium whitespace-nowrap text-primary hover:bg-primary/20 @max-[256px]:px-2 @max-[256px]:text-xs'
+              title='Jump to the current month'
+              onClick={() => {
+                changeMonth(current);
+                monthTitle.current?.focus({ preventScroll: true });
+              }}
+            >
+              This Month
+            </button>
+          )}
         </div>
       </div>
       {status === 'loading' ? (
