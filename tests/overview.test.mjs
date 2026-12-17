@@ -28,7 +28,7 @@ test('a profile URL shows the Overview loading state before the fetch starts', (
   assert.match(html, /Player Overview/);
   assert.match(html, /value="example"/);
   assert.match(html, /aria-label="Loading profile"/);
-  assert.match(html, /data-slot="skeleton".*Peak Rating.*Top Format.*Games.*Win Rate.*Rating History.*Performance/);
+  assert.match(html, /data-slot="skeleton".*Rating.*Win Streak.*Games.*Win Rate.*Rating History.*Performance/);
   assert.doesNotMatch(html, /Explore any|role="progressbar"/);
 });
 
@@ -259,7 +259,7 @@ test('overviewUrl and overviewSelection round-trip mode and period without confu
   );
 });
 
-test('new lookups use All and fall back only when every format is inactive', () => {
+test('new lookups resolve the top format and wait for its own year of games', () => {
   const router = {
     isReady: true, pathname: '/', asPath: '/?username=example',
     query: { username: 'example' },
@@ -275,7 +275,7 @@ test('new lookups use All and fall back only when every format is inactive', () 
     react: { ...React, useEffect: effect => effect() },
     './ProfileHeader': () => null,
     '@/hooks/useRecentPerformance': (_, backfill) => {
-      loadOlder = backfill;
+      loadOlder = typeof backfill === 'function' ? !!data && backfill(data) : backfill;
       return { data, loadingOlder: loadOlder, error: !data };
     }
   }).default;
@@ -287,22 +287,30 @@ test('new lookups use All and fall back only when every format is inactive', () 
   const render = () => ProfileCard({ profile: { username: 'example' }, stats });
   render();
   assert.equal(router.asPath, '/?username=example');
-  assert.equal(loadOlder, false);
-
-  // A Rapid draw counts even though the top-rated format, Blitz, is inactive.
   data = { periods: { 365: year } };
   render();
-  assert.equal(router.asPath, '/?username=example&period=365');
+  assert.equal(router.asPath, '/?username=example&mode=blitz');
+  assert.equal(loadOlder, true);
+
+  router.query = { username: 'example', mode: 'blitz', period: '365' };
+  render();
+  assert.equal(router.asPath, '/?username=example&mode=blitz&period=365');
   assert.equal(loadOlder, false);
 
-  year.chess_rapid = empty;
+  router.query = { username: 'example' };
+  router.asPath = '/?username=example';
+  year.chess_blitz = played;
+  render();
+  assert.equal(router.asPath, '/?username=example&mode=blitz&period=365');
+  assert.equal(loadOlder, false);
+
+  stats.calculatedStats.bestRating = null;
+  render();
+  assert.equal(router.asPath, '/?username=example&period=365');
+  year.chess_rapid = year.chess_blitz = empty;
   render();
   assert.equal(router.asPath, '/?username=example&mode=all');
   assert.equal(loadOlder, false);
-
-  router.query = { username: 'example', period: '365' };
-  render();
-  assert.equal(router.asPath, '/?username=example&period=365');
 });
 
 test('ProfileCard syncs mode and period to the URL and passes the share URL to Copy Link', () => {

@@ -13,8 +13,8 @@ import { calculatePerformance, getPeakRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 import isGameType, { GAME_TYPES } from '@/utils/isGameType';
 import {
-  ALL_FORMATS_NOTE,
   defaultPeriod,
+  FORMAT_NOTE,
   OVERVIEW_PERIODS,
   overviewSelection,
   overviewUrl
@@ -138,7 +138,7 @@ export default function ProfileCard({
   const bestRating = stats.calculatedStats?.bestRating ?? null;
   // Older shared links omit All or All Time, so either filter pins the view.
   const automatic = router.query.mode == null && router.query.period == null;
-  const selectedMode = selection.mode;
+  const selectedMode = automatic ? (bestRating?.type ?? 'all') : selection.mode;
 
   const {
     data: recentPerformance,
@@ -147,10 +147,13 @@ export default function ProfileCard({
     retry
   } = useRecentPerformance(
     profile,
-    isGameType(selectedMode) && selection.period === 'all'
+    isGameType(selectedMode) &&
+      (automatic
+        ? data => defaultPeriod(selectedMode, data.periods['365']) === 'all'
+        : selection.period === 'all')
   );
   const selectedPeriod = automatic
-    ? defaultPeriod(recentPerformance?.periods['365'])
+    ? defaultPeriod(selectedMode, recentPerformance?.periods['365'])
     : selection.period;
   const pending = automatic && !recentPerformance;
   const canonical = overviewUrl(activeUsername, selectedMode, selectedPeriod);
@@ -359,8 +362,8 @@ export default function ProfileCard({
       </section>
       <p className='text-xs text-muted-foreground sm:text-sm'>
         {selectedMode === 'all'
-          ? ALL_FORMATS_NOTE
-          : 'Ratings and win streak are independent of the date filter.'}
+          ? 'Peak rating reflects your all-time best. Top format reflects your highest current rating. Both are independent of the date filter.'
+          : FORMAT_NOTE}
       </p>
       {selectedMode === 'all' && (
         <Card

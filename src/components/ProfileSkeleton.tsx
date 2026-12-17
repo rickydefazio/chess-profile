@@ -1,5 +1,5 @@
-import { ALL_FORMATS_NOTE } from '@/utils/overview';
-import { LayoutGrid, Percent, Swords, Trophy } from 'lucide-react';
+import { FORMAT_NOTE } from '@/utils/overview';
+import { ChartNoAxesColumn, Flame, Percent, Swords } from 'lucide-react';
 import Metric from './Metric';
 import Performance from './Performance';
 import { Card } from './ui/card';
@@ -57,14 +57,14 @@ export default function ProfileSkeleton() {
         </div>
         <div className='grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-4'>
           <Metric
-            label='Peak Rating'
-            icon={Trophy}
+            label='Rating'
+            icon={ChartNoAxesColumn}
             color='text-secondary'
             value={null}
           />
           <Metric
-            label='Top Format'
-            icon={LayoutGrid}
+            label='Win Streak'
+            icon={Flame}
             color='text-accent'
             value={null}
           />
@@ -81,11 +81,14 @@ export default function ProfileSkeleton() {
             value={null}
           />
         </div>
-        <p className='invisible text-xs sm:text-sm'>{ALL_FORMATS_NOTE}</p>
+        <p className='invisible text-xs sm:text-sm'>{FORMAT_NOTE}</p>
         <Card className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'>
-          <h2 className='text-lg font-semibold tracking-tight'>
-            Rating History
-          </h2>
+          <div className='h-12'>
+            <h2 className='text-lg font-semibold tracking-tight'>
+              Rating History
+            </h2>
+            <Skeleton className='mt-1 h-3 w-40' />
+          </div>
           <ChartSkeleton />
         </Card>
         <Performance summary={null} />
