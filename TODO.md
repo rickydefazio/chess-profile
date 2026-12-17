@@ -2,10 +2,6 @@
 
 ## Overview (`/`)
 
-- [x] **Chart high/low markers** — Add Recharts `ReferenceDot`s at the max and min rating in `RatingChart.tsx` for the selected period.
-- [ ] **Career peak rating per mode** — Add Chess.com's `best: { rating, date, game }` to the `GameMode` type, confirm `/api/profile` keeps it in Firestore, and show "Peak 1,720 · Mar 2024" under Rating.
-- [x] **Recently viewed players** — Store the last 5 searched usernames in `localStorage` and show them as chips under the search box on empty Overview and History screens.
-
 ## History (`/history`)
 
 - [ ] **"Today" / current month button** — Jump back to the current month, shown only when `month < current`.
