@@ -32,7 +32,7 @@ export default function Navigation() {
       >
         <Link
           href='/'
-          aria-label='Chess Profile home'
+          aria-label='Chess Profile Home'
           className='flex shrink-0 items-center gap-3 rounded-xl text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring'
         >
           <span className='grid size-9 place-items-center rounded-xl bg-linear-to-br from-primary to-secondary text-navigation sm:size-10'>

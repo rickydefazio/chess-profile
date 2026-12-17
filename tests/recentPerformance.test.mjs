@@ -481,7 +481,7 @@ test('rating and streak are static mode-specific values independent of the perio
   for (const [key, count, detail] of [
     ['chess_rapid', 3, 'Since Dec 5th, 2026'],
     ['chess_blitz', 1, 'Since Dec 21st, 2026'],
-    ['chess_bullet', 0, 'No active streak']
+    ['chess_bullet', 0, 'No Active Streak']
   ]) {
     select(key);
     assert.equal(prompt(), undefined);
@@ -508,7 +508,7 @@ test('rating and streak are static mode-specific values independent of the perio
   history.error = true;
   history.retry = () => {};
   const failedHtml = renderToStaticMarkup(placeholder(renderCard()));
-  assert.match(failedHtml, /Try again/);
+  assert.match(failedHtml, /Rating History Is Unavailable.*Try Again/);
   assert.doesNotMatch(failedHtml, /data-slot="skeleton"/);
   history.loadingOlder = false;
   history.error = false;
@@ -656,14 +656,14 @@ test('rating chart shows changes and flat lines, keeping the empty state for unr
   const chart = render([1250, 1200]);
   assert.match(chart, />Rating History<\/h2>/);
   assert.match(chart, /data-slot="chart"/);
-  assert.match(chart, /\+50 points/);
+  assert.match(chart, /\+50 Points/);
   assert.match(chart, /1,200 → 1,250/);
-  assert.match(render([1200, 1250]), /-50 points/);
+  assert.match(render([1200, 1250]), /-50 Points/);
   assert.match(render([1250]), /1,250 → 1,250/);
   assert.match(render([], 1700), /data-slot="chart"/);
   assert.match(render([], 1700), /1,700 → 1,700/);
-  assert.match(render([], 1700), /0 points/);
-  assert.match(render([]), /No rating available/);
+  assert.match(render([], 1700), /0 Points/);
+  assert.match(render([]), /No Rating Available for This Format/);
 });
 
 test('rating markers show the first high and low in the selected chart period', () => {
@@ -880,7 +880,7 @@ test('all-time charts render cached ratings oldest first and keep shorter window
   }));
   assert.match(render('all'), /1,000 → 1,300/);
   assert.match(render('7'), /1,300 → 1,300/);
-  assert.match(render('all'), /\+300 points/);
+  assert.match(render('all'), /\+300 Points/);
   assert.equal(history[0].before, '2025-01');
 });
 

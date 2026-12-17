@@ -7,7 +7,7 @@ export default function Document() {
         <meta charSet='utf-8' />
         <meta
           name='description'
-          content='Chess profile created from chess.com data'
+          content='Chess Profile created from Chess.com data'
         />
         <meta name='keywords' content='chess, profile, stats' />
         <meta name='author' content='Ricky DeFazio' />
@@ -16,7 +16,7 @@ export default function Document() {
         <meta property='og:title' content='Chess Profile' />
         <meta
           property='og:description'
-          content='Chess profile created from chess.com data'
+          content='Chess Profile created from Chess.com data'
         />
         <meta
           property='og:image'

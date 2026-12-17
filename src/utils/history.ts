@@ -76,7 +76,11 @@ export function selectGames(
 }
 
 export function gameCount(n: number) {
-  return n + ' game' + (n === 1 ? '' : 's');
+  return n + (n === 1 ? ' Game' : ' Games');
+}
+
+export function moveCount(n: number) {
+  return n + (n === 1 ? ' Move' : ' Moves');
 }
 
 export const outcomes = ['win', 'draw', 'loss'] as const;

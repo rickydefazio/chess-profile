@@ -87,7 +87,7 @@ test('All view shows the career peak and current leader independently of the per
   const stats = { ...baseStats, calculatedStats: calculateStats(baseStats) };
 
   const allTimeHtml = renderProfileCard(stats);
-  const leaders = /Peak Rating.*>1,720<.*>Bullet · Mar 2024<.*Top Format.*>Blitz<.*>Current rating 1,642</;
+  const leaders = /Peak Rating.*>1,720<.*>Bullet · Mar 2024<.*Top Format.*>Blitz<.*>Current Rating 1,642</;
   assert.match(allTimeHtml, leaders);
   assert.match(allTimeHtml, /Games.*>70<.*Win Rate.*>54\.3%</);
   assert.match(allTimeHtml, /Both are independent of the date filter\./);
@@ -100,7 +100,7 @@ test('All view shows the career peak and current leader independently of the per
     }
   });
   assert.match(weeklyHtml, leaders);
-  assert.match(weeklyHtml, /Games.*>4<.*>0\.6 per day<.*Win Rate.*>75\.0%<.*>3 wins</);
+  assert.match(weeklyHtml, /Games.*>4<.*>0\.6 Per Day<.*Win Rate.*>75\.0%<.*>3 Wins</);
 
   const blitzHtml = renderProfileCard(stats, { mode: 'chess_blitz' });
   assert.doesNotMatch(blitzHtml, /Peak Rating|Top Format/);
@@ -122,7 +122,7 @@ test('Rating shows the selected career peak in UTC regardless of the period', ()
     assert.match(html, />Rating<.*>1,584<.*>Peak 1,720 · Mar 2024<.*Win Streak/);
   }
   assert.match(renderProfileCard(stats, { mode: 'chess_blitz' }), />Peak 1,390</);
-  assert.doesNotMatch(renderProfileCard(stats, { mode: 'chess_bullet' }), /Peak/);
+  assert.match(renderProfileCard(stats, { mode: 'chess_bullet' }), />No Peak Recorded</);
   assert.match(renderProfileCard(stats), /Peak Rating.*>1,720<.*>Rapid · Mar 2024</);
 });
 
@@ -130,11 +130,11 @@ test('All view handles missing peaks and current ratings independently', () => {
   const calculateStats = loadTs('src/utils/calculateStats.ts').default;
   const stats = { calculatedStats: calculateStats({}) };
   const html = renderProfileCard(stats);
-  assert.match(html, /Peak Rating.*>—<.*No peak recorded.*Top Format.*>—<.*No rating recorded.*Games.*>0<.*Win Rate.*>—</);
+  assert.match(html, /Peak Rating.*>—<.*No Peak Recorded.*Top Format.*>—<.*No Rating Recorded.*Games.*>0<.*Win Rate.*>—</);
   const rapid = { last: { rating: 1200 }, record: { win: 0, loss: 1, draw: 0 } };
   const current = { chess_rapid: rapid };
   const currentOnly = renderProfileCard({ ...current, calculatedStats: calculateStats(current) });
-  assert.match(currentOnly, /No peak recorded.*Top Format.*>Rapid<.*Current rating 1,200/);
+  assert.match(currentOnly, /No Peak Recorded.*Top Format.*>Rapid<.*Current Rating 1,200/);
 });
 
 test('tied peaks follow format order and a missing date leaves just the format', () => {
@@ -153,11 +153,12 @@ test('All Time uses account age and handles short, inactive and undated accounts
   const render = (days, mode = 'all') => renderProfileCard(stats, {
     mode, timestamp, joined: days == null ? undefined : timestamp - days * 86400
   });
-  assert.match(render(10), />32<.*>3\.2 per day<.*>29 wins</);
-  assert.match(render(10, 'chess_rapid'), />4<.*>0\.4 per day<.*>1 win</);
-  assert.match(render(0), />32\.0 per day</);
-  assert.match(render(1000), />&lt;0\.1 per day</);
-  assert.doesNotMatch(render(), /per day|Infinity|NaN/);
+  assert.match(render(10), />32<.*>3\.2 Per Day<.*>29 Wins</);
+  assert.match(render(10, 'chess_rapid'), />4<.*>0\.4 Per Day<.*>1 Win</);
+  assert.match(render(0), />32\.0 Per Day</);
+  assert.match(render(1000), />&lt;0\.1 Per Day</);
+  assert.match(render(), /Games.*>32<.*>All Time</);
+  assert.doesNotMatch(render(), /Per Day|Infinity|NaN/);
 });
 
 test('Overview distinguishes no wins, no games and unavailable statistics', () => {
@@ -169,10 +170,10 @@ test('Overview distinguishes no wins, no games and unavailable statistics', () =
     ...options,
     recentPeriods: { 30: { chess_rapid: { record: { win: 0, draw: 0, loss } } } }
   });
-  assert.match(render(12), />No peak recorded<.*>No active streak<.*>0\.4 per day<.*>0\.0%<.*>0 wins</);
-  assert.match(render(0), />0\.0 per day<.*Win Rate.*>—<.*>0 wins</);
+  assert.match(render(12), />No Peak Recorded<.*>No Active Streak<.*>0\.4 Per Day<.*>0\.0%<.*>0 Wins</);
+  assert.match(render(0), />0\.0 Per Day<.*Win Rate.*>—<.*>0 Wins</);
   const unavailable = renderProfileCard({}, { ...options, winStreaks: null });
-  assert.doesNotMatch(unavailable, /No active streak|per day|0 wins/);
+  assert.doesNotMatch(unavailable, /No Active Streak|Per Day|0 Wins/);
 });
 
 test('Puzzles shows the peak rating and best Rush run independently of game history', () => {
@@ -187,8 +188,8 @@ test('Puzzles shows the peak rating and best Rush run independently of game hist
     }
   });
   assert.match(html, />Puzzles<.*Highest Rated.*>1,937<.*Dec 9, 2026/);
-  assert.match(html, /Best Puzzle Rush.*>28<.*31 attempts/);
-  assert.doesNotMatch(html, /Time Period|Rating History|Win Streak|Win Rate|Performance|1,486|22 attempts/);
+  assert.match(html, /Best Puzzle Rush.*>28<.*31 Attempts/);
+  assert.doesNotMatch(html, /Time Period|Rating History|Win Streak|Win Rate|Performance|1,486|22 Attempts/);
 });
 
 test('Puzzles distinguishes missing records from a zero score', () => {
@@ -196,7 +197,7 @@ test('Puzzles distinguishes missing records from a zero score', () => {
   assert.equal(empty.match(/>—</g)?.length, 2);
   const partial = renderPuzzles({ puzzle_rush: { best: { score: 0 } } });
   assert.match(partial, /Highest Rated.*>—<.*Best Puzzle Rush.*>0</);
-  assert.doesNotMatch(partial, /attempts|Invalid Date/);
+  assert.doesNotMatch(partial, /Attempts|Invalid Date/);
 });
 
 test('the shared format selector keeps puzzles exclusive to Overview', () => {
@@ -411,7 +412,7 @@ function renderProfileHeader(profile) {
   return renderToStaticMarkup(createElement(ProfileHeader, { profile }));
 }
 
-test('ProfileHeader shows Member since next to Last online when joined is present', () => {
+test('ProfileHeader shows Member Since next to Last Online when joined is present', () => {
   const html = renderProfileHeader({
     username: 'hikaru',
     name: 'Hikaru Nakamura',
@@ -420,11 +421,11 @@ test('ProfileHeader shows Member since next to Last online when joined is presen
     last_online: Date.UTC(2026, 11, 14, 12, 0, 0) / 1000,
     joined: Date.UTC(2014, 0, 15, 12, 0, 0) / 1000
   });
-  assert.match(html, /Last online .*Member since Jan 2014/);
+  assert.match(html, /<time[^>]*capitalize[^>]*>.*Last Online .*Member Since Jan 2014/);
   assert.match(html, /dateTime="2014-01-15"|datetime="2014-01-15"/);
 });
 
-test('ProfileHeader omits Member since when joined is missing or invalid', () => {
+test('ProfileHeader omits Member Since when joined is missing or invalid', () => {
   for (const joined of [undefined, 0, Number.NaN]) {
     const html = renderProfileHeader({
       username: 'example',
@@ -432,6 +433,6 @@ test('ProfileHeader omits Member since when joined is missing or invalid', () =>
       url: 'https://www.chess.com/member/example',
       joined
     });
-    assert.doesNotMatch(html, /Member since|Invalid DateTime/);
+    assert.doesNotMatch(html, /Member Since|Invalid DateTime/);
   }
 });

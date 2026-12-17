@@ -117,7 +117,7 @@ function Archive({ username }: { username: string }) {
         <button
           onClick={() => setEditing(!editing)}
           aria-expanded={editing}
-          aria-label={`Change player @${username}`}
+          aria-label={`Change Player @${username}`}
           className='flex min-w-0 items-center gap-2 rounded-full text-[13px] font-medium text-[#c0c0ce] hover:text-primary sm:text-sm'
         >
           <span
@@ -126,7 +126,7 @@ function Archive({ username }: { username: string }) {
           >
             {username.slice(0, 2)}
           </span>
-          <span className='truncate' title={username}>
+          <span className='truncate' title={`@${username}`}>
             @{username}
           </span>
         </button>
@@ -225,14 +225,14 @@ function Archive({ username }: { username: string }) {
               className='rounded text-[17px] font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring'
             >
               {day ? month.monthLong + ' ' + day : 'Games'}{' '}
-              <span className='ml-1 text-[13px] font-normal text-[#c0c0ce]'>
-                {games && total}
+              <span className='ml-1 text-[13px] font-normal whitespace-nowrap text-[#c0c0ce]'>
+                {games && (day ? `· ${gameCount(total)}` : total)}
               </span>
             </h2>
             {day ? (
               <button
                 onClick={() => selectDay(null)}
-                className='p-1 text-[13px] font-medium text-primary hover:underline'
+                className='shrink-0 p-1 text-[13px] font-medium text-primary hover:underline'
               >
                 Full Month
               </button>
@@ -281,14 +281,14 @@ function Archive({ username }: { username: string }) {
                     className='mt-2 p-1 text-primary hover:underline'
                     onClick={retry}
                   >
-                    Try again
+                    Try Again
                   </button>
                 </>
               ) : !games?.length ? (
-                <p role='status'>No rated standard games this month.</p>
+                <p role='status'>No Rated Standard Games This Month.</p>
               ) : (
                 <>
-                  <p role='status'>No matching games.</p>
+                  <p role='status'>No Matching Games.</p>
                   <button
                     className='mt-2 p-1 text-primary hover:underline'
                     onClick={() => {
@@ -296,7 +296,7 @@ function Archive({ username }: { username: string }) {
                       if (mode !== 'all') navigate(monthKey, 'all');
                     }}
                   >
-                    Clear filters
+                    Clear Filters
                   </button>
                 </>
               )}
@@ -309,7 +309,7 @@ function Archive({ username }: { username: string }) {
               </span>
               <div className='flex gap-2 [&>button]:border'>
                 <Arrows
-                  label='games'
+                  label='Games'
                   previous={page ? () => changePage(page - 1) : undefined}
                   next={end < total ? () => changePage(page + 1) : undefined}
                 />

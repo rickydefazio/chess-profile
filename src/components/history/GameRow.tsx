@@ -1,7 +1,7 @@
 import type { HistoryGame } from '@/types';
 import { compareUrl } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
-import { opponentColor } from '@/utils/history';
+import { moveCount, opponentColor } from '@/utils/history';
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -118,7 +118,7 @@ export function Scorecard({
               {game.moves && (
                 <>
                   <MoveRight className='size-4 text-secondary' />
-                  {game.moves} {game.moves === 1 ? 'move' : 'moves'}
+                  {moveCount(game.moves)}
                 </>
               )}
             </div>
@@ -148,12 +148,12 @@ export function Scorecard({
           {showCompare && (
             <Link
               href={compareUrl(player, opponent, game.mode)}
-              aria-label={`Compare ${player} with ${opponent}`}
+              aria-label={`Compare ${player} With ${opponent}`}
               className={`${action} bg-secondary/7 text-[#c8a4ff] hover:bg-secondary/15`}
             >
               <ArrowLeftRight aria-hidden className='size-4 shrink-0' />
               <span className='hidden wrap-anywhere @min-[541px]:inline'>
-                Compare with {opponent}
+                Compare With {opponent}
               </span>
               <span className='@min-[541px]:hidden'>Compare Players</span>
             </Link>
@@ -246,7 +246,7 @@ export default function GameRow({
             )}
             <span
               className={`block ${secondary}`}
-              title={`${player.username} played as ${game.color}`}
+              title={playedAs}
             >
               {playedAs}
             </span>

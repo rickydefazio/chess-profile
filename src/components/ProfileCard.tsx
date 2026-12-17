@@ -41,7 +41,7 @@ import { ChartSkeleton } from './ProfileSkeleton';
 import { Skeleton } from './ui/skeleton';
 
 function formatPeak(best: GameMode['best'] | null, mode?: GameType) {
-  if (best?.rating == null) return 'No peak recorded';
+  if (best?.rating == null) return 'No Peak Recorded';
   const peak = mode
     ? formatGameTypes(mode)
     : `Peak ${best.rating.toLocaleString('en-US')}`;
@@ -61,7 +61,7 @@ const suffixes: Record<string, string> = { one: 'st', two: 'nd', few: 'rd' };
 
 function formatStreakStart(streak?: IWinStreak | null) {
   if (!streak) return 'Unavailable';
-  if (streak.current === 0) return 'No active streak';
+  if (streak.current === 0) return 'No Active Streak';
   if (!streak.since) return;
   const date = new Date(streak.since * 1000);
   if (Number.isNaN(date.getTime())) return;
@@ -82,12 +82,12 @@ function formatGamesPerDay(
 ) {
   let days = Number(period);
   if (period === 'all') {
-    if (!joined || !timestamp || joined > timestamp) return 'All time';
+    if (!joined || !timestamp || joined > timestamp) return 'All Time';
     days = Math.max(1, (timestamp - joined) / DAY);
   }
   const average = games / days;
-  if (average > 0 && average < 0.05) return '<0.1 per day';
-  return `${average.toFixed(1)} per day`;
+  if (average > 0 && average < 0.05) return '<0.1 Per Day';
+  return `${average.toFixed(1)} Per Day`;
 }
 
 function RatingPlaceholder({ retry }: { retry?: () => void }) {
@@ -103,9 +103,9 @@ function RatingPlaceholder({ retry }: { retry?: () => void }) {
       </div>
       {retry ? (
         <div className='flex h-48 items-center justify-center gap-2 text-sm sm:h-60'>
-          <span role='alert'>Rating history is unavailable.</span>
+          <span role='alert'>Rating History Is Unavailable.</span>
           <Button size='sm' variant='outline' onClick={retry}>
-            Try again
+            Try Again
           </Button>
         </div>
       ) : (
@@ -232,7 +232,7 @@ export default function ProfileCard({
             detail={
               attempts == null
                 ? undefined
-                : `${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}`
+                : `${attempts} ${attempts === 1 ? 'Attempt' : 'Attempts'}`
             }
             icon={Timer}
             color='text-accent'
@@ -284,8 +284,8 @@ export default function ProfileCard({
               }
               detail={
                 bestRating
-                  ? `Current rating ${bestRating.rating.toLocaleString('en-US')}`
-                  : 'No rating recorded'
+                  ? `Current Rating ${bestRating.rating.toLocaleString('en-US')}`
+                  : 'No Rating Recorded'
               }
               icon={bestRating ? modeIcons[bestRating.type] : modeIcons.all}
               color='text-accent'
@@ -341,7 +341,7 @@ export default function ProfileCard({
           }
           detail={
             performance
-              ? `${performance.wins.toLocaleString('en-US')} ${performance.wins === 1 ? 'win' : 'wins'}`
+              ? `${performance.wins.toLocaleString('en-US')} ${performance.wins === 1 ? 'Win' : 'Wins'}`
               : undefined
           }
           icon={Percent}
@@ -420,7 +420,7 @@ export default function ProfileCard({
             <AlertDescription className='justify-items-center gap-2 text-foreground'>
               Recent game history is unavailable.
               <Button type='button' size='sm' variant='outline' onClick={retry}>
-                Try again
+                Try Again
               </Button>
             </AlertDescription>
           </Alert>

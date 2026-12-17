@@ -166,7 +166,22 @@ test('exact opponents, draws and full record totals are independent of the three
   assert.match(html, /View All 4/);
   assert.equal(html.match(/Englund Gambit/g).length, 3);
   assert.match(html, /Both players need a current Rapid rating/);
-  assert.doesNotMatch(html, / pts</);
+  assert.doesNotMatch(html, / Pts</);
+});
+
+test('Compare title-cases results and game details while preserving usernames', () => {
+  const meetings = [games[0], { ...games[1], opening: undefined, moves: 1 }];
+  const html = renderToStaticMarkup(createElement(Results, {
+    first: { name: player.username, rating: player.rating },
+    second: { name: opponent.username, rating: opponent.rating },
+    mode: rapid,
+    archive: { 90: { games: meetings } }
+  }));
+  const text = html.replace(/<[^>]+>/g, '');
+  assert.match(text, /rdefazio Wins.*Chapaev136 Wins/);
+  assert.match(text, /10 Games.*4\.9 Pts.*5\.1 Pts/);
+  assert.match(text, /Englund Gambit.*Chapaev136 Won.*24 Moves/);
+  assert.match(text, /Standard Chess.*rdefazio Won.*1 Move(?!s)/);
 });
 
 test('Compare loads ratings and head-to-head results independently', () => {

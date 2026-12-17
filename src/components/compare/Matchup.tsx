@@ -224,7 +224,7 @@ export default function Matchup({
     if (!player.name)
       return (
         <div className='text-center text-[13px] text-[#cdcfde]'>
-          Choose an opponent next
+          Choose an Opponent Next
         </div>
       );
     return (
@@ -247,8 +247,8 @@ export default function Matchup({
             id={'change-' + key}
             aria-label={
               'Change ' +
-              (right ? 'second' : 'first') +
-              ' player, ' +
+              (right ? 'Second' : 'First') +
+              ' Player, ' +
               player.name
             }
             onClick={() => edit(key)}

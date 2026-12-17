@@ -85,9 +85,9 @@ test('finish describes the losing side or the player’s draw result', () => {
     ['agreed', 'Agreement'],
     ['repetition', 'Repetition'],
     ['stalemate', 'Stalemate'],
-    ['insufficient', 'Insufficient material'],
-    ['50move', '50-move rule'],
-    ['timevsinsufficient', 'Timeout vs. insufficient material']
+    ['insufficient', 'Insufficient Material'],
+    ['50move', '50-Move Rule'],
+    ['timevsinsufficient', 'Timeout vs. Insufficient Material']
   ]) {
     const draw = parse({ white: { ...game.white, result } });
     assert.deepEqual([draw.outcome, draw.finish], ['draw', finish]);
