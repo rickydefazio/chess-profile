@@ -13,6 +13,7 @@ import { calculatePerformance, getPeakRating } from '@/utils/calculateStats';
 import formatGameTypes from '@/utils/formatGameTypes';
 import isGameType, { GAME_TYPES } from '@/utils/isGameType';
 import {
+  defaultPeriod,
   OVERVIEW_PERIODS,
   overviewSelection,
   overviewUrl
@@ -131,29 +132,12 @@ export default function ProfileCard({
   timestamp
 }: ProfileResponse) {
   const router = useRouter();
-  const {
-    username: routeUsername,
-    mode: selectedMode,
-    period: selectedPeriod
-  } = overviewSelection(router.query);
-  const activeUsername = routeUsername || profile.username;
-  const canonical = overviewUrl(activeUsername, selectedMode, selectedPeriod);
-  const shareUrl = overviewUrl(profile.username, selectedMode, selectedPeriod);
-
-  useEffect(() => {
-    if (
-      router.isReady &&
-      router.pathname === '/' &&
-      router.asPath !== canonical
-    ) {
-      void router.replace(canonical, undefined, options);
-    }
-  }, [router, canonical]);
-
-  function navigate(mode: OverviewMode, period: TimePeriod) {
-    const url = overviewUrl(activeUsername, mode, period);
-    if (url !== router.asPath) void router.push(url, undefined, options);
-  }
+  const selection = overviewSelection(router.query);
+  const activeUsername = selection.username || profile.username;
+  const bestRating = stats.calculatedStats?.bestRating ?? null;
+  // Older shared links omit All or All Time, so either filter pins the view.
+  const automatic = router.query.mode == null && router.query.period == null;
+  const selectedMode = automatic ? (bestRating?.type ?? 'all') : selection.mode;
 
   const {
     data: recentPerformance,
@@ -162,8 +146,36 @@ export default function ProfileCard({
     retry
   } = useRecentPerformance(
     profile,
-    isGameType(selectedMode) && selectedPeriod === 'all'
+    isGameType(selectedMode) &&
+      (automatic
+        ? data => defaultPeriod(selectedMode, data.periods['365']) === 'all'
+        : selection.period === 'all')
   );
+  const selectedPeriod = automatic
+    ? defaultPeriod(selectedMode, recentPerformance?.periods['365'])
+    : selection.period;
+  const pending = automatic && !recentPerformance;
+  const canonical = overviewUrl(activeUsername, selectedMode, selectedPeriod);
+  const shareUrl = pending
+    ? overviewUrl(profile.username)
+    : overviewUrl(profile.username, selectedMode, selectedPeriod);
+
+  useEffect(() => {
+    if (
+      !pending &&
+      router.isReady &&
+      router.pathname === '/' &&
+      router.asPath !== canonical
+    ) {
+      void router.replace(canonical, undefined, options);
+    }
+  }, [router, canonical, pending]);
+
+  function navigate(mode: OverviewMode, period: TimePeriod) {
+    const url = overviewUrl(activeUsername, mode, period);
+    if (url !== router.asPath) void router.push(url, undefined, options);
+  }
+
   const header = (
     <>
       <ProfileHeader profile={profile} shareUrl={shareUrl} />
@@ -258,7 +270,6 @@ export default function ProfileCard({
   const modeStats = selectedMode === 'all' ? undefined : stats[selectedMode];
   const rating = modeStats?.last.rating;
   const peak = selectedMode === 'all' ? getPeakRating(stats) : null;
-  const bestRating = stats.calculatedStats?.bestRating ?? null;
   const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
 
   return (

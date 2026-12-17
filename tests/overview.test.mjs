@@ -45,7 +45,7 @@ function renderProfileCard(stats, {
   const modeSlug = mode.replace(/^chess_/, '');
   const query = {
     username: 'example',
-    ...(modeSlug !== 'all' ? { mode: modeSlug } : {}),
+    mode: modeSlug,
     ...(period !== 'all' ? { period } : {})
   };
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
@@ -211,12 +211,12 @@ test('the shared format selector keeps puzzles exclusive to Overview', () => {
   }
 });
 
-test('overviewUrl and overviewSelection round-trip mode and period while omitting defaults', () => {
+test('overviewUrl and overviewSelection round-trip mode and period without confusing All + All Time with a new lookup', () => {
   const { overviewSelection, overviewUrl } = loadTs('src/utils/overview.ts');
   assert.equal(overviewUrl(), '/');
   assert.equal(overviewUrl('   ', 'chess_blitz', '30'), '/');
   assert.equal(overviewUrl('Example'), '/?username=example');
-  assert.equal(overviewUrl('Example', 'all', 'all'), '/?username=example');
+  assert.equal(overviewUrl('Example', 'all', 'all'), '/?username=example&mode=all');
   assert.equal(overviewUrl('Example', 'puzzles', '30'), '/?username=example&mode=puzzles');
 
   for (const [mode, slug] of [
@@ -229,7 +229,7 @@ test('overviewUrl and overviewSelection round-trip mode and period while omittin
       const url = overviewUrl('Example', mode, period);
       const expected =
         '/?username=example' +
-        (slug ? `&mode=${slug}` : '') +
+        (slug ? `&mode=${slug}` : period === 'all' ? '&mode=all' : '') +
         (period !== 'all' ? `&period=${period}` : '');
       assert.equal(url, expected);
       assert.deepEqual(
@@ -257,6 +257,60 @@ test('overviewUrl and overviewSelection round-trip mode and period while omittin
     overviewSelection({ mode: ['blitz'], period: ['30'] }),
     { username: '', mode: 'all', period: 'all' }
   );
+});
+
+test('new lookups resolve the top format and wait for its own year of games', () => {
+  const router = {
+    isReady: true, pathname: '/', asPath: '/?username=example',
+    query: { username: 'example' },
+    replace(url) { this.asPath = url; }
+  };
+  const empty = { record: { win: 0, draw: 0, loss: 0 } };
+  const played = { record: { win: 0, draw: 1, loss: 0 } };
+  const year = { chess_rapid: played, chess_blitz: empty };
+  let data;
+  let loadOlder;
+  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+    'next/router': { useRouter: () => router },
+    react: { ...React, useEffect: effect => effect() },
+    './ProfileHeader': () => null,
+    '@/hooks/useRecentPerformance': (_, backfill) => {
+      loadOlder = typeof backfill === 'function' ? !!data && backfill(data) : backfill;
+      return { data, loadingOlder: loadOlder, error: !data };
+    }
+  }).default;
+  const stats = {
+    chess_rapid: { ...played, last: { rating: 1400 } },
+    chess_blitz: { ...played, last: { rating: 1600 } }
+  };
+  stats.calculatedStats = loadTs('src/utils/calculateStats.ts').default(stats);
+  const render = () => ProfileCard({ profile: { username: 'example' }, stats });
+  render();
+  assert.equal(router.asPath, '/?username=example');
+  data = { periods: { 365: year } };
+  render();
+  assert.equal(router.asPath, '/?username=example&mode=blitz');
+  assert.equal(loadOlder, true);
+
+  router.query = { username: 'example', mode: 'blitz', period: '365' };
+  render();
+  assert.equal(router.asPath, '/?username=example&mode=blitz&period=365');
+  assert.equal(loadOlder, false);
+
+  router.query = { username: 'example' };
+  router.asPath = '/?username=example';
+  year.chess_blitz = played;
+  render();
+  assert.equal(router.asPath, '/?username=example&mode=blitz&period=365');
+  assert.equal(loadOlder, false);
+
+  stats.calculatedStats.bestRating = null;
+  render();
+  assert.equal(router.asPath, '/?username=example&period=365');
+  year.chess_rapid = year.chess_blitz = empty;
+  render();
+  assert.equal(router.asPath, '/?username=example&mode=all');
+  assert.equal(loadOlder, false);
 });
 
 test('ProfileCard syncs mode and period to the URL and passes the share URL to Copy Link', () => {
@@ -435,4 +489,31 @@ test('ProfileHeader omits Member Since when joined is missing or invalid', () =>
     });
     assert.doesNotMatch(html, /Member Since|Invalid DateTime/);
   }
+});
+
+test('switching players clears Overview filters but keeps History filters', () => {
+  let next;
+  const router = {
+    isReady: true,
+    pathname: '/',
+    query: { username: 'first', mode: 'bullet', period: '7' },
+    push(route) { next = route.query; }
+  };
+  const { UsernameSearch } = loadTs('src/components/Search.tsx', {
+    'next/router': { useRouter: () => router },
+    react: {
+      ...React,
+      useEffect() {},
+      useRef: () => ({ current: null }),
+      useState: () => ['Second', () => {}]
+    }
+  });
+  const submit = () => UsernameSearch({ selectedUsername: 'first', compact: true })
+    .props.onSubmit({ preventDefault() {} });
+  submit();
+  assert.deepEqual(next, { username: 'second' });
+  router.pathname = '/history';
+  router.query = { username: 'first', mode: 'rapid' };
+  submit();
+  assert.deepEqual(next, { username: 'second', mode: 'rapid' });
 });

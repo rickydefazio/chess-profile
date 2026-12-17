@@ -5,13 +5,15 @@ import cleanUsername from '@/utils/cleanUsername';
 
 export default function useRecentPerformance(
   profile: Profile,
-  loadOlder: boolean
+  loadOlder: boolean | ((data: PlayerPerformance) => boolean)
 ) {
   const username = cleanUsername(profile.username);
   const { joined } = profile;
   const [data, setData] = useState<PlayerPerformance>();
   const [error, setError] = useState(false);
-  const before = loadOlder
+  const needsHistory =
+    typeof loadOlder === 'function' ? data && loadOlder(data) : loadOlder;
+  const before = needsHistory
     ? data?.history.find(page => !page.ratings)?.before
     : undefined;
 

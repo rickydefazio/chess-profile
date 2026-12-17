@@ -113,7 +113,10 @@ export function UsernameSearch({
     await router.push(
       {
         pathname: router.pathname,
-        query: { ...router.query, username: cleanedUsername }
+        query:
+          router.pathname === '/'
+            ? { username: cleanedUsername }
+            : { ...router.query, username: cleanedUsername }
       },
       undefined,
       { shallow: true, scroll: false }

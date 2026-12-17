@@ -425,9 +425,9 @@ test('profile API keeps the profile available when streak archives fail', async 
 test('rating and streak are static mode-specific values independent of the period', () => {
   const router = {
     pathname: '/',
-    asPath: '/?username=example',
+    asPath: '/?username=example&mode=all',
     isReady: true,
-    query: { username: 'example' },
+    query: { username: 'example', mode: 'all' },
     push(url) {
       router.asPath = url;
       router.query = Object.fromEntries(

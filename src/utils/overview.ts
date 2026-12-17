@@ -1,5 +1,11 @@
-import type { OverviewMode, RecentPeriod, TimePeriod } from '@/types';
+import type {
+  OverviewMode,
+  RecentPeriod,
+  RecordStats,
+  TimePeriod
+} from '@/types';
 import cleanUsername from './cleanUsername';
+import { calculatePerformance } from './calculateStats';
 import { GAME_TYPES } from './isGameType';
 
 export const OVERVIEW_PERIODS = [
@@ -33,15 +39,25 @@ export function overviewSelection(query: Record<string, unknown>): {
   return { username, mode, period };
 }
 
+export function defaultPeriod(
+  mode: OverviewMode,
+  year?: RecordStats
+): TimePeriod {
+  if (!year || mode === 'puzzles') return '365';
+  const records = mode === 'all' ? year : { [mode]: year[mode] };
+  return calculatePerformance(records).totalGames === 0 ? 'all' : '365';
+}
+
 export function overviewUrl(
   username = '',
-  mode: OverviewMode = 'all',
+  mode?: OverviewMode,
   period: TimePeriod = 'all'
 ) {
   const name = cleanUsername(username);
   if (!name) return '/';
   const params = new URLSearchParams({ username: name });
-  if (mode !== 'all')
+  // A username alone requests automatic filters. Keep explicit All + All Time distinct.
+  if (mode && (mode !== 'all' || period === 'all'))
     params.set('mode', mode.startsWith('chess_') ? mode.slice(6) : mode);
   if (mode !== 'puzzles' && period !== 'all') params.set('period', period);
   return '/?' + params;
