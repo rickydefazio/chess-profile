@@ -91,7 +91,8 @@ to switch players.
 
 History opens on the current UTC month and lists completed, rated standard
 Rapid, Blitz, and Bullet games, newest first. Use the calendar arrows to
-change months. On phones, tap the date above the filters to open the calendar.
+change months or choose **This Month** to return to the current month. On phones,
+tap the date above the filters to open the calendar.
 
 - Choose a format or enter part of an opponent’s name to update the calendar,
   breakdown, and game list. Brighter dates indicate more games.

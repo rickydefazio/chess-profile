@@ -64,6 +64,7 @@ test('a shared History URL opens the requested calendar and filtered games immed
   }).default;
   const html = renderToStaticMarkup(createElement(History));
   assert.match(html, /September 2025/);
+  assert.match(html, />This Month<\/button>/);
   assert.match(html, /1–1 of 1 game/);
 });
 
@@ -249,6 +250,7 @@ test('a filtered-out day has zero counts, dashes, and an enabled date to clear i
     createElement(Activity, {
       ...selection,
       month: DateTime.utc(2026, 11),
+      current: DateTime.utc(2026, 12),
       day: 30,
       open: true
     })
@@ -260,6 +262,23 @@ test('a filtered-out day has zero counts, dashes, and an enabled date to clear i
   assert.equal(html.match(/—/g).length, 3);
 });
 
+test('This Month is available only for months before the current UTC month', () => {
+  const current = DateTime.utc(2027, 1);
+  const render = month => renderToStaticMarkup(
+    createElement(Activity, {
+      current,
+      month,
+      open: true,
+      day: null,
+      daily: new Map(),
+      period: []
+    })
+  );
+  assert.match(render(current.minus({ months: 1 })), />This Month<\/button>/);
+  assert.doesNotMatch(render(DateTime.utc(2027, 1)), />This Month</);
+  assert.doesNotMatch(render(current.plus({ months: 1 })), />This Month</);
+});
+
 test('calendar starts on Sunday and positions the first day in the correct column', () => {
   for (const [month, column] of [
     [11, 1],
@@ -269,6 +288,7 @@ test('calendar starts on Sunday and positions the first day in the correct colum
     const html = renderToStaticMarkup(
       createElement(Activity, {
         month: DateTime.utc(2026, month),
+        current: DateTime.utc(2026, 12),
         open: true,
         day: null,
         daily: new Map([[1, [baseGame]]]),

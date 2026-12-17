@@ -47,8 +47,11 @@ const options = { shallow: true, scroll: false };
 
 function Archive({ username }: { username: string }) {
   const router = useRouter();
-  const current = DateTime.utc().toFormat('yyyy-MM');
-  const { month: monthKey, mode } = historySelection(router.query, current);
+  const current = DateTime.utc().startOf('month');
+  const { month: monthKey, mode } = historySelection(
+    router.query,
+    current.toFormat('yyyy-MM')
+  );
   const month = DateTime.fromISO(monthKey, { zone: 'utc', locale: 'en-US' });
   const [previous, setPrevious] = useState({ monthKey, mode });
   const [filters, setFilters] = useState<Omit<Filters, 'mode'>>(defaults);
@@ -202,15 +205,13 @@ function Archive({ username }: { username: string }) {
         <Activity
           status={loading ? 'loading' : error ? 'error' : 'ready'}
           month={month}
-          latest={monthKey === current}
+          current={current}
           daily={daily}
           day={day}
           period={period}
           open={open}
           selectDay={selectDay}
-          changeMonth={offset =>
-            navigate(month.plus({ months: offset }).toFormat('yyyy-MM'), mode)
-          }
+          changeMonth={next => navigate(next.toFormat('yyyy-MM'), mode)}
         />
         <section
           className='overflow-hidden rounded-2xl border bg-panel'
