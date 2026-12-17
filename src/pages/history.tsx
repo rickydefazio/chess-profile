@@ -225,9 +225,6 @@ function Archive({ username }: { username: string }) {
               className='rounded text-[17px] font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring'
             >
               {day ? month.monthLong + ' ' + day : 'Games'}{' '}
-              <span className='ml-1 text-[13px] font-normal whitespace-nowrap text-[#c0c0ce]'>
-                {games && (day ? `· ${gameCount(total)}` : total)}
-              </span>
             </h2>
             {day ? (
               <button
