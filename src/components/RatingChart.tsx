@@ -111,7 +111,7 @@ export default function RatingChart({
           </h2>
           <p className='text-sm text-muted-foreground'>
             {formatGameTypes(mode)} ·{' '}
-            {period === '7' ? 'Rating over Time (UTC)' : 'Daily Rating (UTC)'}
+            {period === '7' ? 'Rating Over Time (UTC)' : 'Daily Rating (UTC)'}
           </p>
         </div>
         {intervals > 0 && (
@@ -122,7 +122,7 @@ export default function RatingChart({
               {change !== 0 && <Trend className='size-4' />}
               {change > 0 && '+'}
               {change.toLocaleString('en-US')}{' '}
-              {Math.abs(change) === 1 ? 'point' : 'points'}
+              {Math.abs(change) === 1 ? 'Point' : 'Points'}
             </div>
             <p className='text-xs text-muted-foreground'>
               {first.rating.toLocaleString('en-US')} →{' '}
@@ -211,7 +211,7 @@ export default function RatingChart({
                   'aria-hidden': true
                 }}
                 role='img'
-                aria-label={`${label} rating ${point.rating.toLocaleString('en-US')} on ${date.format(point.time * 1000)}`}
+                aria-label={`${label} Rating ${point.rating.toLocaleString('en-US')} on ${date.format(point.time * 1000)}`}
               />
             ))}
           </AreaChart>

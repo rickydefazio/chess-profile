@@ -51,6 +51,8 @@ export function Arrows({
   );
 }
 
+const singularLabels = { win: 'Win', draw: 'Draw', loss: 'Loss' };
+
 function RecordBar({ games }: { games: HistoryGame[] }) {
   const stats = breakdown(games);
   return (
@@ -78,7 +80,7 @@ function RecordBar({ games }: { games: HistoryGame[] }) {
             >
               {rate}
             </span>
-            {count} {count === 1 ? outcome : labels[outcome].toLowerCase()}
+            {count} {count === 1 ? singularLabels[outcome] : labels[outcome]}
           </div>
         ))}
       </div>
@@ -123,7 +125,7 @@ export default function Activity({
       >
         <div className='flex items-center justify-between font-semibold tracking-tight md:text-base [&>button:last-of-type]:order-2'>
           <Arrows
-            label='month'
+            label='Month'
             previous={
               month.toFormat('yyyy-MM') === '2000-01'
                 ? undefined
@@ -202,7 +204,7 @@ export default function Activity({
           {isPast && (
             <button
               className='ml-auto h-8 rounded-lg bg-primary/10 px-3 text-[13px] font-medium whitespace-nowrap text-primary hover:bg-primary/20 @max-[256px]:px-2 @max-[256px]:text-xs'
-              title='Jump to the current month'
+              title='Jump to the Current Month'
               onClick={() => {
                 changeMonth(current);
                 monthTitle.current?.focus({ preventScroll: true });
@@ -245,7 +247,7 @@ export default function Activity({
             <span>
               {gameCount(period.length)}
               {!day &&
-                ` · ${daily.size} active day${daily.size === 1 ? '' : 's'}`}
+                ` · ${daily.size} Active Day${daily.size === 1 ? '' : 's'}`}
             </span>
           </div>
           <RecordBar games={period} />

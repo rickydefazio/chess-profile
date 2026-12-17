@@ -63,7 +63,7 @@ function Metric({
         {points ? (
           <>
             {value.toFixed(1)}
-            <span className='text-sm'> pts</span>
+            <span className='text-sm'> Pts</span>
           </>
         ) : (
           value
@@ -88,7 +88,7 @@ export function Forecast({ first, second, mode }: Match) {
         <button
           className='flex min-h-11 items-center gap-1 hover:text-foreground'
           aria-expanded={explain}
-          aria-label='How the 10-game forecast works'
+          aria-label='How the 10-Game Forecast Works'
           onClick={() => setExplain(!explain)}
         >
           10 Games <Info size={15} />
@@ -184,12 +184,12 @@ export default function Results({
           ) : (
             <>
               <div className={metrics}>
-                <Metric value={counts.win} label={first.name + ' wins'} />
+                <Metric value={counts.win} label={first.name + ' Wins'} />
                 <Metric
                   value={counts.draw}
                   label={counts.draw === 1 ? 'Draw' : 'Draws'}
                 />
-                <Metric value={counts.loss} label={second.name + ' wins'} />
+                <Metric value={counts.loss} label={second.name + ' Wins'} />
               </div>
               <div
                 aria-hidden

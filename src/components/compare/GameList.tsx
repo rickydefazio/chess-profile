@@ -5,7 +5,7 @@ import type { Archive } from '@/hooks/useCompareArchive';
 import type { HistoryGame } from '@/types';
 import { recentOpponents } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
-import { opponentColor } from '@/utils/history';
+import { moveCount, opponentColor } from '@/utils/history';
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
@@ -156,7 +156,7 @@ export function Meetings({ games }: { games: HistoryGame[] }) {
                 </span>
                 <span className='wrap-anywhere'>
                   <strong className='font-semibold'>
-                    {game.opening || 'Standard chess'}
+                    {game.opening || 'Standard Chess'}
                   </strong>
                   <span className='block text-xs text-[#c0c0ce]'>
                     {date.format(game.timestamp * 1000)}
@@ -172,15 +172,14 @@ export function Meetings({ games }: { games: HistoryGame[] }) {
               >
                 <span className='size-2 shrink-0 rounded-full bg-current' />
                 <span className='wrap-anywhere'>
-                  {draw ? 'Draw' : winner + ' won'}
+                  {draw ? 'Draw' : winner + ' Won'}
                 </span>
               </span>
               <span className='hidden text-[13px] text-[#c0c0ce] min-[541px]:block'>
                 {game.finish}
               </span>
               <span className='hidden min-w-16 text-right text-[13px] text-[#c0c0ce] min-[541px]:block'>
-                {game.moves &&
-                  game.moves + (game.moves === 1 ? ' move' : ' moves')}
+                {game.moves && moveCount(game.moves)}
               </span>
               <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
             </button>

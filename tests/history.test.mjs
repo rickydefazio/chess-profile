@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DateTime } from 'luxon';
 import { loadTs } from './helpers.mjs';
 
-const { breakdown, defaults, historyQuery, historySelection, selectGames } =
-  loadTs('src/utils/history.ts');
+const history = loadTs('src/utils/history.ts');
+const { breakdown, defaults, historyQuery, historySelection, selectGames } = history;
 const { default: GameRow, Scorecard } = loadTs('src/components/history/GameRow.tsx');
 const Activity = loadTs('src/components/history/Activity.tsx').default;
 
@@ -65,7 +65,33 @@ test('a shared History URL opens the requested calendar and filtered games immed
   const html = renderToStaticMarkup(createElement(History));
   assert.match(html, /September 2025/);
   assert.match(html, />This Month<\/button>/);
-  assert.match(html, /1–1 of 1 game/);
+  assert.match(html, /1 Game · 1 Active Day/);
+  assert.match(html, /1–1 of 1 Game/);
+  assert.match(html, /<h2[^>]*>Games <span[^>]*>1<\/span><\/h2>/);
+});
+
+test('History separates the selected date from the filtered game count', () => {
+  const games = ['win', 'draw', 'loss', 'win', 'loss', 'win', 'loss', 'win'].map(
+    (outcome, i) => ({ ...baseGame, id: String(i), day: 4, outcome })
+  );
+  const filters = { ...defaults, day: 4 };
+  const History = loadTs('src/pages/history.tsx', {
+    'next/router': { useRouter: () => ({ query: { month: '2025-09' } }) },
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/hooks/useGameArchive': () => ({ games }),
+    '@/utils/history': { ...history, defaults: filters }
+  }).default;
+  const render = () => renderToStaticMarkup(createElement(History))
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+  const all = render();
+  assert.match(all, /September 4 · 8 Games/);
+  assert.match(all, /September 4 8 Games/);
+  assert.match(all, /4 Wins.*1 Draw.*3 Losses/);
+  assert.match(all, /1–6 of 8 Games/);
+
+  filters.result = 'draw';
+  assert.match(render(), /September 4 · 1 Game\b/);
 });
 
 test('History keeps the UTC note by the heading and hides list controls for empty months', () => {
@@ -79,13 +105,13 @@ test('History keeps the UTC note by the heading and hides list controls for empt
   const empty = render();
   assert.match(empty, /Game History.*Rated Standard Games · Dates in UTC.*Game Format/);
   assert.match(empty, /No rated standard games this month/);
-  assert.doesNotMatch(empty, /Newest First|Previous games|Next games/);
+  assert.doesNotMatch(empty, /Newest First|Previous Games|Next Games/);
 
   games = [baseGame];
   const populated = render();
   assert.match(populated, /Newest First/);
-  assert.match(populated, /1–1 of 1 game/);
-  assert.match(populated, /Next games/);
+  assert.match(populated, /1–1 of 1 Game/);
+  assert.match(populated, /Next Games/);
 });
 
 test('History shows placeholders only while the month is pending, without announcing false totals', () => {
@@ -98,17 +124,17 @@ test('History shows placeholders only while the month is pending, without announ
   const render = () => renderToStaticMarkup(createElement(History));
   const pending = render();
   assert.match(pending, /Loading games/);
-  assert.match(pending, /Previous month.*data-slot="skeleton".*Game List.*aria-busy="true".*data-slot="skeleton"/);
-  assert.doesNotMatch(pending, /0 games|0 active days|No matching games|No rated standard games/);
+  assert.match(pending, /Previous Month.*data-slot="skeleton".*Game List.*aria-busy="true".*data-slot="skeleton"/);
+  assert.doesNotMatch(pending, /0 Games|0 Active Days|No matching games|No rated standard games/);
 
   archive = { error: 'Archive unavailable' };
   const failed = render();
-  assert.match(failed, /Archive unavailable.*Try again/);
-  assert.doesNotMatch(failed, /data-slot="skeleton"|0 games|0 active days/);
+  assert.match(failed, /Archive unavailable.*Try Again/);
+  assert.doesNotMatch(failed, /data-slot="skeleton"|0 Games|0 Active Days/);
 
   archive = { games: [] };
   const empty = render();
-  assert.match(empty, /0 games.*0 active days.*No rated standard games/);
+  assert.match(empty, /0 Games.*0 Active Days.*No rated standard games/);
   assert.doesNotMatch(empty, /data-slot="skeleton"/);
 });
 
@@ -162,7 +188,7 @@ test('scorecard always shows White, the White–Black score, then Black', () => 
     const html = renderToStaticMarkup(createElement(Scorecard, { game }));
     const text = html.replace(/<[^>]+>/g, '');
     assert.match(text, new RegExp('Opponent.*' + score + '.*Example'));
-    assert.match(text, /Sicilian Defense.*38 moves/);
+    assert.match(text, /Sicilian Defense.*38 Moves/);
   }
 });
 
@@ -255,10 +281,10 @@ test('a filtered-out day has zero counts, dashes, and an enabled date to clear i
       open: true
     })
   );
-  const selected = html.match(/<button[^>]+aria-label="November 30, 2026 · 0 games"[^>]*>/)[0];
+  const selected = html.match(/<button[^>]+aria-label="November 30, 2026 · 0 Games"[^>]*>/)[0];
   assert.match(selected, /aria-pressed="true"/);
   assert.doesNotMatch(selected, / disabled=/);
-  assert.match(html, /aria-label="November 29, 2026 · 0 games"[^>]* disabled=/);
+  assert.match(html, /aria-label="November 29, 2026 · 0 Games"[^>]* disabled=/);
   assert.equal(html.match(/—/g).length, 3);
 });
 
@@ -296,7 +322,7 @@ test('calendar starts on Sunday and positions the first day in the correct colum
       })
     );
     assert.match(html, />Su<.*>Mo<.*>Tu<.*>We<.*>Th<.*>Fr<.*>Sa</);
-    assert.match(html, new RegExp('grid-column-start:' + column + '.*? 1, 2026 · 1 game"'));
+    assert.match(html, new RegExp('grid-column-start:' + column + '.*? 1, 2026 · 1 Game"'));
   }
 });
 
@@ -398,13 +424,13 @@ test('History actions preserve the viewed color and mode, with accessible mobile
       assert.ok(html.indexOf('</button>') < html.indexOf(links[0]));
       assert.ok(links[0].includes('href="' + game.url + '"'));
       assert.match(links[0], /aria-label="Review Game on Chess.com"/);
-      assert.ok(links[1].includes(`aria-label="Compare ${first} with ${second}"`));
+      assert.ok(links[1].includes(`aria-label="Compare ${first} With ${second}"`));
       assert.ok(links[1].includes(`href="/compare?username=${first.toLowerCase()}&amp;opponent=${second.toLowerCase()}&amp;mode=${mode}"`));
       assert.doesNotMatch(links[1], /target=/);
       for (const link of links) assert.match(link, /min-h-11/);
       assert.match(html, /Review Game ↗/);
       assert.match(html, /Compare Players/);
-      assert.ok(html.includes('Compare with ' + second));
+      assert.ok(html.includes('Compare With ' + second));
     }
   }
 });

@@ -198,7 +198,7 @@ function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
           className='flex items-center gap-1.5 text-foreground/75'
         >
           <History aria-hidden className='size-4' />
-          Recently viewed
+          Recently Viewed
         </span>
         <span aria-hidden className='h-3.5 w-px bg-foreground/20' />
         <button
@@ -206,7 +206,7 @@ function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
           onClick={() => setPlayers(clearRecentPlayers())}
           className='-mx-1 rounded px-1 py-2 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring'
         >
-          Clear all
+          Clear All
         </button>
       </div>
       <div className='mt-1.5 flex flex-wrap justify-center gap-2'>
@@ -227,7 +227,7 @@ function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
             </button>
             <button
               type='button'
-              aria-label={`Remove ${player} from recently viewed`}
+              aria-label={`Remove ${player} From Recently Viewed`}
               onClick={() => setPlayers(removeRecentPlayer(player))}
               className='mr-0.5 grid size-8 shrink-0 place-items-center rounded-full text-foreground/65 transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
             >

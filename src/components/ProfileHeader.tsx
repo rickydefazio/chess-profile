@@ -55,10 +55,10 @@ export default function ProfileHeader({
               <time
                 dateTime={lastSeen.toISO() ?? undefined}
                 title={lastSeen.toLocaleString(DateTime.DATETIME_FULL)}
-                className='flex items-center gap-1.5'
+                className='flex items-center gap-1.5 capitalize'
               >
                 <Clock3 className='size-3.5 shrink-0' />
-                Last online {lastSeen.toRelative()}
+                Last Online {lastSeen.toRelative()}
               </time>
             )}
             {memberSince?.isValid && (
@@ -68,7 +68,7 @@ export default function ProfileHeader({
                 className='flex items-center gap-1.5'
               >
                 <CalendarDays className='size-3.5 shrink-0' />
-                Member since {memberSince.toFormat('LLL yyyy')}
+                Member Since {memberSince.toFormat('LLL yyyy')}
               </time>
             )}
           </div>
