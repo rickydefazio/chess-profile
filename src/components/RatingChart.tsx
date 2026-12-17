@@ -1,4 +1,11 @@
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceDot,
+  XAxis,
+  YAxis
+} from 'recharts';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import {
@@ -49,6 +56,19 @@ export default function RatingChart({
   );
   const first = points[0];
   const last = points[points.length - 1];
+  let high = first;
+  let low = first;
+  for (const point of points) {
+    if (point.rating > high.rating) high = point;
+    if (point.rating < low.rating) low = point;
+  }
+  const markers =
+    high === low
+      ? []
+      : [
+          { label: 'High', point: high, color: 'var(--success)' },
+          { label: 'Low', point: low, color: 'var(--destructive)' }
+        ];
   const change = first ? last.rating - first.rating : 0;
   const span = first ? last.time - first.time : 0;
   const intervals = Math.min(6, Math.floor(span / DAY));
@@ -119,7 +139,7 @@ export default function RatingChart({
           <AreaChart
             accessibilityLayer
             data={points}
-            margin={{ top: 6, right: 12 }}
+            margin={{ top: 14, right: 12 }}
           >
             <CartesianGrid vertical={false} stroke='var(--border)' />
             <XAxis
@@ -133,7 +153,8 @@ export default function RatingChart({
               )}
               axisLine={false}
               tickLine={false}
-              tickMargin={9}
+              height={34}
+              tickMargin={16}
               interval='preserveStartEnd'
               minTickGap={20}
               tickFormatter={formatTick}
@@ -170,6 +191,29 @@ export default function RatingChart({
               isAnimationActive={false}
               dot={false}
             />
+            {markers.map(({ label, point, color }) => (
+              <ReferenceDot
+                key={label}
+                x={point.time}
+                y={point.rating}
+                r={5}
+                fill={color}
+                stroke='var(--card)'
+                strokeWidth={2}
+                label={{
+                  value: point.rating.toLocaleString('en-US'),
+                  position: point.time < first.time + span / 2 ? 'right' : 'left',
+                  dy: point === high ? -6 : 6,
+                  fill: color,
+                  fontWeight: 600,
+                  halo: { stroke: 'var(--card)', strokeWidth: 4 },
+                  pointerEvents: 'none',
+                  'aria-hidden': true
+                }}
+                role='img'
+                aria-label={`${label} rating ${point.rating.toLocaleString('en-US')} on ${date.format(point.time * 1000)}`}
+              />
+            ))}
           </AreaChart>
         </ChartContainer>
       ) : (

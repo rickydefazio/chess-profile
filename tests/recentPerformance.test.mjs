@@ -657,6 +657,43 @@ test('rating chart shows changes and flat lines, keeping the empty state for unr
   assert.match(render([]), /No rating available/);
 });
 
+test('rating markers show the first high and low in the selected chart period', () => {
+  const { Children } = require('react');
+  const { ReferenceDot } = require('recharts');
+  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const point = (daysAgo, rating) => ({ time: game(daysAgo).end_time, rating });
+  const ratings = [
+    point(20, 1600), point(10, 1100), point(8, 1300),
+    point(5, 1450), point(3, 1200), point(1, 1450)
+  ];
+  const markers = (period, chess_rapid = ratings) => {
+    const chart = RatingChart({
+      profile: {},
+      mode: 'chess_rapid',
+      period,
+      recent: { timestamp: asOf, ratings: { chess_rapid } }
+    });
+    // Recharts only draws its SVG in the browser, so inspect the dot props.
+    const dots = node => Children.toArray(node.props?.children).flatMap(child => {
+      if (child.type !== ReferenceDot) return dots(child);
+      const { x, y, label } = child.props;
+      assert.equal(label.value, y.toLocaleString('en-US'));
+      return [{ time: x, rating: y, position: label.position }];
+    });
+    return dots(chart);
+  };
+  assert.deepEqual(markers('7'), [
+    { ...point(5, 1450), position: 'right' },
+    { ...point(3, 1200), position: 'left' }
+  ]);
+  assert.deepEqual(markers('30'), [
+    { ...point(30, 1600), position: 'right' },
+    { ...point(10, 1100), position: 'left' }
+  ]);
+  assert.deepEqual(markers('7', [point(3, 1300)]), []);
+  assert.deepEqual(markers('7', []), []);
+});
+
 test('inactive periods span the full window at the current mode rating', () => {
   const { ratingTimeline, DAY } = loadTs('src/utils/ratingHistory.ts');
   for (const period of ['7', '30', '90', '365', 'all']) {
