@@ -476,11 +476,14 @@ test('missing review URL leaves Compare alone and meetings never link back to Co
   assert.doesNotMatch(review, /\/compare/);
 });
 
-test('daily streaks require three consecutive wins or losses at the end of the day', () => {
+test('daily streaks prefer the longest qualifying win run over closing losses', () => {
   const streak = (...results) => history.dailyStreak(results.map(outcome => ({ outcome })));
   assert.equal(streak(), null);
   assert.equal(streak('win', 'win'), null);
-  assert.equal(streak('loss', 'win', 'win', 'win'), null);
+  assert.equal(streak('win', 'win', 'draw', 'win', 'win'), null);
+  assert.deepEqual(streak('loss', 'loss', 'loss', 'win', 'win', 'win'), { outcome: 'win', count: 3 });
+  assert.deepEqual(streak('win', 'win', 'win', 'loss', 'win', 'win', 'win', 'win', 'win'),
+    { outcome: 'win', count: 5 });
   assert.equal(streak('draw', 'draw', 'draw'), null);
   assert.deepEqual(streak('win', 'win', 'win', 'draw', 'win'), { outcome: 'win', count: 3 });
   assert.deepEqual(streak('loss', 'loss', 'loss', 'loss', 'win'), { outcome: 'loss', count: 4 });
@@ -495,7 +498,7 @@ test('daily headers use the whole day before result filtering and pagination', (
   assert.equal(history.dailyStreak(daily.get(29)), null);
 });
 
-test('History shows the same streak in both daily headers and hides broken runs', () => {
+test('History keeps the longest win streak in both daily headers after a draw', () => {
   const games = Array.from({ length: 5 }, (_, i) => ({ ...baseGame, id: String(i) }));
   const filters = { ...defaults };
   const History = loadTs('src/pages/history.tsx', {
@@ -505,12 +508,11 @@ test('History shows the same streak in both daily headers and hides broken runs'
     '@/utils/history': { ...history, defaults: filters }
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
-  assert.match(render(), /5-game win streak/);
-  filters.day = 30;
-  assert.match(render(), /5-game win streak/);
   games[0].outcome = 'draw';
+  assert.match(render(), /4-game win streak/);
+  filters.day = 30;
   filters.result = 'win';
-  assert.doesNotMatch(render(), /-game win streak/);
+  assert.match(render(), /4-game win streak/);
 });
 
 test('monthly ratings compare newest and oldest available player ratings by mode', () => {

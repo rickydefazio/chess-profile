@@ -80,12 +80,18 @@ export function selectGames(
 
 // Daily groups are newest first, before result filtering and pagination.
 export function dailyStreak(games: HistoryGame[]) {
-  const outcome = games[0]?.outcome;
-  if (!outcome || outcome === 'draw') return null;
+  let wins = 0;
+  let longest = 0;
+  for (const game of games) {
+    wins = game.outcome === 'win' ? wins + 1 : 0;
+    longest = Math.max(longest, wins);
+  }
+  if (longest >= 3) return { outcome: 'win', count: longest } as const;
 
-  let count = 1;
-  while (games[count]?.outcome === outcome) count++;
-  return count >= 3 ? { outcome, count } : null;
+  // Only show a loss streak if it was active at the end of the day.
+  let losses = 0;
+  while (games[losses]?.outcome === 'loss') losses++;
+  return losses >= 3 ? ({ outcome: 'loss', count: losses } as const) : null;
 }
 
 export function gameCount(n: number) {
