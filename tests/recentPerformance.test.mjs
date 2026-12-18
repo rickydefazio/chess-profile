@@ -439,7 +439,7 @@ test('rating and streak are static mode-specific values independent of the perio
   const history = {};
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
-    react: { ...require('react'), useEffect() {} },
+    react: { ...require('react'), useRef: current => ({ current }), useEffect() {} },
     'next/image': () => null,
     '../../public/defaultImage.jpg': '',
     './CopyProfileLinkButton': () => null,

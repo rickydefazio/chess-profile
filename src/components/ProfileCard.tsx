@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Metric from './Metric';
 import ModeSelector, { modeIcons, type OverviewMode } from './ModeSelector';
 import Performance from './Performance';
@@ -155,6 +155,11 @@ export default function ProfileCard({
   const selectedPeriod = automatic
     ? defaultPeriod(selectedMode, recentPerformance?.periods['365'])
     : selection.period;
+  const lastGamePeriod = useRef<TimePeriod>('all');
+  useEffect(() => {
+    if (selectedMode !== 'puzzles') lastGamePeriod.current = selectedPeriod;
+  }, [selectedMode, selectedPeriod]);
+
   const pending = automatic && !recentPerformance;
   const canonical = overviewUrl(activeUsername, selectedMode, selectedPeriod);
   const shareUrl = pending
@@ -185,7 +190,12 @@ export default function ProfileCard({
           aria-label='Game Format'
           includePuzzles
           value={selectedMode}
-          onValueChange={mode => navigate(mode, selectedPeriod)}
+          onValueChange={mode =>
+            navigate(
+              mode,
+              selectedMode === 'puzzles' ? lastGamePeriod.current : selectedPeriod
+            )
+          }
         />
         {selectedMode !== 'puzzles' && (
           <label className='relative flex items-center'>

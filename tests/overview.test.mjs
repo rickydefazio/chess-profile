@@ -272,7 +272,7 @@ test('new lookups resolve the top format and wait for its own year of games', ()
   let loadOlder;
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
-    react: { ...React, useEffect: effect => effect() },
+    react: { ...React, useRef: current => ({ current }), useEffect: effect => effect() },
     './ProfileHeader': () => null,
     '@/hooks/useRecentPerformance': (_, backfill) => {
       loadOlder = typeof backfill === 'function' ? !!data && backfill(data) : backfill;
@@ -338,9 +338,10 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
     }
   };
   let capturedHref;
+  const periodRef = { current: 'all' };
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
-    react: { ...React, useEffect: fn => effects.push(fn) },
+    react: { ...React, useRef: () => periodRef, useEffect: fn => effects.push(fn) },
     'next/image': () => null,
     '../../public/defaultImage.jpg': '',
     './CopyProfileLinkButton': ({ href }) => {
@@ -400,11 +401,18 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
 
   // Switching to puzzles omits period from both the URL and Copy Link href.
   tree = renderCard();
+  for (const effect of effects) effect();
   assert.equal(capturedHref, '/?username=example&mode=blitz&period=90');
   find(tree, node => node.props['aria-label'] === 'Game Format').props.onValueChange('puzzles');
   assert.equal(pushed.at(-1).url, '/?username=example&mode=puzzles');
-  renderCard();
+  tree = renderCard();
+  for (const effect of effects) effect();
   assert.equal(capturedHref, '/?username=example&mode=puzzles');
+
+  find(tree, node => node.props['aria-label'] === 'Game Format').props.onValueChange('chess_rapid');
+  assert.equal(pushed.at(-1).url, '/?username=example&mode=rapid&period=90');
+  tree = renderCard();
+  assert.equal(find(tree, node => node.props['aria-label'] === 'Time Period').props.value, '90');
 });
 
 test('CopyProfileLinkButton copies the full URL including mode and period query params', async () => {
