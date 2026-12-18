@@ -313,3 +313,39 @@ test('only missing UTC months are retried, and partial windows never show a comp
   assert.deepEqual(render()[90].games, games);
   assert.equal(calls.length, 7);
 });
+
+const { default: PlayerStats } = loadTs('src/components/compare/PlayerStats.tsx');
+const renderStats = (first, second, mode = rapid) =>
+  renderToStaticMarkup(createElement(PlayerStats, { first, second, mode }));
+
+test('mirrored ratings follow mode selection while lifetime records combine modes', () => {
+  const game = (rating, win, loss, draw) => ({
+    last: { rating }, record: { win, loss, draw }
+  });
+  const first = {
+    name: 'Left',
+    stats: {
+      chess_rapid: game(1842, 1000, 300, 100),
+      chess_blitz: game(1653, 200, 200, 10),
+      chess_bullet: game(1498, 110, 515, 65)
+    }
+  };
+  const second = { name: 'Right', stats: { chess_rapid: game(1764, 2, 1, 0) } };
+  const html = renderStats(first, second);
+  assert.deepEqual([...html.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map(m => m[1]), [
+    '1,842', '1,764', '1,653', 'Unrated', '1,498', 'Unrated',
+    '1,310', '2', '1,015', '1', '175', '0', '52.4%', '66.7%'
+  ]);
+  const blitz = renderStats(first, second, 'chess_blitz');
+  assert.match(blitz, /<tr aria-current="true"[^>]*><td[^>]*>1,653/);
+  assert.equal(html.split('Lifetime')[1], blitz.split('Lifetime')[1]);
+});
+
+test('empty, pending and failed profiles do not show a fabricated win rate', () => {
+  const empty = { name: 'New', stats: {} };
+  const loading = renderStats(empty, { name: 'Pending', loading: true });
+  assert.equal(loading.match(/data-slot="skeleton"/g).length, 7);
+  const failed = renderStats(empty, { name: 'Missing', error: true });
+  assert.equal(failed.match(/>—<\/td>/g).length, 8);
+  assert.equal(failed.match(/>0<\/td>/g).length, 3);
+});

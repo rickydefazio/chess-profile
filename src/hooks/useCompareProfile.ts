@@ -59,6 +59,7 @@ export default function useCompareProfile(
   return {
     name: data?.profile.username ?? username,
     avatar: data?.profile.avatar,
+    stats: data?.stats,
     rating: validRating(rating) ? rating : undefined,
     loading: !!username && !current,
     error: !!current && !data,
