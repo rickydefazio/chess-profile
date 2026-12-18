@@ -20,16 +20,16 @@ export default function MonthlySummary({
   return (
     <section
       aria-label={month + ' Summary'}
-      className='mt-4 grid rounded-2xl border bg-panel md:grid-cols-[1.15fr_1fr]'
+      className='rounded-2xl border bg-panel'
     >
-      <div className='px-3 py-3 md:border-r md:py-2.5 lg:px-4'>
+      <div className='p-3 lg:px-4'>
         <h2 className={label} title='First to last recorded rating in each mode'>
           <TrendingUp size={15} className='text-primary' />
           {month} Rating Change
         </h2>
-        <div className='mt-2 flex justify-between gap-2 text-[13px] lg:text-sm'>
+        <div className='mt-2 flex justify-between gap-2 text-[13px] md:flex-col lg:text-sm'>
           {ratings.map(({ mode, change }) => (
-            <span key={mode}>
+            <span key={mode} className='md:flex md:justify-between'>
               {formatGameTypes(mode)}{' '}
               <strong
                 className={!change ? colors.draw : change > 0 ? colors.win : colors.loss}
@@ -46,13 +46,13 @@ export default function MonthlySummary({
       ].map(({ title, Icon, entry }) => (
         <div
           key={title}
-          className='grid min-w-0 grid-cols-[1fr_auto] items-center justify-between gap-x-2 gap-y-1 border-t px-3 py-2 md:flex md:flex-wrap md:border-t-0 md:py-2.5 md:last:col-span-2 md:last:border-t lg:px-4'
+          className='grid min-w-0 grid-cols-[1fr_auto] items-center justify-between gap-x-2 gap-y-1 border-t px-3 py-2 md:py-2.5 lg:px-4'
         >
           <h2 className={label}>
             <Icon size={15} className='text-primary' />
             {title}
           </h2>
-          <div className='contents min-w-0 items-baseline gap-2 text-[13px] md:flex lg:text-sm'>
+          <div className='contents text-[13px] lg:text-sm'>
             <span className='col-span-2 font-semibold wrap-anywhere max-md:text-balance' title={entry?.name}>
               {entry?.name ?? '—'}
             </span>
