@@ -67,7 +67,7 @@ test('a shared History URL opens the requested calendar and filtered games immed
   assert.match(html, />This Month<\/button>/);
   assert.match(html, /1 Game · 1 Active Day/);
   assert.match(html, /1–1 of 1 Game/);
-  assert.match(html, /<h2[^>]*>Games <span[^>]*>1<\/span><\/h2>/);
+  assert.match(html, /<h2[^>]*>Games\s*<\/h2>/);
 });
 
 test('History separates the selected date from the filtered game count', () => {
@@ -85,13 +85,15 @@ test('History separates the selected date from the filtered game count', () => {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
   const all = render();
-  assert.match(all, /September 4 · 8 Games/);
+  assert.match(all, /September 4 Full Month/);
   assert.match(all, /September 4 8 Games/);
   assert.match(all, /4 Wins.*1 Draw.*3 Losses/);
   assert.match(all, /1–6 of 8 Games/);
 
   filters.result = 'draw';
-  assert.match(render(), /September 4 · 1 Game\b/);
+  const draws = render();
+  assert.match(draws, /September 4 8 Games/);
+  assert.match(draws, /1–1 of 1 Game\b/);
 });
 
 test('History keeps the UTC note by the heading and hides list controls for empty months', () => {
@@ -232,6 +234,26 @@ test('November 30 keeps its actual rates under Wins and Full Month restores mont
   assert.deepEqual(selectGames(games, defaults, 0).rows, games);
 });
 
+test('player color narrows the calendar and rates before filtering results', () => {
+  const white = {
+    ...baseGame, id: '2', color: 'white', outcome: 'loss',
+    white: baseGame.black, black: baseGame.white
+  };
+  const games = [baseGame, white];
+  assert.deepEqual(selectGames(games, defaults, 0).rows, games);
+
+  for (const game of games) {
+    const filters = { ...defaults, color: game.color, term: 'Opponent', day: 30 };
+    const selection = selectGames(games, filters, 0);
+    assert.deepEqual(selection.daily.get(30), [game]);
+    assert.deepEqual(selection.rows, [game]);
+
+    const wins = selectGames(games, { ...filters, result: 'win' }, 0);
+    assert.deepEqual(wins.period, [game]);
+    assert.equal(wins.total, game.outcome === 'win' ? 1 : 0);
+  }
+});
+
 test('mode and opponent narrow the calendar before day, result and pagination', () => {
   const games = Array.from({ length: 8 }, (_, i) => ({
     ...baseGame,
@@ -250,7 +272,7 @@ test('mode and opponent narrow the calendar before day, result and pagination', 
       black: baseGame.white
     }
   );
-  const filters = { mode: 'chess_blitz', term: '  pOnEn  ', day: 30, result: 'win' };
+  const filters = { ...defaults, mode: 'chess_blitz', term: '  pOnEn  ', day: 30, result: 'win' };
   const first = selectGames(games, filters, 0);
   assert.deepEqual([...first.daily.keys()], [30, 29]);
   assert.equal(first.daily.get(29)[0].id, 'other day');
