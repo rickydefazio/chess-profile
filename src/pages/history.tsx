@@ -168,9 +168,6 @@ function Archive({ username }: { username: string }) {
           />
         </div>
       )}
-      {games && games.length > 0 && (
-        <MonthlySummary games={games} month={month.toFormat('LLLL yyyy')} />
-      )}
       <div className='my-3 flex flex-col justify-between gap-2 sm:my-4 md:flex-row md:items-center'>
         <ModeSelector
           compact
@@ -245,17 +242,22 @@ function Archive({ username }: { username: string }) {
         </span>
       )}
       <div className='grid items-start gap-3 md:grid-cols-[minmax(252px,31%)_minmax(0,1fr)] lg:gap-4'>
-        <Activity
-          status={loading ? 'loading' : error ? 'error' : 'ready'}
-          month={month}
-          current={current}
-          daily={daily}
-          day={day}
-          period={period}
-          open={open}
-          selectDay={selectDay}
-          changeMonth={next => navigate(next.toFormat('yyyy-MM'), mode)}
-        />
+        <div className='contents md:grid md:min-w-0 md:gap-3 lg:gap-4'>
+          <Activity
+            status={loading ? 'loading' : error ? 'error' : 'ready'}
+            month={month}
+            current={current}
+            daily={daily}
+            day={day}
+            period={period}
+            open={open}
+            selectDay={selectDay}
+            changeMonth={next => navigate(next.toFormat('yyyy-MM'), mode)}
+          />
+          {games && games.length > 0 && (
+            <MonthlySummary games={games} month={month.toFormat('LLLL yyyy')} />
+          )}
+        </div>
         <section
           className='overflow-hidden rounded-2xl border bg-panel'
           aria-label='Game List'
