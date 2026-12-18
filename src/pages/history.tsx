@@ -1,3 +1,4 @@
+import MonthlySummary from '@/components/history/MonthlySummary';
 import ModeSelector from '@/components/ModeSelector';
 import { UsernameSearch } from '@/components/Search';
 import Activity, { Arrows, colors } from '@/components/history/Activity';
@@ -166,6 +167,9 @@ function Archive({ username }: { username: string }) {
             onRepeat={() => setEditing(false)}
           />
         </div>
+      )}
+      {games && games.length > 0 && (
+        <MonthlySummary games={games} month={month.toFormat('LLLL yyyy')} />
       )}
       <div className='my-3 flex flex-col justify-between gap-2 sm:my-4 md:flex-row md:items-center'>
         <ModeSelector

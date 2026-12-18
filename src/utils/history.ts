@@ -109,3 +109,41 @@ export function breakdown(games: HistoryGame[]) {
     return { outcome, count, rate };
   });
 }
+
+type Frequency = { name: string; count: number };
+
+function mostCommon(names: (string | undefined)[]) {
+  const counts = new Map<string, Frequency>();
+  for (const value of names) {
+    const name = value?.trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const entry = counts.get(key);
+    if (entry) entry.count++;
+    else counts.set(key, { name, count: 1 });
+  }
+  // Archive order is newest first, so ties favor the most recent game.
+  let top: Frequency | undefined;
+  for (const entry of counts.values()) {
+    if (!top || entry.count > top.count) top = entry;
+  }
+  return top;
+}
+
+export function monthlySummary(games: HistoryGame[]) {
+  const ratings = GAME_TYPES.map(mode => {
+    const values = games
+      .filter(game => game.mode === mode)
+      .map(game => game[game.color].rating)
+      .filter((rating): rating is number => Number.isFinite(rating));
+    return {
+      mode,
+      change: values.length > 1 ? values[0] - values[values.length - 1] : null
+    };
+  });
+  return {
+    ratings,
+    opponent: mostCommon(games.map(game => game[opponentColor(game)].username)),
+    opening: mostCommon(games.map(game => game.opening))
+  };
+}

@@ -512,3 +512,48 @@ test('History shows the same streak in both daily headers and hides broken runs'
   filters.result = 'win';
   assert.doesNotMatch(render(), /-game win streak/);
 });
+
+test('monthly ratings compare newest and oldest available player ratings by mode', () => {
+  const games = [
+    baseGame,
+    { ...baseGame, mode: 'chess_rapid' },
+    { ...baseGame, mode: 'chess_bullet' },
+    { ...baseGame, color: 'white', white: { username: 'Example', rating: 1550 }, black: baseGame.white },
+    { ...baseGame, mode: 'chess_rapid', black: { username: 'Example', rating: 1520 } },
+    { ...baseGame, mode: 'chess_bullet' },
+    { ...baseGame, black: { username: 'Example' } }
+  ];
+  assert.deepEqual(history.monthlySummary(games).ratings, [
+    { mode: 'chess_rapid', change: 22 },
+    { mode: 'chess_blitz', change: -8 },
+    { mode: 'chess_bullet', change: 0 }
+  ]);
+  for (const games of [[], [baseGame]]) {
+    assert.ok(history.monthlySummary(games).ratings.every(r => r.change === null));
+  }
+});
+
+test('monthly leaders combine casing, skip missing openings and favor recent ties', () => {
+  const other = { ...baseGame, white: { username: 'Other' }, opening: 'Italian Game' };
+  const summary = history.monthlySummary([
+    baseGame, other, other,
+    { ...baseGame, color: 'white', white: baseGame.black, black: { username: 'opponent' }, opening: ' sicilian defense ' },
+    { ...baseGame, white: { username: 'Third' }, opening: undefined }
+  ]);
+  assert.deepEqual(summary.opponent, { name: 'Opponent', count: 2 });
+  assert.deepEqual(summary.opening, { name: 'Sicilian Defense', count: 2 });
+  assert.equal(history.monthlySummary([{ ...baseGame, opening: ' ' }]).opening, undefined);
+});
+
+test('monthly summary includes games outside the selected mode and hides for empty months', () => {
+  let games = [baseGame, { ...baseGame, mode: 'chess_rapid' }];
+  const History = loadTs('src/pages/history.tsx', {
+    'next/router': { useRouter: () => ({ query: { month: '2025-09', mode: 'blitz' } }) },
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/hooks/useGameArchive': () => ({ games })
+  }).default;
+  const render = () => renderToStaticMarkup(createElement(History));
+  assert.match(render(), /September 2025 Rating Change.*Opponent<.*2 Games.*Sicilian Defense.*2 Games.*1–1 of 1 Game/);
+  games = [];
+  assert.doesNotMatch(render(), /Rating Change/);
+});
