@@ -16,7 +16,7 @@ function lifetime({ stats }: ComparePlayer) {
     Wins: wins,
     Losses: losses,
     Draws: draws,
-    'Win rate': winPercentage == null ? '—' : winPercentage.toFixed(1) + '%'
+    'Win Rate': winPercentage == null ? '—' : winPercentage.toFixed(1) + '%'
   };
 }
 
@@ -74,7 +74,7 @@ export default function PlayerStats({ first, second, mode }: Props) {
           </tr>
         </thead>
         <tbody>
-          {group('Current ratings')}
+          {group('Current Ratings')}
           {GAME_TYPES.map(type => {
             const Icon = modeIcons[type];
             return (
@@ -96,8 +96,8 @@ export default function PlayerStats({ first, second, mode }: Props) {
           })}
         </tbody>
         <tbody>
-          {group('Lifetime · All three modes')}
-          {(['Wins', 'Losses', 'Draws', 'Win rate'] as const).map(label => (
+          {group('Lifetime · All Three Modes')}
+          {(['Wins', 'Losses', 'Draws', 'Win Rate'] as const).map(label => (
             <tr key={label} className='[&+tr>*]:border-t'>
               {cell(first, left?.[label])}
               <th scope='row' className='font-normal text-[#cdcfde]'>
