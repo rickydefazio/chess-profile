@@ -475,3 +475,40 @@ test('missing review URL leaves Compare alone and meetings never link back to Co
   assert.match(review, /Review Game on Chess.com/);
   assert.doesNotMatch(review, /\/compare/);
 });
+
+test('daily streaks require three consecutive wins or losses at the end of the day', () => {
+  const streak = (...results) => history.dailyStreak(results.map(outcome => ({ outcome })));
+  assert.equal(streak(), null);
+  assert.equal(streak('win', 'win'), null);
+  assert.equal(streak('loss', 'win', 'win', 'win'), null);
+  assert.equal(streak('draw', 'draw', 'draw'), null);
+  assert.deepEqual(streak('win', 'win', 'win', 'draw', 'win'), { outcome: 'win', count: 3 });
+  assert.deepEqual(streak('loss', 'loss', 'loss', 'loss', 'win'), { outcome: 'loss', count: 4 });
+});
+
+test('daily headers use the whole day before result filtering and pagination', () => {
+  const games = ['win', 'win', 'win', 'loss', 'win', 'win', 'win', 'win', 'win']
+    .map((outcome, i) => ({ ...baseGame, outcome, day: i < 7 ? 30 : 29 }));
+  const { daily, rows } = selectGames(games, { ...defaults, result: 'win' }, 1);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(history.dailyStreak(daily.get(30)), { outcome: 'win', count: 3 });
+  assert.equal(history.dailyStreak(daily.get(29)), null);
+});
+
+test('History shows the same streak in both daily headers and hides broken runs', () => {
+  const games = Array.from({ length: 5 }, (_, i) => ({ ...baseGame, id: String(i) }));
+  const filters = { ...defaults };
+  const History = loadTs('src/pages/history.tsx', {
+    'next/router': { useRouter: () => ({ query: { month: '2025-09' } }) },
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/hooks/useGameArchive': () => ({ games }),
+    '@/utils/history': { ...history, defaults: filters }
+  }).default;
+  const render = () => renderToStaticMarkup(createElement(History));
+  assert.match(render(), /5-game win streak/);
+  filters.day = 30;
+  assert.match(render(), /5-game win streak/);
+  games[0].outcome = 'draw';
+  filters.result = 'win';
+  assert.doesNotMatch(render(), /-game win streak/);
+});

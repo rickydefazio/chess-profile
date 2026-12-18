@@ -78,6 +78,16 @@ export function selectGames(
   };
 }
 
+// Daily groups are newest first, before result filtering and pagination.
+export function dailyStreak(games: HistoryGame[]) {
+  const outcome = games[0]?.outcome;
+  if (!outcome || outcome === 'draw') return null;
+
+  let count = 1;
+  while (games[count]?.outcome === outcome) count++;
+  return count >= 3 ? { outcome, count } : null;
+}
+
 export function gameCount(n: number) {
   return n + (n === 1 ? ' Game' : ' Games');
 }
