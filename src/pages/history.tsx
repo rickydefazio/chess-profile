@@ -2,10 +2,12 @@ import ModeSelector from '@/components/ModeSelector';
 import { UsernameSearch } from '@/components/Search';
 import Activity, { Arrows, colors } from '@/components/history/Activity';
 import GameRow, { GameRowsSkeleton } from '@/components/history/GameRow';
+import type { HistoryGame } from '@/types';
 import useGameArchive from '@/hooks/useGameArchive';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import {
   breakdown,
+  dailyStreak,
   defaults,
   gameCount,
   historyQuery,
@@ -16,7 +18,13 @@ import {
   type Filters
 } from '@/utils/history';
 import { pageTitle } from '@/utils/pageTitle';
-import { CalendarDays, ChevronDown, Search } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronDown,
+  Search,
+  TrendingDown,
+  TrendingUp
+} from 'lucide-react';
 import { DateTime } from 'luxon';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -40,6 +48,22 @@ export default function History() {
         <Archive key={username} username={username} />
       )}
     </>
+  );
+}
+
+function StreakMarker({ games }: { games: HistoryGame[] }) {
+  const streak = dailyStreak(games);
+  if (!streak) return null;
+
+  const { outcome, count } = streak;
+  const Icon = outcome === 'win' ? TrendingUp : TrendingDown;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full bg-current/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${colors[outcome]}`}
+    >
+      <Icon aria-hidden size={14} />
+      {count}-game {outcome} streak
+    </span>
   );
 }
 
@@ -218,14 +242,17 @@ function Archive({ username }: { username: string }) {
           aria-label='Game List'
           aria-busy={loading}
         >
-          <div className='flex min-h-13 items-center justify-between px-3 sm:min-h-15 lg:px-4'>
-            <h2
-              ref={listHeading}
-              tabIndex={-1}
-              className='rounded text-[17px] font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring'
-            >
-              {day ? month.monthLong + ' ' + day : 'Games'}{' '}
-            </h2>
+          <div className='flex min-h-13 items-center justify-between gap-2 px-3 py-2 sm:min-h-15 lg:px-4'>
+            <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+              <h2
+                ref={listHeading}
+                tabIndex={-1}
+                className='rounded text-[17px] font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring'
+              >
+                {day ? month.monthLong + ' ' + day : 'Games'}{' '}
+              </h2>
+              {day && <StreakMarker games={period} />}
+            </div>
             {day ? (
               <button
                 onClick={() => selectDay(null)}
@@ -240,9 +267,12 @@ function Archive({ username }: { username: string }) {
           {rows.map((game, i) => (
             <Fragment key={game.id}>
               {!day && rows[i - 1]?.day !== game.day && (
-                <div className='flex items-center justify-between border-y border-white/5 bg-background px-3 py-2 text-xs font-medium lg:px-4'>
-                  <h3>{month.set({ day: game.day }).toFormat('ccc, LLL d')}</h3>
-                  <div className='flex gap-3'>
+                <div className='flex items-center justify-between gap-2 border-y border-white/5 bg-background px-3 py-2 text-xs font-medium lg:px-4'>
+                  <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+                    <h3>{month.set({ day: game.day }).toFormat('ccc, LLL d')}</h3>
+                    <StreakMarker games={daily.get(game.day)!} />
+                  </div>
+                  <div className='flex shrink-0 gap-3'>
                     {breakdown(daily.get(game.day)!).map(
                       ({ outcome, count }) => (
                         <span key={outcome} className={colors[outcome]}>
