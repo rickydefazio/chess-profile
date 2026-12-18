@@ -1,0 +1,69 @@
+import { useMemo } from 'react';
+import { BookOpen, TrendingUp, Users } from 'lucide-react';
+import type { HistoryGame } from '@/types';
+import formatGameTypes from '@/utils/formatGameTypes';
+import { gameCount, monthlySummary } from '@/utils/history';
+import { colors } from './Activity';
+
+export default function MonthlySummary({
+  games,
+  month
+}: {
+  games: HistoryGame[];
+  month: string;
+}) {
+  const { ratings, opponent, opening } = useMemo(
+    () => monthlySummary(games),
+    [games]
+  );
+  const label = 'flex items-center gap-1.5 text-xs font-medium text-[#c0c0ce]';
+  return (
+    <section
+      aria-label={month + ' Summary'}
+      className='mt-4 grid rounded-2xl border bg-panel md:grid-cols-[1.15fr_1fr]'
+    >
+      <div className='px-3 py-3 md:border-r md:py-2.5 lg:px-4'>
+        <h2 className={label} title='First to last recorded rating in each mode'>
+          <TrendingUp size={15} className='text-primary' />
+          {month} Rating Change
+        </h2>
+        <div className='mt-2 flex justify-between gap-2 text-[13px] lg:text-sm'>
+          {ratings.map(({ mode, change }) => (
+            <span key={mode}>
+              {formatGameTypes(mode)}{' '}
+              <strong
+                className={!change ? colors.draw : change > 0 ? colors.win : colors.loss}
+              >
+                {change === null ? '—' : change > 0 ? '+' + change : change}
+              </strong>
+            </span>
+          ))}
+        </div>
+      </div>
+      {[
+        { title: 'Most Played Opponent', Icon: Users, entry: opponent },
+        { title: 'Most Common Opening', Icon: BookOpen, entry: opening }
+      ].map(({ title, Icon, entry }) => (
+        <div
+          key={title}
+          className='grid min-w-0 grid-cols-[1fr_auto] items-center justify-between gap-x-2 gap-y-1 border-t px-3 py-2 md:flex md:flex-wrap md:border-t-0 md:py-2.5 md:last:col-span-2 md:last:border-t lg:px-4'
+        >
+          <h2 className={label}>
+            <Icon size={15} className='text-primary' />
+            {title}
+          </h2>
+          <div className='contents min-w-0 items-baseline gap-2 text-[13px] md:flex lg:text-sm'>
+            <span className='col-span-2 font-semibold wrap-anywhere max-md:text-balance' title={entry?.name}>
+              {entry?.name ?? '—'}
+            </span>
+            {entry && (
+              <span className='col-start-2 row-start-1 shrink-0 text-xs text-[#c0c0ce]'>
+                {gameCount(entry.count)}
+              </span>
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
