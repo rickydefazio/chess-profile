@@ -5,6 +5,7 @@ import { GAME_TYPES } from './isGameType';
 
 export type Filters = {
   mode: GameType | 'all';
+  color: HistoryGame['color'] | 'all';
   term: string;
   result: HistoryGame['outcome'] | 'all';
   day: number | null;
@@ -12,6 +13,7 @@ export type Filters = {
 
 export const defaults: Filters = {
   mode: 'all',
+  color: 'all',
   term: '',
   result: 'all',
   day: null
@@ -49,11 +51,12 @@ export function selectGames(
   filters: Filters,
   page: number
 ) {
-  const { mode, term, day, result } = filters;
+  const { mode, color, term, day, result } = filters;
   const search = term.trim().toLowerCase();
   const daily = new Map<number, HistoryGame[]>();
   const month = games.filter(game => {
     if (mode !== 'all' && game.mode !== mode) return false;
+    if (color !== 'all' && game.color !== color) return false;
     if (!game[opponentColor(game)].username.toLowerCase().includes(search))
       return false;
     if (!daily.has(game.day)) daily.set(game.day, []);

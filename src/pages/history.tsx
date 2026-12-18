@@ -62,7 +62,7 @@ function Archive({ username }: { username: string }) {
   const jump = useRef<HTMLButtonElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const { games, error, retry } = useGameArchive(username, monthKey);
-  const { day, term, result } = filters;
+  const { day, term, color, result } = filters;
 
   useEffect(() => {
     const query = historyQuery(router.query, monthKey, mode);
@@ -150,21 +150,21 @@ function Archive({ username }: { username: string }) {
           value={mode}
           onValueChange={next => navigate(monthKey, next)}
         />
-        <div className='flex flex-wrap gap-2'>
+        <div className='grid grid-cols-2 gap-2 md:flex md:flex-1 md:justify-end'>
           <button
             ref={jump}
-            className='flex h-10.5 w-full items-center justify-center gap-2 rounded-xl border bg-panel px-3 min-[541px]:w-auto md:hidden'
+            className='flex h-10.5 w-full items-center justify-center gap-2 rounded-xl border bg-panel px-1 text-xs sm:px-3 sm:text-sm md:hidden'
             aria-expanded={open}
             aria-controls='dates'
             onClick={() => setOpen(!open)}
           >
-            <CalendarDays size={16} />
+            <CalendarDays size={16} className='max-[379px]:hidden' />
             {day
               ? month.set({ day }).toFormat('LLLL d, yyyy')
               : month.toFormat('LLLL yyyy')}
             <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
           </button>
-          <label className='flex h-10.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-panel px-2 focus-within:outline-2 focus-within:outline-ring md:w-42 md:flex-none lg:w-50 lg:px-3'>
+          <label className='flex h-10.5 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-panel px-2 focus-within:outline-2 focus-within:outline-ring md:max-w-42 lg:max-w-50 lg:px-3'>
             <Search className='size-4 shrink-0 text-[#c0c0ce]' />
             <input
               aria-label='Find Opponent'
@@ -178,8 +178,23 @@ function Archive({ username }: { username: string }) {
           </label>
           <label className='relative flex items-center'>
             <select
+              aria-label='Color'
+              className='h-10.5 w-full cursor-pointer appearance-none rounded-xl border border-white/15 bg-panel pr-8 pl-3 font-medium focus-visible:outline-2 focus-visible:outline-ring'
+              value={color}
+              onChange={e =>
+                update({ color: e.target.value as Filters['color'] })
+              }
+            >
+              <option value='all'>All Colors</option>
+              <option value='white'>White</option>
+              <option value='black'>Black</option>
+            </select>
+            <ChevronDown className='pointer-events-none absolute right-2.5 size-4' />
+          </label>
+          <label className='relative flex items-center'>
+            <select
               aria-label='Result'
-              className='h-10.5 cursor-pointer appearance-none rounded-xl border border-white/15 bg-panel pr-8 pl-3 font-medium focus-visible:outline-2 focus-visible:outline-ring'
+              className='h-10.5 w-full cursor-pointer appearance-none rounded-xl border border-white/15 bg-panel pr-8 pl-3 font-medium focus-visible:outline-2 focus-visible:outline-ring'
               value={result}
               onChange={e =>
                 update({ result: e.target.value as Filters['result'] })
