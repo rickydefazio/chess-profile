@@ -12,6 +12,7 @@ import {
 import formatGameTypes from '@/utils/formatGameTypes';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Suggestions } from './GameList';
+import PlayerStats from './PlayerStats';
 import Results from './Results';
 
 type Side = 'username' | 'opponent';
@@ -334,13 +335,16 @@ export default function Matchup({
           />
         )
       ) : (
-        <Results
-          key={mode}
-          first={first}
-          second={second}
-          archive={archive}
-          mode={mode}
-        />
+        <>
+          <PlayerStats first={first} second={second} mode={mode} />
+          <Results
+            key={mode}
+            first={first}
+            second={second}
+            archive={archive}
+            mode={mode}
+          />
+        </>
       )}
     </>
   );
