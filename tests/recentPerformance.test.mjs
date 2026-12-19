@@ -373,11 +373,11 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks
     '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getPlayer: async () => cached,
-      updatePlayer: async (_username, document) => { cached = document; }
+      cachePlayer: async document => { cached = document; }
     },
     '@/utils/withinTimeFrame': () => true,
     '@/utils/fetchWithRetry': async url => ({
-      ok: true, json: async () => url.endsWith('/stats') ? stats : {}
+      ok: true, json: async () => url.endsWith('/stats') ? stats : { username: 'Example', url }
     }),
     '@/utils/getWinStreaks': async () => {
       streakLookups++;
@@ -387,7 +387,7 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks
 
   for (let request = 0; request < 2; request++) {
     const response = responseRecorder();
-    await handler({ query: { username: 'EXAMPLE' } }, response);
+    await handler({ method: 'GET', query: { username: 'EXAMPLE' } }, response);
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body.winStreaks, winStreaks);
     assert.deepEqual(response.body.stats.chess_rapid.best, best);
@@ -398,7 +398,7 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks
   for (const oldCacheField of ['winStreakDays', 'winStreakRatedOnly', 'archiveVersion']) {
     delete cached[oldCacheField];
     const response = responseRecorder();
-    await handler({ query: { username: 'example' } }, response);
+    await handler({ method: 'GET', query: { username: 'example' } }, response);
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body.winStreaks, winStreaks);
     assert.equal(cached.winStreakDays, 90);
@@ -409,19 +409,21 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks
 
 test('profile API keeps the profile available when streak archives fail', async (t) => {
   t.mock.method(console, 'error', () => {});
+  const cachePlayer = t.mock.fn();
   const handler = loadTs('src/pages/api/profile.ts', {
     '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getPlayer: async () => null,
-      createPlayer: async () => assert.fail('Cached an incomplete profile')
+      cachePlayer
     },
-    '@/utils/fetchWithRetry': async () => ({ ok: true, json: async () => ({}) }),
+    '@/utils/fetchWithRetry': async url => Response.json(url.endsWith('/stats') ? {} : { username: 'Example', url }),
     '@/utils/getWinStreaks': async () => { throw new Error('Archive unavailable'); }
   }).default;
   const response = responseRecorder();
-  await handler({ query: { username: 'example' } }, response);
+  await handler({ method: 'GET', query: { username: 'example' } }, response);
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.winStreaks, null);
+  assert.equal(cachePlayer.mock.callCount(), 0);
 });
 
 test('rating and streak are static mode-specific values independent of the period', () => {

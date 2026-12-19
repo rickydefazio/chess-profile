@@ -17,7 +17,7 @@ The application follows a clean, layered architecture:
 
 - **Client**: React components that handle the user interface and interactions
 - **Database**: Firebase Firestore to store player data
-- **Internal API**: Next.js API routes that handle authentication and data processing
+- **Internal API**: Next.js API routes validate requests, process Chess.com data and manage caching
 - **External API**: Chess.com's public API for player data
 
 ## Key Features
@@ -26,7 +26,6 @@ The application follows a clean, layered architecture:
 - **Data Storage**: Firebase Firestore to store player data
 - **Responsive design**: Beautiful UI that works on desktop and mobile
 - **Error handling**: Graceful handling of API failures with retry mechanisms
-- **Authentication**: API key protection for internal endpoints
 - **Win streak calculation**: Specialized algorithm to determine current win streaks
 
 ## Technologies Used
@@ -147,17 +146,51 @@ Use Node.js 26 and run `npm ci` to install the locked dependencies.
 Run `npm run dev` for local development and `npm run build` for a production
 build with Webpack.
 
+Set `NEXT_PUBLIC_API_KEY` in `.env.local` before starting development or
+building the app. The browser sends this public value in `x-api-key`.
+Missing configuration or a mismatched header returns 401. Anyone using the
+app can read this value, so it cannot authenticate a user.
+
+To enable the Firestore cache, configure `FIREBASE_PROJECT_ID`,
+`FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` on the server. Cache
+failures are logged and fresh Chess.com data can still be returned.
+
 - `npm test` covers date windows, game results, archives, charts, and API caching.
 - `npm run lint` runs ESLint 10 with the Next.js flat config.
 - `npm run typecheck` runs TypeScript 7. The test loader and ESLint still use
   the TypeScript 6 compiler API through the `typescript` package alias.
+
+## API behavior
+
+All three routes accept GET and require one username. The server normalizes
+case and whitespace before validating the name. History requires a UTC
+`month` in `YYYY-MM` format. Performance accepts either `since` for the
+account's join month or `before` for a historical page. Future months are
+invalid, and `before` must fall at or before the rolling year's cutoff month.
+
+Errors return `{ code, message }` with `Cache-Control: no-store`. Clients can
+use the code for logic and the message for display.
+
+| HTTP status | Code |
+| --- | --- |
+| 400 | `INVALID_USERNAME`, `INVALID_MONTH` |
+| 401 | `UNAUTHORIZED` |
+| 404 | `PLAYER_NOT_FOUND` |
+| 405 | `METHOD_NOT_ALLOWED` |
+| 429 | `RATE_LIMITED` |
+| 502 | `UPSTREAM_ERROR` |
+| 504 | `UPSTREAM_TIMEOUT` |
+
+If only the streak lookup fails, the profile still returns 200 with
+`winStreaks: null`. This partial profile is never written to Firestore.
 
 ## Code Structure
 
 - `/src/components`: UI components
 - `/src/pages`: Next.js pages and API routes
 - `/src/utils`: Utility functions for data processing
-- `/src/middlewares`: API middleware (authentication)
+- `/src/middlewares`: API header check
+- `/src/server`: Shared request validation, data checks and error handling
 - `/src/types.ts`: TypeScript type definitions
 
 ## Archive recovery

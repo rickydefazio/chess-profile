@@ -8,6 +8,14 @@ import type {
 
 const headers = { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '' };
 
+class ProfileRequestError extends Error {}
+
+export function profileErrorMessage(error: unknown) {
+  return error instanceof ProfileRequestError
+    ? error.message
+    : 'Profile unavailable. Please try again.';
+}
+
 export interface ProfileResponse {
   profile: Profile;
   stats: StatsWithCalculated;
@@ -23,19 +31,32 @@ export async function fetchProfile(
     '/api/profile?' + new URLSearchParams({ username }),
     { headers, signal }
   );
-  if (!response.ok) throw new Error('Error fetching data from the API');
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ProfileRequestError(
+      typeof body?.message === 'string' && body.message
+        ? body.message
+        : 'Profile unavailable. Please try again.'
+    );
+  }
   return response.json();
 }
 
 export function archiveUrl(username: string, month: string) {
   return (
-    '/api/history?' + new URLSearchParams({ username, month, v: ARCHIVE_VERSION })
+    '/api/history?' +
+    new URLSearchParams({ username, month, v: ARCHIVE_VERSION })
   );
 }
 
-export async function fetchArchive(url: string, signal: AbortSignal) {
+export async function fetchArchive(
+  url: string,
+  signal: AbortSignal
+): Promise<HistoryResponse> {
   const res = await fetch(url, { headers, signal });
-  const data: HistoryResponse = await res.json();
+  const data = await res.json();
+  if (!res.ok && typeof data?.message === 'string' && data.message)
+    return { error: data.message };
   if ('error' in data && typeof data.error === 'string' && data.error)
     return data;
   if (res.ok && 'games' in data && Array.isArray(data.games)) return data;

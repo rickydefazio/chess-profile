@@ -14,6 +14,7 @@ import {
   type Selection
 } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
+import { profileErrorMessage } from '@/utils/playerRequests';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Suggestions } from './GameList';
 import PlayerStats from './PlayerStats';
@@ -156,11 +157,9 @@ export default function Matchup({
         side
       );
       edit(null);
-    } catch {
+    } catch (error) {
       if (controller.signal.aborted) return;
-      setProblem(
-        'Couldn’t load the profile. Check the username and try again.'
-      );
+      setProblem(profileErrorMessage(error));
       input.current?.focus();
     } finally {
       if (!controller.signal.aborted) setBusy(false);

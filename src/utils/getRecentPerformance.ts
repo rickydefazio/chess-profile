@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import type { ArchivedGame } from '@/types';
 import calculateRecentPerformance from './calculateRecentPerformance';
+import { UpstreamError } from '@/server/upstream';
 import monthlyArchive from './monthlyArchive';
 
 export default async function getRecentPerformance(
@@ -23,7 +24,8 @@ export default async function getRecentPerformance(
     month = month.minus({ months: 1 })
   ) {
     const archive = await monthlyArchive(username, month.toFormat('yyyy-MM'));
-    if (!archive) throw new Error('Player not found');
+    if (!archive)
+      throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
     games.push(...archive);
   }
 

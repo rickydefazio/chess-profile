@@ -1,0 +1,290 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { loadTs, responseRecorder } from './helpers.mjs';
+
+const profile = {
+  username: 'Example',
+  url: 'https://www.chess.com/member/example'
+};
+const winStreaks = Object.fromEntries(
+  ['chess_rapid', 'chess_blitz', 'chess_bullet'].map(mode => [
+    mode,
+    { current: 0, since: null }
+  ])
+);
+
+function route(name, overrides = {}) {
+  const handler = loadTs(`src/pages/api/${name}.ts`, {
+    '@/middlewares/authMiddleware': handler => handler,
+    '@/firebase-admin': {},
+    ...overrides
+  }).default;
+  return async (query = { username: 'Example' }, method = 'GET') => {
+    const res = responseRecorder();
+    await handler({ method, query }, res);
+    return res;
+  };
+}
+
+function expectError(res, status, code) {
+  assert.equal(res.statusCode, status);
+  assert.equal(res.headers['Cache-Control'], 'no-store');
+  assert.deepEqual(Object.keys(res.body).sort(), ['code', 'message']);
+  assert.equal(res.body.code, code);
+  assert.equal(typeof res.body.message, 'string');
+  assert.ok(res.body.message.length);
+}
+
+test('every route rejects invalid methods and usernames before loading any data', async t => {
+  const load = t.mock.fn(async () => null);
+  for (const name of ['profile', 'performance', 'history']) {
+    const request = route(name, {
+      '@/firebase-admin': { getPlayer: load, getCachedPerformance: load },
+      '@/utils/gameArchive': { getGameArchive: load },
+      '@/utils/fetchWithRetry': load,
+      '@/utils/getWinStreaks': load,
+      '@/utils/getRecentPerformance': load
+    });
+    const post = await request({ username: 'Example' }, 'POST');
+    expectError(post, 405, 'METHOD_NOT_ALLOWED');
+    assert.equal(post.headers.Allow, 'GET');
+    for (const username of [
+      undefined,
+      '',
+      '  ',
+      ['test'],
+      '../path',
+      'a?b',
+      'x'.repeat(101)
+    ]) {
+      expectError(
+        await request({ username, month: '2025-01' }),
+        400,
+        'INVALID_USERNAME'
+      );
+    }
+    if (name === 'performance') {
+      for (const filters of [
+        { since: '2099-12' },
+        { before: '2020-01', since: '2019-01' }
+      ])
+        expectError(
+          await request({ username: 'test', ...filters }),
+          400,
+          'INVALID_MONTH'
+        );
+    }
+  }
+  assert.equal(load.mock.callCount(), 0);
+});
+
+test('the header check rejects missing configuration and missing or incorrect keys', async t => {
+  const previous = process.env.NEXT_PUBLIC_API_KEY;
+  t.after(() => {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_API_KEY;
+    else process.env.NEXT_PUBLIC_API_KEY = previous;
+  });
+  const handler = loadTs('src/middlewares/authMiddleware.ts').default(
+    (_req, res) => res.status(200).json({ ok: true })
+  );
+  async function request(key) {
+    const res = responseRecorder();
+    await handler({ headers: { 'x-api-key': key } }, res);
+    return res;
+  }
+  delete process.env.NEXT_PUBLIC_API_KEY;
+  expectError(await request(), 401, 'UNAUTHORIZED');
+  process.env.NEXT_PUBLIC_API_KEY = 'test-key';
+  for (const key of [undefined, '', 'wrong', ['test-key']])
+    expectError(await request(key), 401, 'UNAUTHORIZED');
+  assert.equal((await request('test-key')).statusCode, 200);
+});
+
+function profileRoute(
+  firebase,
+  fetch = async url => Response.json(url.endsWith('/stats') ? {} : profile)
+) {
+  return route('profile', {
+    '@/firebase-admin': firebase,
+    '@/utils/fetchWithRetry': fetch,
+    '@/utils/getWinStreaks': async () => winStreaks
+  });
+}
+
+test('profile cache outages still serve fresh data and normalized cache keys', async t => {
+  t.mock.method(console, 'error', () => {});
+  for (const failure of ['read', 'write']) {
+    const getPlayer = t.mock.fn(async () => {
+      if (failure === 'read') throw new Error('offline');
+      return null;
+    });
+    const cachePlayer = t.mock.fn(async () => {
+      if (failure === 'write') throw new Error('offline');
+    });
+    const res = await profileRoute({ getPlayer, cachePlayer })({
+      username: ' EXAMPLE '
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(getPlayer.mock.calls[0].arguments[0], 'example');
+    assert.equal(cachePlayer.mock.calls[0].arguments[0].username, 'example');
+    assert.deepEqual(res.body.profile, profile);
+    assert.deepEqual(res.body.winStreaks, winStreaks);
+  }
+});
+
+test('invalid or stale profile documents are replaced, valid documents are reused', async t => {
+  const now = Date.UTC(2026, 0, 1);
+  t.mock.timers.enable({ apis: ['Date'], now });
+  let saved;
+  const cachePlayer = t.mock.fn(async document => {
+    saved = document;
+  });
+  const request = profileRoute({ getPlayer: async () => saved, cachePlayer });
+  const first = await request();
+  assert.deepEqual((await request()).body, first.body);
+  assert.equal(cachePlayer.mock.callCount(), 1);
+  saved.timestamp = saved.data.timestamp = now / 1000 + 60;
+  await request();
+  saved.data.stats.chess_blitz = { last: {} };
+  await request();
+  saved.data.winStreaks = {};
+  await request();
+  t.mock.timers.tick(3600000);
+  await request();
+  assert.equal(cachePlayer.mock.callCount(), 5);
+});
+
+test('profile failures use public error codes and never write the cache', async t => {
+  t.mock.method(console, 'error', () => {});
+  const cachePlayer = t.mock.fn();
+  for (const [reply, status, code] of [
+    [() => new Response(null, { status: 404 }), 404, 'PLAYER_NOT_FOUND'],
+    [() => new Response(null, { status: 429 }), 429, 'RATE_LIMITED'],
+    [() => new Response(null, { status: 503 }), 502, 'UPSTREAM_ERROR'],
+    [() => new Response(null, { status: 504 }), 504, 'UPSTREAM_TIMEOUT'],
+    [
+      () => {
+        throw new DOMException('private details', 'TimeoutError');
+      },
+      504,
+      'UPSTREAM_TIMEOUT'
+    ],
+    [
+      () => {
+        throw new Error('private details');
+      },
+      502,
+      'UPSTREAM_ERROR'
+    ],
+    [() => Response.json({}), 502, 'UPSTREAM_ERROR'],
+    [() => new Response('{'), 502, 'UPSTREAM_ERROR'],
+    [
+      url =>
+        Response.json(url.endsWith('/stats') ? { chess_rapid: {} } : profile),
+      502,
+      'UPSTREAM_ERROR'
+    ]
+  ]) {
+    const request = profileRoute(
+      { getPlayer: async () => null, cachePlayer },
+      async url => reply(url)
+    );
+    const res = await request();
+    expectError(res, status, code);
+    assert.doesNotMatch(res.body.message, /private details/);
+  }
+  assert.equal(cachePlayer.mock.callCount(), 0);
+});
+
+test('archive rate limits, missing players and recovery timeouts retain their status', async t => {
+  const cachePerformance = t.mock.fn();
+  for (const name of ['history', 'performance']) {
+    for (const [reply, status, code] of [
+      [() => new Response(null, { status: 429 }), 429, 'RATE_LIMITED'],
+      [() => new Response(null, { status: 404 }), 404, 'PLAYER_NOT_FOUND'],
+      [
+        () => {
+          throw new DOMException('timeout', 'TimeoutError');
+        },
+        504,
+        'UPSTREAM_TIMEOUT'
+      ]
+    ]) {
+      const request = route(name, {
+        '@/firebase-admin': {
+          getCachedPerformance: async () => null,
+          cachePerformance
+        },
+        './fetchWithRetry': async () => reply()
+      });
+      expectError(
+        await request({ username: 'test', month: '2025-01' }),
+        status,
+        code
+      );
+    }
+  }
+  assert.equal(cachePerformance.mock.callCount(), 0);
+});
+
+test('API clients show safe error messages for profile and history requests', async t => {
+  const { fetchArchive, fetchProfile, profileErrorMessage } = loadTs(
+    'src/utils/playerRequests.ts'
+  );
+  const message = 'Please try again later.';
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ code: 'RATE_LIMITED', message }, { status: 429 })
+  );
+  await assert.rejects(
+    fetchProfile('example'),
+    error => profileErrorMessage(error) === message
+  );
+  assert.deepEqual(
+    await fetchArchive('archive', new AbortController().signal),
+    { error: message }
+  );
+  assert.doesNotMatch(
+    profileErrorMessage(new Error('private details')),
+    /private details/
+  );
+});
+
+test('Firebase initialization failures do not prevent profile lookups', async t => {
+  t.mock.method(console, 'error', () => {});
+  const cert = t.mock.fn(() => {
+    throw new Error('Missing credentials');
+  });
+  const firebase = loadTs('src/firebase-admin.ts', {
+    'firebase-admin/app': { getApps: () => [], cert },
+    'firebase-admin/firestore': {}
+  });
+  const request = profileRoute(firebase);
+  assert.equal(cert.mock.callCount(), 0);
+  expectError(await request({ username: '?bad' }), 400, 'INVALID_USERNAME');
+  assert.equal(cert.mock.callCount(), 0);
+  const res = await request();
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.profile, profile);
+  assert.ok(cert.mock.callCount() > 0);
+});
+
+test('performance replaces invalid records and rating points, including historical pages', async t => {
+  const calculate = loadTs('src/utils/calculateRecentPerformance.ts').default;
+  const fresh = calculate([], 'example', Date.now() / 1000);
+  const cachePerformance = t.mock.fn(async () => {});
+  const broken = structuredClone(fresh);
+  broken.periods['30'].chess_rapid.record.win = -1;
+  const request = route('performance', {
+    '@/firebase-admin': {
+      getCachedPerformance: async () => broken,
+      cachePerformance
+    },
+    '@/utils/getRecentPerformance': async () => fresh
+  });
+  assert.deepEqual((await request()).body, fresh);
+  broken.periods = fresh.periods;
+  broken.ratings.chess_blitz.push({ rating: 'invalid' });
+  const page = await request({ username: 'example', before: '2020-01' });
+  assert.deepEqual(page.body, fresh.ratings);
+  assert.equal(cachePerformance.mock.callCount(), 2);
+});

@@ -4,7 +4,11 @@ import { CircleAlert, History, SearchIcon, X } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
-import { fetchProfile, type ProfileResponse } from '@/utils/playerRequests';
+import {
+  fetchProfile,
+  profileErrorMessage,
+  type ProfileResponse
+} from '@/utils/playerRequests';
 import {
   clearRecentPlayers,
   readRecentPlayers,
@@ -24,7 +28,7 @@ interface SearchProps extends Omit<UsernameSearchProps, 'onRepeat'> {
   isLoading: boolean;
   setPlayer: React.Dispatch<React.SetStateAction<ProfileResponse | undefined>>;
   setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
-  setNotFound: React.Dispatch<React.SetStateAction<boolean>>;
+  setProfileError: (message: string) => void;
 }
 
 export default function Search({
@@ -34,7 +38,7 @@ export default function Search({
   error,
   setPlayer,
   setIsLoading,
-  setNotFound
+  setProfileError
 }: SearchProps) {
   const [requestVersion, setRequestVersion] = useState(0);
 
@@ -43,7 +47,7 @@ export default function Search({
 
     const controller = new AbortController();
     setPlayer(undefined);
-    setNotFound(false);
+    setProfileError('');
 
     setIsLoading(true);
 
@@ -55,8 +59,7 @@ export default function Search({
         setPlayer(data);
       } catch (error) {
         if (controller.signal.aborted) return;
-        console.error(error);
-        setNotFound(true);
+        setProfileError(profileErrorMessage(error));
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -64,7 +67,13 @@ export default function Search({
 
     void loadProfile();
     return () => controller.abort();
-  }, [selectedUsername, requestVersion, setPlayer, setNotFound, setIsLoading]);
+  }, [
+    selectedUsername,
+    requestVersion,
+    setPlayer,
+    setProfileError,
+    setIsLoading
+  ]);
 
   return (
     <UsernameSearch

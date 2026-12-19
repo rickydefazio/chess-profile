@@ -24,10 +24,10 @@ export default function Home() {
 
 function Overview({ username }: { username: string }) {
   const [isLoading, setIsLoading] = useState(!!username);
-  const [notFound, setNotFound] = useState(false);
+  const [profileError, setProfileError] = useState('');
   const [player, setPlayer] = useState<ProfileResponse>();
 
-  const showDashboard = !!username && !notFound;
+  const showDashboard = !!username && !profileError;
   const title = showDashboard
     ? pageTitle('Overview', player?.profile.username || username)
     : pageTitle();
@@ -68,19 +68,10 @@ function Overview({ username }: { username: string }) {
             selectedUsername={username}
             compact={showDashboard}
             isLoading={isLoading}
-            error={
-              notFound && !isLoading && (
-                <>
-                  Couldn’t load this profile.{' '}
-                  <span className='block min-[480px]:inline'>
-                    Check the username and try again.
-                  </span>
-                </>
-              )
-            }
+            error={!isLoading && profileError}
             setIsLoading={setIsLoading}
             setPlayer={setPlayer}
-            setNotFound={setNotFound}
+            setProfileError={setProfileError}
           />
         </div>
 

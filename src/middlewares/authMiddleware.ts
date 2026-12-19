@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { sendError } from '@/server/api';
 
 type Handler = (
   req: NextApiRequest,
@@ -7,14 +8,9 @@ type Handler = (
 
 export default function authMiddleware(handler: Handler) {
   return async (req: NextApiRequest, res: NextApiResponse) => {
-    const apiKey = req.headers['x-api-key'];
-
-    if (apiKey !== process.env.NEXT_PUBLIC_API_KEY) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
-
-    // Continue processing the request with the original handler if the API key is valid
+    const expected = process.env.NEXT_PUBLIC_API_KEY;
+    if (!expected || req.headers['x-api-key'] !== expected)
+      return sendError(res, 'UNAUTHORIZED');
     return handler(req, res);
   };
 }
