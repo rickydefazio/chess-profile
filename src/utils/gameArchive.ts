@@ -1,5 +1,6 @@
 import type { ArchivedGame, HistoryGame } from '@/types';
 import { classifyGame } from './calculateRecentPerformance';
+import { gameDetails } from './gameDetails';
 import monthlyArchive from './monthlyArchive';
 
 const finishes: Record<string, string> = {
@@ -14,21 +15,6 @@ const finishes: Record<string, string> = {
   resigned: 'Resignation',
   abandoned: 'Abandonment'
 };
-
-function details(game: ArchivedGame) {
-  const pgn = game.pgn ?? '';
-  const ecoUrl = game.eco ?? pgn.match(/^\[ECOUrl "([^"]+)"\]/m)?.[1];
-  const slug = ecoUrl?.match(/\/openings\/([^/?#]+)/)?.[1];
-  const opening =
-    game.opening ||
-    pgn.match(/^\[Opening "([^"]+)"\]/m)?.[1] ||
-    slug?.replace(/(?:-|\.\.\.)\d+\..*$/, '').replaceAll('-', ' ') ||
-    pgn.match(/^\[ECO "([^"]+)"\]/m)?.[1];
-  // Chess.com repeats the move number before Black's move in clock-annotated PGNs.
-  const moves = pgn.replace(/^\[.*$/gm, '').replace(/\{[^}]*\}|;[^\n]*/g, '');
-  const last = moves.match(/\b\d+\.(?!\.)/g)?.at(-1);
-  return { opening, moves: last ? parseInt(last, 10) : undefined };
-}
 
 export function archiveGames(
   games: ArchivedGame[],
@@ -66,13 +52,16 @@ export function archiveGames(
       white: { username: game.white.username, rating: game.white.rating },
       black: { username: game.black.username, rating: game.black.rating },
       finish: finishes[player.result] ?? finishes[opponent.result],
-      ...details(game)
+      ...gameDetails(game)
     });
   }
   return records.sort((a, b) => b.timestamp - a.timestamp);
 }
 
 export async function getGameArchive(username: string, month: string) {
-  const games = await monthlyArchive(username, month);
-  return games && archiveGames(games, username, month, Date.now() / 1000);
+  const entry = await monthlyArchive(username, month);
+  return entry && {
+    games: archiveGames(entry.games, username, month, Date.now() / 1000),
+    expires: entry.expires
+  };
 }

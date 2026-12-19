@@ -1,24 +1,25 @@
 import type { ArchivedGame } from '@/types';
-import { checkUpstreamStatus, UpstreamError } from '@/server/upstream';
-import fetchWithRetry from './fetchWithRetry';
-
-const playerUrl = (name: string) =>
-  'https://api.chess.com/pub/player/' + encodeURIComponent(name.toLowerCase());
-
-async function request(url: string, deadline?: AbortSignal) {
-  const timeout = AbortSignal.timeout(15000);
-  const response = await fetchWithRetry(url, 2, 500, {
-    signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout
-  });
-  checkUpstreamStatus(response);
-  return response;
-}
+import { monthUrl, playerUrl, requestChess } from '@/server/chessClient';
+import { cachedMonth } from '@/server/archiveCache';
 
 async function readGames(response: Response): Promise<ArchivedGame[]> {
   if (!response.ok)
     throw new Error(`Game archive request failed: ${response.status}`);
   const archive = await response.json();
-  if (!Array.isArray(archive?.games))
+  if (
+    !Array.isArray(archive?.games) ||
+    !archive.games.every(
+      (game: ArchivedGame) =>
+        typeof game?.white?.username === 'string' &&
+        typeof game.black?.username === 'string' &&
+        typeof game.white.result === 'string' &&
+        typeof game.black.result === 'string' &&
+        typeof game.rated === 'boolean' &&
+        typeof game.time_class === 'string' &&
+        typeof game.rules === 'string' &&
+        Number.isFinite(game.end_time)
+    )
+  )
     throw new Error('Invalid game archive response');
   return archive.games;
 }
@@ -27,9 +28,14 @@ async function readGames(response: Response): Promise<ArchivedGame[]> {
 // numeric link in the other player's JSON archive, never by Elo or result.
 async function recover(url: string, username: string, month: string) {
   const deadline = AbortSignal.timeout(90000);
-  const response = await request(url + '/pgn', deadline);
-  if (!response.ok) throw new Error('Unavailable PGN export');
-  const pgn = (await response.text()).trim();
+  const pgn = await requestChess(
+    url + '/pgn',
+    async response => {
+      if (!response.ok) throw new Error('Unavailable PGN export');
+      return (await response.text()).trim();
+    },
+    deadline
+  );
   const opponents = new Map<string, Set<string>>();
   const ids = new Set<string>();
   for (const record of pgn.split(/(?=^\[Event ")/m)) {
@@ -64,8 +70,11 @@ async function recover(url: string, username: string, month: string) {
   if (opponents.size > 50) throw new Error('Too many archives to verify');
   const verified: ArchivedGame[] = [];
   for (const [opponent, pending] of opponents) {
-    const other = playerUrl(opponent) + '/games/' + month.replace('-', '/');
-    const games = await readGames(await request(other, deadline));
+    const games = await requestChess(
+      monthUrl(opponent, month),
+      readGames,
+      deadline
+    );
     for (const game of games) {
       const id =
         game.uuid && pending.has(game.uuid)
@@ -96,48 +105,42 @@ async function recover(url: string, username: string, month: string) {
   return verified;
 }
 
-// Share expensive recovery across simultaneous history, performance and
-// streak requests. Keep only complete, closed months on warm instances.
-const pending = new Map<string, Promise<ArchivedGame[] | null>>();
-const recovered = new Map<string, { games: ArchivedGame[]; expires: number }>();
-
-export default async function monthlyArchive(username: string, month: string) {
-  const base = playerUrl(username);
-  const url = base + '/games/' + month.replace('-', '/');
-  const cached = recovered.get(url);
-  if (cached && cached.expires > Date.now()) return cached.games;
-  const active = pending.get(url);
-  if (active) return active;
-
-  const work = loadMonth(base, url, username.toLowerCase(), month).finally(() =>
-    pending.delete(url)
+export default function monthlyArchive(username: string, month: string) {
+  const url = monthUrl(username, month);
+  return cachedMonth(url, month, () =>
+    loadMonth(url, username.toLowerCase(), month)
   );
-  pending.set(url, work);
-  return work;
 }
 
-async function loadMonth(
-  base: string,
-  url: string,
-  username: string,
-  month: string
-) {
+async function loadMonth(url: string, username: string, month: string) {
   try {
-    const response = await request(url);
-    if (response.status !== 404) return await readGames(response);
+    const result = await requestChess(url, async response => {
+      if (response.status !== 404) return { games: await readGames(response) };
+      const failure = await response.json().catch(() => null);
+      return { internalError: failure?.code === 0 };
+    });
+    if (result.games) return result.games;
 
     // A 404 can be an internal error, even when the month is listed.
-    const failure = await response.json().catch(() => null);
-    const index = await request(base + '/games/archives');
-    if (index.status === 404) {
-      const profile = await request(base);
-      if (profile.status === 404) return null;
-    }
-    if (!index.ok) throw new Error('Unable to verify archive index');
-    const { archives } = await index.json();
+    const base = playerUrl(username);
     const prefix = base + '/games/';
+    const archives = await requestChess(prefix + 'archives', async index => {
+      if (index.status === 404) return null;
+      if (!index.ok) throw new Error('Unable to verify archive index');
+      const data = await index.json();
+      if (!Array.isArray(data?.archives))
+        throw new Error('Invalid archive index');
+      return data.archives as unknown[];
+    });
+    if (archives === null) {
+      const missing = await requestChess(
+        base,
+        async profile => profile.status === 404
+      );
+      if (missing) return null;
+      throw new Error('Unable to verify archive index');
+    }
     if (
-      !Array.isArray(archives) ||
       !archives.every(
         item =>
           typeof item === 'string' &&
@@ -147,25 +150,24 @@ async function loadMonth(
     )
       throw new Error('Invalid archive index');
     if (
-      failure?.code === 0 ||
-      archives.some(item => item.toLowerCase() === url)
+      result.internalError ||
+      archives.some(
+        item => typeof item === 'string' && item.toLowerCase() === url
+      )
     )
       throw new Error('Monthly archive unavailable');
     return [];
   } catch (error) {
-    if (error instanceof UpstreamError && error.code === 'RATE_LIMITED')
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 'RATE_LIMITED'
+    )
       throw error;
-    let games: ArchivedGame[];
     try {
-      games = await recover(url, username, month);
+      return await recover(url, username, month);
     } catch (cause) {
       throw new Error(`${error}: PGN recovery failed`, { cause });
     }
-    if (games.length && month < new Date().toISOString().slice(0, 7)) {
-      if (recovered.size >= 16)
-        recovered.delete(recovered.keys().next().value!);
-      recovered.set(url, { games, expires: Date.now() + 86400000 });
-    }
-    return games;
   }
 }

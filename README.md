@@ -146,10 +146,8 @@ Use Node.js 26 and run `npm ci` to install the locked dependencies.
 Run `npm run dev` for local development and `npm run build` for a production
 build with Webpack.
 
-Set `NEXT_PUBLIC_API_KEY` in `.env.local` before starting development or
-building the app. The browser sends this public value in `x-api-key`.
-Missing configuration or a mismatched header returns 401. Anyone using the
-app can read this value, so it cannot authenticate a user.
+The player APIs are public. Development and production builds no longer
+require a browser API key.
 
 To enable the Firestore cache, configure `FIREBASE_PROJECT_ID`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` on the server. Cache
@@ -174,7 +172,6 @@ use the code for logic and the message for display.
 | HTTP status | Code |
 | --- | --- |
 | 400 | `INVALID_USERNAME`, `INVALID_MONTH` |
-| 401 | `UNAUTHORIZED` |
 | 404 | `PLAYER_NOT_FOUND` |
 | 405 | `METHOD_NOT_ALLOWED` |
 | 429 | `RATE_LIMITED` |
@@ -184,13 +181,33 @@ use the code for logic and the message for display.
 If only the streak lookup fails, the profile still returns 200 with
 `winStreaks: null`. This partial profile is never written to Firestore.
 
+### Request limits
+
+Each warm server process shares the following limits across the three routes.
+
+- Each client IP gets 60 API requests and 360 Chess.com attempts per fixed
+  one-minute window. Retries count. Shared work charges only the initiating
+  request. The server keeps at most 4,096 active IP windows.
+- One lookup can make up to 80 attempts over two minutes. Each Chess.com
+  request has 15 seconds for queueing, reading the body and up to two retries.
+  Network failures and 429s share exponential backoff. A 429 with a
+  `Retry-After` header stops retries immediately.
+- The server permits two active Chess.com requests and 32 queued requests.
+  Exceeded limits return 429 with `Retry-After` in seconds.
+- Lookups with 12 or more attempts, five seconds of elapsed time or an
+  upstream 429 log the route, attempt count, duration and response status.
+
+On Vercel, the limiter reads [`x-vercel-forwarded-for`](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for).
+Elsewhere it uses the socket address, so clients behind the same proxy
+share a budget. Counters reset on cold starts. A deployment-wide quota
+would require enforcement at the edge or a shared data store.
+
 ## Code Structure
 
 - `/src/components`: UI components
 - `/src/pages`: Next.js pages and API routes
 - `/src/utils`: Utility functions for data processing
-- `/src/middlewares`: API header check
-- `/src/server`: Shared request validation, data checks and error handling
+- `/src/server`: Request validation, rate limits, Chess.com client, archive cache and error handling
 - `/src/types.ts`: TypeScript type definitions
 
 ## Archive recovery
@@ -203,7 +220,7 @@ verify rated status, game type and results. It stops on rate limits or
 incomplete verification and leaves failed requests uncached.
 
 Recovery queries up to 50 distinct opponents serially within 90 seconds.
-A server instance can reuse up to 16 recovered past months for 24 hours.
+Verified games use the same cache as successful JSON archives.
 
 ## Performance Optimizations
 
@@ -212,16 +229,28 @@ A server instance can reuse up to 16 recovered past months for 24 hours.
   and reused as the rolling window advances.
 - The browser can reuse a complete performance response for the remaining
   lifetime of its recent summary. Incomplete responses are never cached.
-- History caches up to 32 player-month archives in memory per server
-  instance. Successful responses last five minutes for the current UTC
-  month and 24 hours for earlier months. Failed lookups are never cached.
-  The history API loads at most two archives at a time per instance.
-  Requests for the same player and month share queued and active work.
+- Streaks, performance and History share active and completed months per
+  process. The cache holds up to 32 months and 12 MiB of compact game data.
+  Current UTC months expire after five minutes and older months after
+  24 hours. History sends only the remaining lifetime to the browser.
+  Missing players, failed lookups and oversized entries stay out of the cache.
+- Performance processes one month at a time. It keeps individual ratings for
+  seven days and the last rating per UTC day for older games. The archive
+  loader extracts openings and move counts before releasing raw PGNs.
 - Compare loads the first player's archives one month at a time, newest
   first. It reuses up to 32 months per page visit and loads older months
   on demand. A full year spans 13 monthly archives.
-- **Retry Mechanism**: API calls use exponential backoff for reliability
-- **Minimal Dependencies**: Lightweight dependency footprint
+
+### Archive benchmark
+
+A local Node 26 replay used Hikaru's January 2025 public archive (487 games)
+with timestamps shifted across 13 months, bypassing Firestore and network
+latency. Sampling heap after forced GC at each monthly JSON read showed
+about 26 MiB of additional live heap before Phase 2 and under 3 MiB after.
+The compact cache used about 2.3 MiB of additional buffer storage. The first
+pass read 13 archives in both versions. A repeat pass went from 13 reads to
+zero. Extracting game details up front increased local cold processing time
+from roughly 50 ms to 100 ms. These figures describe this replay only.
 
 ## License
 

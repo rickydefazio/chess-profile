@@ -15,7 +15,6 @@ const winStreaks = Object.fromEntries(
 
 function route(name, overrides = {}) {
   const handler = loadTs(`src/pages/api/${name}.ts`, {
-    '@/middlewares/authMiddleware': handler => handler,
     '@/firebase-admin': {},
     ...overrides
   }).default;
@@ -76,28 +75,6 @@ test('every route rejects invalid methods and usernames before loading any data'
     }
   }
   assert.equal(load.mock.callCount(), 0);
-});
-
-test('the header check rejects missing configuration and missing or incorrect keys', async t => {
-  const previous = process.env.NEXT_PUBLIC_API_KEY;
-  t.after(() => {
-    if (previous === undefined) delete process.env.NEXT_PUBLIC_API_KEY;
-    else process.env.NEXT_PUBLIC_API_KEY = previous;
-  });
-  const handler = loadTs('src/middlewares/authMiddleware.ts').default(
-    (_req, res) => res.status(200).json({ ok: true })
-  );
-  async function request(key) {
-    const res = responseRecorder();
-    await handler({ headers: { 'x-api-key': key } }, res);
-    return res;
-  }
-  delete process.env.NEXT_PUBLIC_API_KEY;
-  expectError(await request(), 401, 'UNAUTHORIZED');
-  process.env.NEXT_PUBLIC_API_KEY = 'test-key';
-  for (const key of [undefined, '', 'wrong', ['test-key']])
-    expectError(await request(key), 401, 'UNAUTHORIZED');
-  assert.equal((await request('test-key')).statusCode, 200);
 });
 
 function profileRoute(
@@ -215,7 +192,7 @@ test('archive rate limits, missing players and recovery timeouts retain their st
           getCachedPerformance: async () => null,
           cachePerformance
         },
-        './fetchWithRetry': async () => reply()
+        '@/utils/fetchWithRetry': async () => reply()
       });
       expectError(
         await request({ username: 'test', month: '2025-01' }),

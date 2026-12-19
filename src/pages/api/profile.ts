@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import authMiddleware from '@/middlewares/authMiddleware';
+import { withRequestLimits } from '@/server/requestLimits';
 import { readUsername, sendUpstreamError, type ApiError } from '@/server/api';
 import {
   ARCHIVE_VERSION,
@@ -9,25 +9,32 @@ import {
 } from '@/types';
 import type { ProfileResponse } from '@/utils/playerRequests';
 import calculateStats from '@/utils/calculateStats';
-import fetchWithRetry from '@/utils/fetchWithRetry';
+import { playerUrl, requestChess } from '@/server/chessClient';
 import getWinStreaks from '@/utils/getWinStreaks';
 import { getPlayer, cachePlayer } from '@/firebase-admin';
 import { isFreshProfile, validProfile, validStats } from '@/server/validation';
-import { checkUpstreamStatus, UpstreamError } from '@/server/upstream';
+import { UpstreamError } from '@/server/upstream';
 
-async function loadPlayerData(base: string, signal: AbortSignal) {
-  const [player, statistics] = await Promise.all([
-    fetchWithRetry(base, 2, 500, { signal }),
-    fetchWithRetry(base + '/stats', 2, 500, { signal })
+async function loadPlayerData(username: string) {
+  const base = playerUrl(username);
+  const [identity, statistics] = await Promise.allSettled([
+    requestChess<Profile>(base, async response => {
+      if (response.status === 404)
+        throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
+      if (!response.ok) throw new Error('Profile request failed');
+      return response.json();
+    }),
+    requestChess<Stats>(base + '/stats', async response => {
+      if (!response.ok) throw new Error('Stats request failed');
+      return response.json();
+    })
   ]);
-  if (player.status === 404)
-    throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
-  checkUpstreamStatus(player);
-  checkUpstreamStatus(statistics);
-  if (!player.ok || !statistics.ok) throw new Error('Profile request failed');
-
-  const profile: Profile = await player.json();
-  const stats: Stats = await statistics.json();
+  // Missing players often return two 404s. Prefer the identity result
+  // regardless of which request finishes first.
+  if (identity.status === 'rejected') throw identity.reason;
+  if (statistics.status === 'rejected') throw statistics.reason;
+  const profile = identity.value;
+  const stats = statistics.value;
   if (!validProfile(profile) || !validStats(stats))
     throw new Error('Invalid player data');
   return {
@@ -52,17 +59,12 @@ async function handler(
     return res.status(200).json(stored.data);
   }
 
-  const base =
-    'https://api.chess.com/pub/player/' + encodeURIComponent(username);
-  const signal = AbortSignal.timeout(15000);
   try {
-    const [player, winStreaks] = await Promise.all([
-      loadPlayerData(base, signal),
-      getWinStreaks(username).catch(error => {
-        console.error('Unable to load win streaks', error);
-        return null;
-      })
-    ]);
+    const player = await loadPlayerData(username);
+    const winStreaks = await getWinStreaks(username).catch(error => {
+      console.error('Unable to load win streaks', error);
+      return null;
+    });
     const timestamp = Date.now() / 1000;
     const playerData = { ...player, timestamp };
 
@@ -83,4 +85,4 @@ async function handler(
   }
 }
 
-export default authMiddleware(handler);
+export default withRequestLimits('profile', handler);

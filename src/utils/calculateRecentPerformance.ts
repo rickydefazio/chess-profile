@@ -1,12 +1,13 @@
 import type {
   ArchivedGame,
   RatingHistory,
+  RatingPoint,
   RecentPerformance,
   RecentPeriod,
   RecordStats
 } from '@/types';
 import isGameType, { GAME_TYPES } from './isGameType';
-import { dailyRatings, DAY } from './ratingHistory';
+import { DAY } from './ratingHistory';
 
 const DRAW_RESULTS = new Set([
   'agreed',
@@ -54,16 +55,18 @@ const emptyRecords = (): RecordStats => ({
   chess_bullet: { record: { win: 0, loss: 0, draw: 0 } }
 });
 
-export default function calculateRecentPerformance(
-  games: ArchivedGame[],
-  username: string,
-  timestamp: number
-): RecentPerformance {
+export function createPerformanceSummary(username: string, timestamp: number) {
   const ratings: RatingHistory = {
     chess_rapid: [],
     chess_blitz: [],
     chess_bullet: []
   };
+  const daily = {
+    chess_rapid: new Map<number, RatingPoint>(),
+    chess_blitz: new Map<number, RatingPoint>(),
+    chess_bullet: new Map<number, RatingPoint>()
+  };
+  const cutoff = timestamp - 7 * DAY;
   const periods = {
     '7': emptyRecords(),
     '30': emptyRecords(),
@@ -72,37 +75,57 @@ export default function calculateRecentPerformance(
   };
   const normalizedUsername = username.toLowerCase();
 
-  for (const game of games) {
-    const match = classifyGame(game, normalizedUsername, timestamp);
-    if (!match) continue;
-    const { mode, player, outcome } = match;
+  function add(games: ArchivedGame[]) {
+    for (const game of games) {
+      const match = classifyGame(game, normalizedUsername, timestamp);
+      if (!match) continue;
+      const { mode, player, outcome } = match;
 
-    if (
-      typeof player.rating === 'number' &&
-      Number.isFinite(player.rating) &&
-      player.rating > 0
-    ) {
-      ratings[mode].push({ time: game.end_time, rating: player.rating });
-    }
+      if (
+        typeof player.rating === 'number' &&
+        Number.isFinite(player.rating) &&
+        player.rating > 0
+      ) {
+        const point = { time: game.end_time, rating: player.rating };
+        if (point.time >= cutoff) {
+          ratings[mode].push(point);
+        } else {
+          // Archives can be unsorted. Keep the last rating per UTC day,
+          // preferring the later occurrence when timestamps tie.
+          const day = Math.floor(point.time / DAY);
+          const previous = daily[mode].get(day);
+          if (!previous || previous.time <= point.time)
+            daily[mode].set(day, point);
+        }
+      }
 
-    for (const period of ['7', '30', '90', '365'] as RecentPeriod[]) {
-      // Rolling periods use completed games, inclusive of the exact cutoff.
-      if (game.end_time >= timestamp - Number(period) * DAY) {
-        periods[period][mode]!.record[outcome]++;
+      for (const period of ['7', '30', '90', '365'] as RecentPeriod[]) {
+        // Rolling periods use completed games, inclusive of the exact cutoff.
+        if (game.end_time >= timestamp - Number(period) * DAY) {
+          periods[period][mode]!.record[outcome]++;
+        }
       }
     }
   }
 
-  // Archives arrive newest month first. Retain game detail for the last
-  // week and compact older games before writing the performance cache.
-  for (const mode of GAME_TYPES) {
-    const points = ratings[mode].sort((a, b) => a.time - b.time);
-    const cutoff = timestamp - 7 * DAY;
-    ratings[mode] = [
-      ...dailyRatings(points.filter(point => point.time < cutoff)),
-      ...points.filter(point => point.time >= cutoff)
-    ];
+  function finish(): RecentPerformance {
+    for (const mode of GAME_TYPES) {
+      ratings[mode] = [...daily[mode].values(), ...ratings[mode]].sort(
+        (a, b) => a.time - b.time
+      );
+    }
+    return { timestamp, periods, ratings };
   }
 
-  return { timestamp, periods, ratings };
+  return { add, finish };
+}
+
+export default function calculateRecentPerformance(
+  games: ArchivedGame[],
+  username: string,
+  timestamp: number
+) {
+  const summary = createPerformanceSummary(username, timestamp);
+  summary.add(games);
+  return summary.finish();
 }

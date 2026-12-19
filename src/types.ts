@@ -112,6 +112,7 @@ export interface ArchivedGame {
   uuid?: string;
   url?: string;
   pgn?: string;
+  moves?: number;
   eco?: string;
   opening?: string;
   time_control?: string;

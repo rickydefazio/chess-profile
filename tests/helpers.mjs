@@ -8,7 +8,13 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 
 // Compile the existing TypeScript without adding a test runner dependency.
-export function loadTs(relativePath, overrides = {}) {
+// A load simulates a fresh server. Pass the same runtime to share warm state
+// across separately compiled API routes.
+export function loadTs(
+  relativePath,
+  overrides = {},
+  runtime = Object.create(globalThis)
+) {
   const filename = path.resolve(root, relativePath);
   const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: {
@@ -26,12 +32,17 @@ export function loadTs(relativePath, overrides = {}) {
         : path.resolve(path.dirname(filename), specifier);
       return loadTs(
         fs.existsSync(`${target}.ts`) ? `${target}.ts` : `${target}.tsx`,
-        overrides
+        overrides,
+        runtime
       );
     }
     return require(specifier);
   };
-  new Function('exports', 'require', output)(exports, localRequire);
+  new Function('exports', 'require', 'globalThis', output)(
+    exports,
+    localRequire,
+    runtime
+  );
   return exports;
 }
 

@@ -21,10 +21,10 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 
 ### 2. Chess.com requests and caching
 
-- [ ] **M · Protect public endpoints** — Replace reliance on the browser-visible `NEXT_PUBLIC_API_KEY` with server-side rate limits and request budgets. Monitor expensive lookups and test 429 handling.
-- [ ] **M · Share request policy** — Consolidate URL construction, retries, deadlines and concurrency limits for profiles, stats and archives. Preserve `monthlyArchive.ts` recovery and its verification limits.
-- [ ] **M · Reuse completed months** — Extend existing in-flight sharing to sequential streak, performance and History reads. Bound memory and TTLs, skip failures and test upstream request counts for cold and warm visits.
-- [ ] **M · Process archives incrementally** — Benchmark a high-volume player. If memory warrants it, aggregate each month and release raw PGNs while preserving rolling cutoffs, daily ratings and streaks.
+- [x] **M · Protect public endpoints** — Replace reliance on the browser-visible `NEXT_PUBLIC_API_KEY` with server-side rate limits and request budgets. Monitor expensive lookups and test 429 handling.
+- [x] **M · Share request policy** — Consolidate URL construction, retries, deadlines and concurrency limits for profiles, stats and archives. Preserve `monthlyArchive.ts` recovery and its verification limits.
+- [x] **M · Reuse completed months** — Extend existing in-flight sharing to sequential streak, performance and History reads. Bound memory and TTLs, skip failures and test upstream request counts for cold and warm visits.
+- [x] **M · Process archives incrementally** — Benchmark a high-volume player. If memory warrants it, aggregate each month and release raw PGNs while preserving rolling cutoffs, daily ratings and streaks.
 
 ### 3. Profile and performance loading
 
