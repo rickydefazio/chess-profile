@@ -1,10 +1,5 @@
 import { ARCHIVE_VERSION } from '@/types';
-import type {
-  HistoryResponse,
-  Profile,
-  StatsWithCalculated,
-  WinStreaks
-} from '@/types';
+import type { HistoryResponse, Profile, StatsWithCalculated } from '@/types';
 
 class ProfileRequestError extends Error {}
 
@@ -17,7 +12,6 @@ export function profileErrorMessage(error: unknown) {
 export interface ProfileResponse {
   profile: Profile;
   stats: StatsWithCalculated;
-  winStreaks: WinStreaks | null;
   timestamp: number;
 }
 

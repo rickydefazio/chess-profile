@@ -7,6 +7,7 @@ import type {
   RecordStats
 } from '@/types';
 import isGameType, { GAME_TYPES } from './isGameType';
+import { createStreakCounter } from './getWinStreaks';
 import { DAY } from './ratingHistory';
 
 const DRAW_RESULTS = new Set([
@@ -75,7 +76,10 @@ export function createPerformanceSummary(username: string, timestamp: number) {
   };
   const normalizedUsername = username.toLowerCase();
 
+  const counter = createStreakCounter(normalizedUsername, timestamp);
+
   function add(games: ArchivedGame[]) {
+    counter.add(games);
     for (const game of games) {
       const match = classifyGame(game, normalizedUsername, timestamp);
       if (!match) continue;
@@ -114,7 +118,7 @@ export function createPerformanceSummary(username: string, timestamp: number) {
         (a, b) => a.time - b.time
       );
     }
-    return { timestamp, periods, ratings };
+    return { timestamp, periods, ratings, winStreaks: counter.streaks };
   }
 
   return { add, finish };

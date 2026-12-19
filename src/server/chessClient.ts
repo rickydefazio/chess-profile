@@ -43,7 +43,7 @@ export async function requestChess<T>(
   read: (response: Response) => Promise<T>,
   recovery?: AbortSignal
 ) {
-  const deadlines = [AbortSignal.timeout(15_000)];
+  const deadlines = [AbortSignal.timeout(7_000)];
   const lookup = lookupDeadline();
   if (lookup) deadlines.push(lookup);
   if (recovery) deadlines.push(recovery);

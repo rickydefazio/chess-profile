@@ -75,6 +75,7 @@ export interface RatingPoint {
 export type RatingHistory = { [K in GameType]: RatingPoint[] };
 
 export interface RecentPerformance {
+  winStreaks: WinStreaks;
   ratings: RatingHistory;
   timestamp: number;
   periods: { [K in RecentPeriod]: RecordStats };
@@ -126,6 +127,8 @@ export interface ArchivedGame {
 
 // Older browser and Firestore entries may contain months skipped on a 404.
 export const ARCHIVE_VERSION = '2';
+// Only the recent browser response changed. Keep verified historical pages.
+export const PERFORMANCE_VERSION = '3';
 export const WIN_STREAK_DAYS = 90;
 
 export interface IWinStreak {
@@ -138,13 +141,9 @@ export type WinStreaks = { [Mode in GameType]: IWinStreak };
 export interface PlayerDocument {
   username: string;
   timestamp: number;
-  archiveVersion: string;
-  winStreakDays: number;
-  winStreakRatedOnly: boolean;
   data: {
     profile: Profile;
     stats: StatsWithCalculated;
-    winStreaks: WinStreaks;
     timestamp: number;
   };
 }

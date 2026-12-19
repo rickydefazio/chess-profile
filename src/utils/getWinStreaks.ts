@@ -1,65 +1,49 @@
-import { DateTime } from 'luxon';
-import { WIN_STREAK_DAYS } from '@/types';
-import type { GameType, WinStreaks } from '@/types';
-import monthlyArchive from './monthlyArchive';
+import {
+  WIN_STREAK_DAYS,
+  type ArchivedGame,
+  type GameType,
+  type WinStreaks
+} from '@/types';
 import isGameType, { GAME_TYPES } from './isGameType';
+import { DAY } from './ratingHistory';
 
-export default async function getWinStreaks(
-  username: string
-): Promise<WinStreaks> {
+// The summary receives complete UTC months, newest first. Individual
+// archives (including recovered games) may arrive in any order.
+export function createStreakCounter(username: string, timestamp: number) {
   const streaks: WinStreaks = {
     chess_rapid: { current: 0, since: null },
     chess_blitz: { current: 0, since: null },
     chess_bullet: { current: 0, since: null }
   };
-  const remainingModes = new Set<GameType>(GAME_TYPES);
-  const now = DateTime.utc();
-  const cutoff = now.minus({ days: WIN_STREAK_DAYS });
-  const firstMonth = cutoff.startOf('month');
-  const cutoffSeconds = cutoff.toSeconds();
-  const nowSeconds = now.toSeconds();
-  const normalizedUsername = username.toLowerCase();
+  const remaining = new Set<GameType>(GAME_TYPES);
+  const cutoff = timestamp - WIN_STREAK_DAYS * DAY;
 
-  for (
-    let month = now.startOf('month');
-    month >= firstMonth && remainingModes.size > 0;
-    month = month.minus({ months: 1 })
-  ) {
-    const archive = await monthlyArchive(
-      normalizedUsername,
-      month.toFormat('yyyy-MM')
-    );
-    if (!archive) throw new Error('Player not found');
-    const recentGames = archive.games
-      .filter(
-        game => game.end_time >= cutoffSeconds && game.end_time <= nowSeconds
-      )
-      .sort((first, second) => second.end_time - first.end_time);
-    for (const game of recentGames) {
+  function add(games: ArchivedGame[]) {
+    if (!remaining.size) return;
+    const recent = games
+      .filter(game => game.end_time >= cutoff && game.end_time <= timestamp)
+      .sort((a, b) => b.end_time - a.end_time);
+    for (const game of recent) {
       const mode = `chess_${game.time_class}`;
       if (
         !game.rated ||
         game.rules !== 'chess' ||
         !isGameType(mode) ||
-        !remainingModes.has(mode)
-      ) {
+        !remaining.has(mode)
+      )
         continue;
-      }
-
       const player = [game.white, game.black].find(
-        side => side.username.toLowerCase() === normalizedUsername
+        side => side.username.toLowerCase() === username
       );
       if (!player) continue;
       if (player.result === 'win') {
         streaks[mode].current++;
         streaks[mode].since = game.end_time;
       } else {
-        remainingModes.delete(mode);
+        remaining.delete(mode);
       }
-
-      if (remainingModes.size === 0) break;
+      if (!remaining.size) break;
     }
   }
-
-  return streaks;
+  return { add, streaks };
 }

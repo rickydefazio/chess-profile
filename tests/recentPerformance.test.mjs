@@ -101,47 +101,38 @@ test('unrated games, variants, unsupported modes/results, and unrelated players 
   }
 });
 
-test('archive fetches are serial, cover the year boundary, and accept empty months', async () => {
-  const previousNow = Settings.now;
-  Settings.now = () => asOf * 1000;
+test('a sparse year reads one index and only active months, including both boundaries', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: asOf * 1000 });
   const calls = [];
-  let inFlight = false;
-  const fetchArchive = async (url) => {
-    if (url.endsWith('/games/archives')) return Response.json({ archives: [] });
-    assert.equal(inFlight, false);
-    inFlight = true;
-    calls.push(url);
-    await Promise.resolve();
-    inFlight = false;
-    return calls.length === 2
-      ? new Response(null, { status: 404 })
-      : {
-          status: 200,
-          ok: true,
-          json: async () => ({
-            games: calls.length === 1 ? [game(1)] : calls.length === 13 ? [game(365)] : []
-          })
-        };
-  };
-  try {
-    const getRecent = loadTs('src/utils/getRecentPerformance.ts', {
-      '@/utils/fetchWithRetry': fetchArchive
-    }).default;
-    const result = await getRecent('example');
-    assert.deepEqual(
-      calls.map((url) => url.slice(-7)),
-      [
-        '2026/01', '2025/12', '2025/11', '2025/10', '2025/09',
-        '2025/08', '2025/07', '2025/06', '2025/05', '2025/04',
-        '2025/03', '2025/02', '2025/01'
-      ]
-    );
-    assert.equal(calculatePerformance(result.periods['90']).wins, 1);
-    assert.equal(calculatePerformance(result.periods['365']).wins, 2);
-    assert.equal(result.timestamp, asOf);
-  } finally {
-    Settings.now = previousNow;
-  }
+  const prefix = 'https://api.chess.com/pub/player/example/games/';
+  const getRecent = loadTs('src/utils/getRecentPerformance.ts', {
+    '@/utils/fetchWithRetry': async url => {
+      calls.push(url.slice(prefix.length));
+      if (url.endsWith('/archives')) return Response.json({
+        archives: ['2024/12', '2025/01', '2026/01'].map(key => prefix + key)
+      });
+      return Response.json({ games: [game(url.endsWith('2026/01') ? 1 : 365)] });
+    }
+  }).default;
+  const result = await getRecent('example');
+  assert.deepEqual(calls, ['archives', '2026/01', '2025/01']);
+  assert.equal(calculatePerformance(result.periods['90']).wins, 1);
+  assert.equal(calculatePerformance(result.periods['365']).wins, 2);
+  assert.equal(result.timestamp, asOf);
+});
+
+test('a lagging index cannot hide the first game of the current month', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: asOf * 1000 });
+  const calls = [];
+  const recent = loadTs('src/utils/getRecentPerformance.ts', {
+    '@/utils/fetchWithRetry': async url => {
+      calls.push(url.split('/games/')[1]);
+      return Response.json(url.endsWith('/archives') ? { archives: [] } : { games: [game(1)] });
+    }
+  }).default;
+  const result = await recent('example');
+  assert.deepEqual(calls, ['archives', '2026/01']);
+  assert.equal(result.winStreaks.chess_rapid.current, 1);
 });
 
 test('failed or malformed archives reject the entire summary', async () => {
@@ -286,137 +277,65 @@ test('win streaks count each mode independently within the last 90 days', async 
     ],
     '2025/09': [game(100)]
   };
-  const calls = [];
-  const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
-    '@/utils/fetchWithRetry': async (url) => {
-      if (url.endsWith('/games/archives')) return Response.json({ archives: [] });
-      const month = url.slice(-7);
-      calls.push(month);
-      return months[month]
-        ? { ok: true, json: async () => ({ games: months[month] }) }
-        : new Response(null, { status: 404 });
-    }
-  }).default;
-
-  assert.deepEqual(await getWinStreaks('EXAMPLE'), {
+  const { createPerformanceSummary } = loadTs('src/utils/calculateRecentPerformance.ts');
+  const summary = createPerformanceSummary('EXAMPLE', asOf);
+  for (const games of Object.values(months)) summary.add(games ?? []);
+  assert.deepEqual(summary.finish().winStreaks, {
     chess_rapid: { current: 2, since: game(90).end_time },
     chess_blitz: { current: 0, since: null },
     chess_bullet: { current: 0, since: null }
   });
-  assert.deepEqual(calls, ['2026/01', '2025/12', '2025/11', '2025/10']);
 });
 
-test('win streaks fetch every archive month that overlaps the 90-day window', async (t) => {
-  const previousNow = Settings.now;
-  Settings.now = () => Date.UTC(2025, 4, 1, 12);
-  t.after(() => { Settings.now = previousNow; });
+test('streaks use the entire 90-day window even across five calendar months', () => {
+  const timestamp = Date.UTC(2025, 4, 1, 12) / 1000;
   const cutoff = Date.UTC(2025, 0, 31, 12) / 1000;
-  const calls = [];
-  const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
-    '@/utils/fetchWithRetry': async (url) => {
-      const month = url.slice(-7);
-      calls.push(month);
-      return {
-        ok: true,
-        json: async () => ({
-          games: month === '2025/01' ? [game(0, 'win', { end_time: cutoff })] : []
-        })
-      };
-    }
-  }).default;
-  const streaks = await getWinStreaks('example');
-  assert.deepEqual(streaks.chess_rapid, { current: 1, since: cutoff });
-  assert.deepEqual(calls, ['2025/05', '2025/04', '2025/03', '2025/02', '2025/01']);
+  const { winStreaks } = calculateRecent([
+    game(0, 'win', { end_time: cutoff }),
+    game(0, 'win', { end_time: cutoff - 1 }),
+    game(0, 'win', { end_time: timestamp + 1 })
+  ], 'example', timestamp);
+  assert.deepEqual(winStreaks.chess_rapid, { current: 1, since: cutoff });
 });
 
-test('win streak scanning stops when all three modes reach a non-win', async (t) => {
-  const previousNow = Settings.now;
-  Settings.now = () => asOf * 1000;
-  t.after(() => { Settings.now = previousNow; });
-  let calls = 0;
-  const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
-    '@/utils/fetchWithRetry': async () => {
-      calls++;
-      return { ok: true, json: async () => ({ games: [
-        game(1, 'win', { time_class: 'blitz' }),
-        game(2, 'resigned', { time_class: 'blitz' }),
-        game(3, 'agreed', { time_class: 'bullet' }),
-        game(4, 'resigned'),
-        game(5, 'win', { time_class: 'blitz' })
-      ] }) };
-    }
-  }).default;
-
-  const streaks = await getWinStreaks('example');
-  assert.deepEqual(streaks.chess_blitz, { current: 1, since: game(1).end_time });
-  assert.equal(calls, 1);
+test('streaks stop independently at the latest non-win even in unsorted archives', () => {
+  const { winStreaks } = calculateRecent([
+    game(5, 'win', { time_class: 'blitz' }),
+    game(2, 'resigned', { time_class: 'blitz' }),
+    game(3, 'agreed', { time_class: 'bullet' }),
+    game(4, 'resigned'),
+    game(1, 'win', { time_class: 'blitz' })
+  ], 'example', asOf);
+  assert.deepEqual(winStreaks.chess_blitz, { current: 1, since: game(1).end_time });
 });
 
-test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks', async () => {
+test('profile API refreshes a legacy cache and serves ratings without touching archives', async () => {
   const best = { rating: 1720, date: asOf, game: 'https://www.chess.com/game/live/123' };
   const stats = {
     chess_rapid: { last: { rating: 1584 }, best, record: { win: 3, loss: 2, draw: 0 } }
   };
   let cached = { timestamp: asOf, data: { winStreak: { current: 7, since: asOf } } };
-  let streakLookups = 0;
-  const winStreaks = {
-    chess_rapid: { current: 2, since: asOf },
-    chess_blitz: { current: 1, since: asOf },
-    chess_bullet: { current: 0, since: null }
-  };
+  const calls = [];
   const handler = loadTs('src/pages/api/profile.ts', {
     '@/firebase-admin': {
       getPlayer: async () => cached,
       cachePlayer: async document => { cached = document; }
     },
-    '@/utils/withinTimeFrame': () => true,
-    '@/utils/fetchWithRetry': async url => ({
-      ok: true, json: async () => url.endsWith('/stats') ? stats : { username: 'Example', url }
-    }),
-    '@/utils/getWinStreaks': async () => {
-      streakLookups++;
-      return winStreaks;
+    '@/utils/fetchWithRetry': async url => {
+      calls.push(url);
+      return Response.json(url.endsWith('/stats') ? stats : { username: 'Example', url });
     }
   }).default;
-
   for (let request = 0; request < 2; request++) {
     const response = responseRecorder();
     await handler({ method: 'GET', query: { username: 'EXAMPLE' } }, response);
     assert.equal(response.statusCode, 200);
-    assert.deepEqual(response.body.winStreaks, winStreaks);
+    assert.equal('winStreaks' in response.body, false);
     assert.deepEqual(response.body.stats.chess_rapid.best, best);
     assert.deepEqual(cached.data, response.body);
   }
-  assert.equal(streakLookups, 1);
-
-  for (const oldCacheField of ['winStreakDays', 'winStreakRatedOnly', 'archiveVersion']) {
-    delete cached[oldCacheField];
-    const response = responseRecorder();
-    await handler({ method: 'GET', query: { username: 'example' } }, response);
-    assert.equal(response.statusCode, 200);
-    assert.deepEqual(response.body.winStreaks, winStreaks);
-    assert.equal(cached.winStreakDays, 90);
-    assert.equal(cached.winStreakRatedOnly, true);
-  }
-  assert.equal(streakLookups, 4);
-});
-
-test('profile API keeps the profile available when streak archives fail', async (t) => {
-  t.mock.method(console, 'error', () => {});
-  const cachePlayer = t.mock.fn();
-  const handler = loadTs('src/pages/api/profile.ts', {
-    '@/firebase-admin': {
-      getPlayer: async () => null,
-      cachePlayer
-    },
-    '@/utils/fetchWithRetry': async url => Response.json(url.endsWith('/stats') ? {} : { username: 'Example', url }),
-    '@/utils/getWinStreaks': async () => { throw new Error('Archive unavailable'); }
-  }).default;
-  const response = responseRecorder();
-  await handler({ method: 'GET', query: { username: 'example' } }, response);
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.body.winStreaks, null);
-  assert.equal(cachePlayer.mock.callCount(), 0);
+  const base = 'https://api.chess.com/pub/player/example';
+  assert.deepEqual(calls, [base, base + '/stats']);
 });
 
 test('rating and streak are static mode-specific values independent of the period', () => {
@@ -442,7 +361,7 @@ test('rating and streak are static mode-specific values independent of the perio
     './CopyProfileLinkButton': () => null,
     '@/hooks/useRecentPerformance': () => ({
       ...history,
-      data: { periods: { 7: { chess_rapid: { record: { win: 6, draw: 1, loss: 1 } } } } }
+      data: { winStreaks, periods: { 7: { chess_rapid: { record: { win: 6, draw: 1, loss: 1 } } } } }
     })
   }).default;
   const winStreaks = {
@@ -454,7 +373,6 @@ test('rating and streak are static mode-specific values independent of the perio
     ProfileCard({
       profile: { username: 'example' },
       stats: { chess_rapid: { last: { rating: 1800 }, record: { win: 33, draw: 5, loss: 2 } } },
-      winStreaks
     });
   const find = (node, matches) => {
     if (Array.isArray(node)) return node.map((child) => find(child, matches)).find(Boolean);
@@ -598,6 +516,7 @@ test('historical pages cover twelve complete months before the cursor', async ()
   const calls = [];
   const getRecent = loadTs('src/utils/getRecentPerformance.ts', {
     '@/utils/fetchWithRetry': async url => {
+      if (url.endsWith('/archives')) return new Response(null, { status: 503 });
       calls.push(url.slice(-7));
       return { ok: true, json: async () => ({ games: [] }) };
     }
@@ -913,7 +832,7 @@ test('profile preloading and retries share saved pages across mode changes', asy
     return result;
   };
   await render(false);
-  assert.deepEqual(requests, ['/api/performance?username=example&since=2023-06&v=2']);
+  assert.deepEqual(requests, ['/api/performance?username=example&since=2023-06&v=3']);
   assert.equal((await render(true)).loadingOlder, true);
   const failed = await render(true);
   assert.equal(failed.error, true);
@@ -956,14 +875,64 @@ test('history, performance and streaks recover verified games from a listed 404'
   };
   const history = loadTs('src/utils/gameArchive.ts', mocks).getGameArchive;
   const recent = loadTs('src/utils/getRecentPerformance.ts', mocks).default;
-  const streaks = loadTs('src/utils/getWinStreaks.ts', mocks).default;
+  const recover = username => recent(username, undefined, true);
   const load = () => history('EXAMPLE', '2025-12');
-  for (const fn of [load, recent, streaks]) {
+  await assert.rejects(recent('example'), /Monthly archive unavailable/);
+  assert.equal(requests, 0);
+  for (const fn of [load, recover]) {
     await assert.rejects(fn('example'), /PGN recovery failed/);
   }
   games = [win, unrated];
   assert.equal((await load()).games.length, 1);
-  assert.equal((await recent('example')).periods['90'].chess_rapid.record.win, 1);
-  assert.deepEqual((await streaks('example')).chess_rapid, { current: 1, since: win.end_time });
-  assert.equal(requests, 6);
+  const result = await recover('example');
+  assert.equal(result.periods['90'].chess_rapid.record.win, 1);
+  assert.deepEqual(result.winStreaks.chess_rapid, { current: 1, since: win.end_time });
+  assert.equal(requests, 4);
+});
+
+test('Overview skips Puzzles, retries a gateway failure once, and reuses the verified result', async t => {
+  t.mock.method(console, 'error', () => {});
+  const summary = calculateRecent([game(1)], 'example', asOf);
+  const calls = [];
+  const fetch = t.mock.method(globalThis, 'fetch', async url => {
+    calls.push(url);
+    return calls.length === 1 ? new Response(null, { status: 504 }) : Response.json(summary);
+  });
+  const state = [];
+  let slot;
+  const renderHook = loadTs('src/hooks/useRecentPerformance.ts', {
+    react: {
+      useState(value) {
+        const i = slot++;
+        if (!(i in state)) state[i] = value;
+        return [state[i], next => { state[i] = next; }];
+      },
+      useEffect(effect) { effect(); }
+    }
+  }).default;
+  const render = async enabled => {
+    slot = 0;
+    const result = renderHook({ username: 'example' }, false, enabled);
+    await new Promise(resolve => setImmediate(resolve));
+    return result;
+  };
+  await render(false);
+  assert.equal(calls.length, 0);
+  await render(true);
+  await render(false);
+  assert.equal((await render(true)).data.winStreaks.chess_rapid.current, 1);
+  assert.deepEqual(calls, [
+    '/api/performance?username=example&v=3',
+    '/api/performance?username=example&v=3&recover=1'
+  ]);
+  for (const [status, expected] of [[429, 1], [404, 1], [502, 2], [503, 2]]) {
+    state.length = 0;
+    fetch.mock.resetCalls();
+    fetch.mock.mockImplementation(async () => new Response(null, { status }));
+    await render(true);
+    const failed = await render(true);
+    assert.equal(failed.error, true);
+    assert.equal(failed.data, undefined);
+    assert.equal(fetch.mock.callCount(), expected);
+  }
 });

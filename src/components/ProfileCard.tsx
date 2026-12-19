@@ -129,7 +129,6 @@ const options = { shallow: true, scroll: false };
 export default function ProfileCard({
   profile,
   stats,
-  winStreaks,
   timestamp
 }: ProfileResponse) {
   const router = useRouter();
@@ -150,7 +149,8 @@ export default function ProfileCard({
     isGameType(selectedMode) &&
       (automatic
         ? data => defaultPeriod(selectedMode, data.periods['365']) === 'all'
-        : selection.period === 'all')
+        : selection.period === 'all'),
+    selectedMode !== 'puzzles'
   );
   const selectedPeriod = automatic
     ? defaultPeriod(selectedMode, recentPerformance?.periods['365'])
@@ -193,7 +193,9 @@ export default function ProfileCard({
           onValueChange={mode =>
             navigate(
               mode,
-              selectedMode === 'puzzles' ? lastGamePeriod.current : selectedPeriod
+              selectedMode === 'puzzles'
+                ? lastGamePeriod.current
+                : selectedPeriod
             )
           }
         />
@@ -281,7 +283,11 @@ export default function ProfileCard({
   const modeStats = selectedMode === 'all' ? undefined : stats[selectedMode];
   const rating = modeStats?.last.rating;
   const peak = selectedMode === 'all' ? getPeakRating(stats) : null;
-  const winStreak = selectedMode === 'all' ? null : winStreaks?.[selectedMode];
+  const loadingStreak = !recentPerformance && !historyError;
+  const winStreak =
+    selectedMode === 'all'
+      ? null
+      : recentPerformance?.winStreaks?.[selectedMode];
 
   return (
     <div className='space-y-3 sm:space-y-5'>
@@ -324,8 +330,10 @@ export default function ProfileCard({
             />
             <Metric
               label='Win Streak'
-              value={winStreak?.current.toString() ?? '—'}
-              detail={formatStreakStart(winStreak)}
+              value={
+                loadingStreak ? null : (winStreak?.current.toString() ?? '—')
+              }
+              detail={loadingStreak ? undefined : formatStreakStart(winStreak)}
               icon={Flame}
               filled={!!winStreak && winStreak.current >= 3}
               color='text-accent'

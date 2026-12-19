@@ -40,7 +40,7 @@ test('a ready route without a username shows the landing search', () => {
 });
 
 function renderProfileCard(stats, {
-  mode = 'all', period = 'all', recentPeriods, joined, timestamp, winStreaks = null
+  mode = 'all', period = 'all', recentPeriods, joined, timestamp, winStreaks = null, loading = false
 } = {}) {
   const modeSlug = mode.replace(/^chess_/, '');
   const query = {
@@ -60,13 +60,14 @@ function renderProfileCard(stats, {
       })
     },
     './ProfileHeader': () => null,
-    '@/hooks/useRecentPerformance': (_, loadOlder) => {
+    '@/hooks/useRecentPerformance': (_, loadOlder, enabled) => {
+      assert.equal(enabled, mode !== 'puzzles');
       if (mode === 'puzzles') assert.equal(loadOlder, false);
-      return recentPeriods ? { data: { periods: recentPeriods } } : { error: true };
+      return recentPeriods ? { data: { periods: recentPeriods, winStreaks } } : { error: !loading };
     }
   }).default;
   return renderToStaticMarkup(createElement(ProfileCard, {
-    profile: { username: 'example', joined }, stats, winStreaks, timestamp
+    profile: { username: 'example', joined }, stats, timestamp
   }));
 }
 
@@ -159,6 +160,14 @@ test('All Time uses account age and handles short, inactive and undated accounts
   assert.match(render(1000), />&lt;0\.1 Per Day</);
   assert.match(render(), /Games.*>32<.*>All Time</);
   assert.doesNotMatch(render(), /Per Day|Infinity|NaN/);
+});
+
+test('the current rating appears while the streak and rolling metrics are pending', () => {
+  const html = renderProfileCard({
+    chess_rapid: { last: { rating: 1250 }, record: { win: 2, loss: 1, draw: 0 } }
+  }, { mode: 'chess_rapid', period: '365', loading: true });
+  assert.match(html, />1,250<.*Win Streak.*data-slot="skeleton".*Games.*data-slot="skeleton".*Win Rate/);
+  assert.doesNotMatch(html, /No Active Streak|Unavailable|Try Again/);
 });
 
 test('Overview distinguishes no wins, no games and unavailable statistics', () => {

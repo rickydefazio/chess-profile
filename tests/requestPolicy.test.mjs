@@ -66,13 +66,23 @@ test('streaks, performance and History share a cold year, including compact PGN 
     if (url.endsWith('/stats')) return Response.json({});
     if (url.endsWith('/example'))
       return Response.json({ username: 'Example', url });
+    if (url.endsWith('/archives')) {
+      const archives = Array.from({ length: 13 }, (_, i) =>
+        url.replace('archives', new Date(Date.UTC(2026, -i, 1)).toISOString().slice(0, 7).replace('-', '/'))
+      );
+      return Response.json({ archives });
+    }
     months.push(url.slice(-7));
-    return Response.json({ games: url.endsWith('2026/01') ? [game] : [] });
+    const [year, number] = url.slice(-7).split('/').map(Number);
+    return Response.json({ games: [url.endsWith('2026/01')
+      ? game
+      : { ...game, end_time: Date.UTC(year, number - 1, 1) / 1000, rated: false }] });
   });
   const profile = await request('profile');
-  assert.equal(profile.body.winStreaks.chess_blitz.current, 1);
-  assert.equal(months.length, 4);
+  assert.equal('winStreaks' in profile.body, false);
+  assert.equal(months.length, 0);
   const cold = await request('performance');
+  assert.equal(cold.body.winStreaks.chess_blitz.current, 1);
   assert.equal(cold.body.periods['7'].chess_blitz.record.win, 1);
   assert.equal(months.length, 13);
   assert.equal(new Set(months).size, 13);
@@ -151,19 +161,19 @@ test('cold years consume the shared attempt budget and log counts without identi
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ games: [] })
   );
-  for (let i = 0; i < 27; i++) {
+  for (let i = 0; i < 25; i++) {
     const res = await request('performance', { username: 'player' + i });
     assert.equal(res.statusCode, 200);
   }
   assert.deepEqual(info.mock.calls[0].arguments[1], {
     route: 'performance',
-    attempts: 13,
+    attempts: 14,
     durationMs: 0,
     status: 200
   });
   assert.equal((await request('performance')).statusCode, 429);
   assert.equal(fetch.mock.callCount(), 360);
-  assert.equal(firebase.cachePerformance.mock.callCount(), 27);
+  assert.equal(firebase.cachePerformance.mock.callCount(), 25);
   assert.equal((await request('history', { month })).statusCode, 429);
   assert.equal(fetch.mock.callCount(), 360);
 });
@@ -186,7 +196,7 @@ test('a full 50-opponent recovery fits but repeated recovery is capped per looku
       ]
     });
   });
-  const res = await request('performance');
+  const res = await request('performance', { recover: '1' });
   assert.equal(res.statusCode, 429);
   assert.equal(fetch.mock.callCount(), 80);
   assert.equal(firebase.cachePerformance.mock.callCount(), 0);
@@ -219,8 +229,8 @@ test('profile and stats hold the two slots through body reads while shared archi
   gate.resolve();
   for (const res of await Promise.all([profile, history, performance]))
     assert.equal(res.statusCode, 200);
-  assert.equal(calls.length, 15);
-  assert.equal(new Set(calls).size, 15);
+  assert.equal(calls.length, 16);
+  assert.equal(new Set(calls).size, 16);
 });
 
 test('overflow is rejected and a cancelled waiter frees its place in the queue', async t => {
@@ -277,4 +287,73 @@ test('a 51-opponent PGN fails before verification and leaves no cached month', a
   assert.equal(fetch.mock.callCount(), 2);
   assert.equal((await request('history', { month })).statusCode, 200);
   assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('a transient monthly error gets a fresh JSON read before any expensive recovery', async t => {
+  const { request, firebase } = server(t);
+  t.mock.method(console, 'error', () => {});
+  const prefix = 'https://api.chess.com/pub/player/example/games/';
+  const calls = [];
+  let first = true;
+  t.mock.method(globalThis, 'fetch', async url => {
+    calls.push(url.slice(prefix.length));
+    if (url.endsWith('/archives'))
+      return Response.json({ archives: [prefix + '2025/12', prefix + '2026/01'] });
+    if (url.endsWith('2025/12') && first) {
+      first = false;
+      return new Response(null, { status: 503 });
+    }
+    return Response.json({ games: [url.endsWith('2025/12')
+      ? { ...game, end_time: Date.UTC(2025, 11, 30) / 1000 }
+      : game] });
+  });
+  const failed = await request('performance');
+  assert.equal(failed.statusCode, 502);
+  assert.equal(failed.headers['Cache-Control'], 'no-store');
+  assert.equal(firebase.cachePerformance.mock.callCount(), 0);
+  assert.deepEqual(calls, ['archives', '2026/01', '2025/12']);
+  const complete = await request('performance', { recover: '1' });
+  assert.equal(complete.statusCode, 200);
+  assert.equal(complete.body.winStreaks.chess_blitz.current, 2);
+  assert.equal(complete.body.periods['365'].chess_blitz.record.win, 2);
+  assert.equal(firebase.cachePerformance.mock.callCount(), 1);
+  assert.deepEqual(calls.slice(3), ['archives', '2025/12']);
+});
+
+test('an index entry invalidates an empty month, and an unverified month never becomes a zero', async t => {
+  const { request, firebase } = server(t);
+  t.mock.method(console, 'error', () => {});
+  const url = 'https://api.chess.com/pub/player/example/games/2026/01';
+  let games = [];
+  t.mock.method(globalThis, 'fetch', async path => {
+    if (path.endsWith('/archives')) return Response.json({ archives: [url] });
+    if (path.endsWith('/pgn')) return new Response('');
+    return Response.json({ games });
+  });
+  assert.deepEqual((await request('history', { month })).body.games, []);
+  for (const query of [{}, { recover: '1' }]) {
+    const res = await request('performance', query);
+    assert.equal(res.statusCode, 502);
+    assert.equal(firebase.cachePerformance.mock.callCount(), 0);
+  }
+  games = [game];
+  const res = await request('performance');
+  assert.equal(res.body.winStreaks.chess_blitz.current, 1);
+  assert.equal(firebase.cachePerformance.mock.callCount(), 1);
+});
+
+test('a short lookup can stop waiting without cancelling shared archive recovery', async () => {
+  const controller = new AbortController();
+  const { cachedMonth } = loadTs('src/server/archiveCache.ts', {
+    './requestLimits': { lookupDeadline: () => controller.signal }
+  });
+  const gate = Promise.withResolvers();
+  const owner = cachedMonth('example', month, () => gate.promise);
+  const joined = cachedMonth('example', month, () => assert.fail('duplicate lookup'));
+  controller.abort(new DOMException('Timed out', 'TimeoutError'));
+  await assert.rejects(joined, { name: 'TimeoutError' });
+  gate.resolve([game]);
+  assert.equal((await owner).games.length, 1);
+  const hit = await cachedMonth('example', month, () => assert.fail('lost verified result'));
+  assert.equal(hit.games.length, 1);
 });
