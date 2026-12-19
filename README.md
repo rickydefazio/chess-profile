@@ -169,8 +169,11 @@ case and whitespace before validating the name. History requires a UTC
 account's join month or `before` for a historical page. Future months are
 invalid, and `before` must fall at or before the rolling year's cutoff month.
 Overview uses `saved=1` without either month to request recent results and
-saved rating pages together. Once the profile arrives, Overview uses the
-join month to identify missing years for All Time charts.
+saved rating pages together. If the Chess.com archive index shows no games
+before the rolling window's first month, Overview skips saved years and
+historical requests. Otherwise the join month determines which missing
+years to fetch for All Time charts. An unavailable index or a cached summary
+without this information falls back to checking saved pages.
 
 Errors return `{ code, message }` with `Cache-Control: no-store`. Clients can
 use the code for logic and the message for display.

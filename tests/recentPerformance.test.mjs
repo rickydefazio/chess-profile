@@ -898,6 +898,19 @@ test('profile preloading and retries share saved pages across mode changes', asy
   await render(false);
   assert.equal((await render(true)).data, ready.data);
   assert.deepEqual(requests.slice(1), Array(2).fill('/api/performance?username=example&before=2025-01&v=2'));
+
+  // Account age alone doesn't imply older games. An established account
+  // that started playing this year needs no historical chart requests.
+  state.length = 0;
+  globalThis.fetch.mock.mockImplementation(async url => {
+    requests.push(url);
+    return Response.json({ ...summary, saved: [], hasOlderArchives: false });
+  });
+  await render(true);
+  const recentOnly = await render(true);
+  assert.deepEqual(recentOnly.data.history, []);
+  assert.equal(recentOnly.loadingOlder, false);
+  assert.deepEqual(requests.slice(3), ['/api/performance?username=example&saved=1&v=3']);
 });
 
 test('history, performance and streaks recover verified games from a listed 404', async t => {

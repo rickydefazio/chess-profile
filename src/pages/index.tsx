@@ -2,6 +2,7 @@ import Header from '@/components/Header';
 import ProfileCard from '@/components/ProfileCard';
 import Search from '@/components/Search';
 import useRouteUsername from '@/hooks/useRouteUsername';
+import cleanUsername from '@/utils/cleanUsername';
 import { pageTitle } from '@/utils/pageTitle';
 import type { ProfileResponse } from '@/utils/playerRequests';
 import Head from 'next/head';
@@ -39,6 +40,10 @@ function Overview({
   const [player, setPlayer] = useState<ProfileResponse>();
 
   const showDashboard = !!username && !profileError;
+  // Discard speculative archive data if the profile resolves to a different player.
+  const resolvedUsername = player
+    ? cleanUsername(player.profile.username)
+    : username;
   const title = showDashboard
     ? pageTitle('Overview', player?.profile.username || username)
     : pageTitle();
@@ -86,7 +91,13 @@ function Overview({
           />
         </div>
 
-        {showDashboard && <ProfileCard username={username} player={player} />}
+        {showDashboard && (
+          <ProfileCard
+            key={resolvedUsername}
+            username={resolvedUsername}
+            player={player}
+          />
+        )}
       </main>
     </>
   );

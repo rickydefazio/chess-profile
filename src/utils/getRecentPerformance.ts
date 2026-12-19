@@ -6,7 +6,8 @@ import monthlyArchive, { archiveIndex } from './monthlyArchive';
 export default async function getRecentPerformance(
   username: string,
   before?: string,
-  recoverMissing = false
+  recoverMissing = false,
+  onOlderArchives?: () => void
 ) {
   const now = DateTime.utc();
   const end = before
@@ -30,6 +31,12 @@ export default async function getRecentPerformance(
   if (index === null)
     throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
 
+  // The same index used to skip empty months can rule out older years.
+  const cutoff = firstMonth.toFormat('yyyy-MM');
+  const hasOlderArchives =
+    !before && index ? [...index].some(month => month < cutoff) : undefined;
+  if (hasOlderArchives !== false) onOlderArchives?.();
+
   // The index can lag the first game of the current UTC month.
   const current = now.toFormat('yyyy-MM');
   for (
@@ -48,5 +55,8 @@ export default async function getRecentPerformance(
     summary.add(archive.games);
   }
 
-  return summary.finish();
+  const result = summary.finish();
+  return hasOlderArchives === undefined
+    ? result
+    : { ...result, hasOlderArchives };
 }

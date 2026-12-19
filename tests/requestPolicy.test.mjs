@@ -59,6 +59,56 @@ function server(t) {
   return { request, info, firebase };
 }
 
+test('Overview skips saved history reads and writes on cold and warm visits with only recent games', async t => {
+  const { request, firebase } = server(t);
+  firebase.getCachedRatingPages = t.mock.fn(async () => []);
+  const chess = t.mock.method(globalThis, 'fetch', async url =>
+    url.endsWith('/archives')
+      ? Response.json({ archives: [url.replace('archives', '2026/01')] })
+      : Response.json({ games: [game] })
+  );
+  const cold = await request('performance', { saved: '1' });
+  assert.equal(cold.statusCode, 200);
+  assert.deepEqual(cold.body.saved, []);
+  assert.equal(cold.body.hasOlderArchives, false);
+  assert.equal(cold.body.winStreaks.chess_blitz.current, 1);
+  const summary = firebase.cachePerformance.mock.calls[0].arguments[1];
+  firebase.getCachedPerformance.mock.mockImplementation(async () => summary);
+  const warm = await request('performance', { saved: '1' });
+  assert.deepEqual(warm.body, cold.body);
+  assert.match(warm.headers['Cache-Control'], /private, max-age=3600/);
+  assert.equal(chess.mock.callCount(), 2);
+  assert.equal(firebase.getCachedRatingPages.mock.callCount(), 0);
+  assert.equal(firebase.cachePerformance.mock.callCount(), 1);
+});
+
+test('older games or an unavailable index start one saved read before monthly downloads', async t => {
+  for (const available of [true, false]) {
+    await t.test(available ? 'older game' : 'missing index', async t => {
+      const { request, firebase } = server(t);
+      const calls = [];
+      firebase.getCachedRatingPages = async () => {
+        calls.push('saved');
+        return [{ before: '2025-01', ratings: { chess_rapid: [], chess_blitz: [], chess_bullet: [] } }];
+      };
+      t.mock.method(globalThis, 'fetch', async url => {
+        if (url.endsWith('/archives')) {
+          calls.push('index');
+          return Response.json(available ? { archives: [url.replace('archives', '2024/12')] } : {});
+        }
+        calls.push('month');
+        return Response.json({ games: [] });
+      });
+      const cold = await request('performance', { saved: '1' });
+      assert.equal(cold.statusCode, 200);
+      assert.equal(cold.body.hasOlderArchives, available ? true : undefined);
+      assert.equal(cold.body.saved[0].before, '2025-01');
+      assert.deepEqual(calls.slice(0, 3), ['index', 'saved', 'month']);
+      assert.equal(calls.filter(call => call === 'saved').length, 1);
+    });
+  }
+});
+
 test('streaks, performance and History share a cold year, including compact PGN details', async t => {
   const { request } = server(t);
   const months = [];

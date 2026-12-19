@@ -19,13 +19,14 @@ export default function useRecentPerformance(
   const data = useMemo(() => {
     if (!result) return;
     const { saved, ...recent } = result;
-    const history = joined
-      ? getRatingPages(
-          recent.timestamp,
-          DateTime.fromSeconds(joined, { zone: 'utc' }).toFormat('yyyy-MM'),
-          saved
-        )
-      : [];
+    const history =
+      joined && recent.hasOlderArchives !== false
+        ? getRatingPages(
+            recent.timestamp,
+            DateTime.fromSeconds(joined, { zone: 'utc' }).toFormat('yyyy-MM'),
+            saved
+          )
+        : [];
     return { ...recent, history };
   }, [result, joined]);
   const needsHistory =

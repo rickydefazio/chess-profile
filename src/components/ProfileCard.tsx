@@ -135,6 +135,7 @@ export default function ProfileCard({
 }) {
   const router = useRouter();
   const selection = overviewSelection(router.query);
+  const routeUsername = selection.username || username;
   const bestRating = player?.stats.calculatedStats?.bestRating ?? null;
   // Older shared links omit All or All Time, so either filter pins the view.
   const automatic = router.query.mode == null && router.query.period == null;
@@ -163,7 +164,7 @@ export default function ProfileCard({
   }, [selectedMode, selectedPeriod]);
 
   const pending = !player || (automatic && !recentPerformance);
-  const canonical = overviewUrl(username, selectedMode, selectedPeriod);
+  const canonical = overviewUrl(routeUsername, selectedMode, selectedPeriod);
 
   useEffect(() => {
     if (
@@ -184,7 +185,7 @@ export default function ProfileCard({
     : overviewUrl(profile.username, selectedMode, selectedPeriod);
 
   function navigate(mode: OverviewMode, period: TimePeriod) {
-    const url = overviewUrl(username, mode, period);
+    const url = overviewUrl(routeUsername, mode, period);
     if (url !== router.asPath) void router.push(url, undefined, options);
   }
 

@@ -67,6 +67,50 @@ test('Overview starts both requests before either resolves and cancels them on u
   }
 });
 
+test('Overview discards speculative games only when the resolved player changes', () => {
+  const query = { username: 'Example', mode: 'blitz', period: '30' };
+  let player;
+  const Home = loadTs('src/pages/index.tsx', {
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/components/ProfileCard': () => null,
+    react: {
+      ...React,
+      useState: initial => [initial === undefined ? player : initial, () => {}]
+    }
+  }).default;
+  const card = username => {
+    player = username ? { profile: { username }, stats: {} } : undefined;
+    const overview = Home();
+    const main = overview.type(overview.props).props.children[1];
+    return main.props.children[1];
+  };
+  const pending = card();
+  const same = card('EXAMPLE');
+  assert.equal(same.key, pending.key);
+  const renamed = card('NewName');
+  assert.notEqual(renamed.key, pending.key);
+
+  const requests = [];
+  const replacements = [];
+  const router = {
+    query, isReady: true, pathname: '/',
+    asPath: '/?username=example&mode=blitz&period=30',
+    replace: url => replacements.push(url)
+  };
+  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+    'next/router': { useRouter: () => router },
+    './ProfileHeader': () => null,
+    '@/hooks/useRecentPerformance': ({ username }) => {
+      requests.push(username);
+      return {};
+    },
+    react: { ...React, useEffect: effect => effect(), useRef: current => ({ current }) }
+  }).default;
+  for (const view of [pending, same, renamed]) ProfileCard(view.props);
+  assert.deepEqual(requests, ['example', 'example', 'newname']);
+  assert.deepEqual(replacements, []);
+});
+
 function renderProfileCard(stats, {
   mode = 'all', period = 'all', recentPeriods, joined, timestamp, winStreaks = null, loading = false
 } = {}) {
