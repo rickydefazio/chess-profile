@@ -1,6 +1,5 @@
-import type { PlayerData } from '@/types/domain';
-import { useEffect, useState } from 'react';
-import type { GameMode } from '@/types/domain';
+import type { GameMode, PlayerData } from '@/types/domain';
+import usePlayerProfile from '@/hooks/usePlayerProfile';
 import { parsePlayerInput, validRating } from '@/utils/compare';
 import { fetchProfile } from '@/utils/playerRequests';
 
@@ -33,41 +32,17 @@ export default function useCompareProfile(
   mode: GameMode,
   lookup: Lookup
 ) {
-  const [result, setResult] = useState<{
-    username: string;
-    data?: PlayerData;
-  }>();
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!username) return;
-    let active = true;
-    lookup(username).then(
-      data => {
-        if (active) setResult({ username, data });
-      },
-      () => {
-        if (active) setResult({ username });
-      }
-    );
-    return () => {
-      active = false;
-    };
-  }, [username, lookup, attempt]);
-
-  const current = result?.username === username ? result : undefined;
-  const data = current?.data;
+  const profile = usePlayerProfile(username, lookup);
+  const data = profile.status === 'success' ? profile.player : undefined;
   const rating = data?.stats?.[mode]?.last?.rating;
   return {
     name: data?.profile.username ?? username,
     avatar: data?.profile.avatar,
     stats: data?.stats,
     rating: validRating(rating) ? rating : undefined,
-    loading: !!username && !current,
-    error: !!current && !data,
-    retry() {
-      setResult(undefined);
-      setAttempt(n => n + 1);
-    }
+    loading: profile.status === 'loading',
+    error: profile.status === 'error',
+    retry: profile.retry
   };
 }
 

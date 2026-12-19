@@ -70,15 +70,29 @@ test('Overview starts both requests before either resolves and cancels them on u
 test('Overview discards speculative games only when the resolved player changes', () => {
   const query = { username: 'Example', mode: 'blitz', period: '30' };
   let player;
+  let cursor = 0;
   const Home = loadTs('src/pages/index.tsx', {
     '@/hooks/useRouteUsername': () => 'example',
     '@/components/ProfileCard': () => null,
     react: {
       ...React,
-      useState: initial => [initial === undefined ? player : initial, () => {}]
+      useEffect() {},
+      useState(initial) {
+        const index = cursor++;
+        if (index === 0) {
+          return [
+            player
+              ? { status: 'success', username: 'example', player }
+              : { status: 'idle' },
+            () => {}
+          ];
+        }
+        return [initial, () => {}];
+      }
     }
   }).default;
   const card = username => {
+    cursor = 0;
     player = username ? { profile: { username }, stats: {} } : undefined;
     const overview = Home();
     const main = overview.type(overview.props).props.children[1];
