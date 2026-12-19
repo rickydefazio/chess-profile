@@ -3,39 +3,59 @@ import { BookOpen, TrendingUp, Users } from 'lucide-react';
 import type { HistoryGame } from '@/types';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { gameCount, monthlySummary } from '@/utils/history';
+import { Skeleton } from '@/components/ui/skeleton';
 import { colors } from './Activity';
 
 export default function MonthlySummary({
   games,
-  month
+  period,
+  baseline
 }: {
   games: HistoryGame[];
-  month: string;
+  period: string;
+  baseline?: { games: HistoryGame[]; pending: boolean };
 }) {
   const { ratings, opponent, opening } = useMemo(
-    () => monthlySummary(games),
-    [games]
+    () => monthlySummary(games, baseline),
+    [games, baseline]
   );
   const label = 'flex items-center gap-1.5 text-xs font-medium text-[#c0c0ce]';
   return (
     <section
-      aria-label={month + ' Summary'}
+      aria-label={period + ' Summary'}
       className='rounded-2xl border bg-panel'
     >
       <div className='p-3 lg:px-4'>
-        <h2 className={label} title='First to last recorded rating in each mode'>
+        <h2
+          className={label}
+          title={
+            baseline
+              ? 'Change from the rating at the end of the previous day'
+              : 'First to last recorded rating in each mode'
+          }
+        >
           <TrendingUp size={15} className='text-primary' />
-          {month} Rating Change
+          {period} Rating Change
         </h2>
-        <div className='mt-2 flex justify-between gap-2 text-[13px] md:flex-col lg:text-sm'>
-          {ratings.map(({ mode, change }) => (
+        <div
+          className='mt-2 flex justify-between gap-2 text-[13px] md:flex-col lg:text-sm'
+          aria-busy={ratings.some(rating => rating.pending)}
+        >
+          {ratings.some(rating => rating.pending) && (
+            <span className='sr-only'>Loading rating change…</span>
+          )}
+          {ratings.map(({ mode, change, pending }) => (
             <span key={mode} className='md:flex md:justify-between'>
               {formatGameTypes(mode)}{' '}
-              <strong
-                className={!change ? colors.draw : change > 0 ? colors.win : colors.loss}
-              >
-                {change === null ? '—' : change > 0 ? '+' + change : change}
-              </strong>
+              {pending ? (
+                <Skeleton className='inline-block h-4 w-7 align-middle' />
+              ) : (
+                <strong
+                  className={!change ? colors.draw : change > 0 ? colors.win : colors.loss}
+                >
+                  {change === null ? '—' : change > 0 ? '+' + change : change}
+                </strong>
+              )}
             </span>
           ))}
         </div>

@@ -136,16 +136,56 @@ function mostCommon(names: (string | undefined)[]) {
   return top;
 }
 
-export function monthlySummary(games: HistoryGame[]) {
+function playerRating(game: HistoryGame) {
+  const rating = game[game.color].rating;
+  return Number.isFinite(rating) ? rating : undefined;
+}
+
+// Archives are newest first, so the first finite rating is the latest one.
+function latestRating(games: HistoryGame[], mode: GameType) {
+  for (const game of games) {
+    if (game.mode !== mode) continue;
+    const rating = playerRating(game);
+    if (rating !== undefined) return rating;
+  }
+}
+
+export function needsPriorMonth(games: HistoryGame[], day: number) {
+  const modes = new Set<GameType>();
+  for (const game of games) {
+    if (game.day === day && playerRating(game) !== undefined) modes.add(game.mode);
+  }
+  for (const mode of modes) {
+    const earlier = games.some(
+      game => game.day < day && game.mode === mode && playerRating(game) !== undefined
+    );
+    if (!earlier) return true;
+  }
+  return false;
+}
+
+export function monthlySummary(
+  games: HistoryGame[],
+  baseline?: { games: HistoryGame[]; pending: boolean }
+) {
   const ratings = GAME_TYPES.map(mode => {
     const values = games
-      .filter(game => game.mode === mode)
-      .map(game => game[game.color].rating)
-      .filter((rating): rating is number => Number.isFinite(rating));
-    return {
-      mode,
-      change: values.length > 1 ? values[0] - values[values.length - 1] : null
-    };
+      .map(game => (game.mode === mode ? playerRating(game) : undefined))
+      .filter((rating): rating is number => rating !== undefined);
+    const end = values[0];
+    if (end === undefined) return { mode, change: null, pending: false };
+    if (!baseline)
+      return {
+        mode,
+        change: values.length > 1 ? end - values[values.length - 1] : null,
+        pending: false
+      };
+    // A day's change runs from the rating still held at the end of the
+    // previous day through the last game on the selected day.
+    const start = latestRating(baseline.games, mode);
+    if (start === undefined)
+      return { mode, change: null, pending: baseline.pending };
+    return { mode, change: end - start, pending: false };
   });
   return {
     ratings,

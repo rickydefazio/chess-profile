@@ -58,7 +58,7 @@ test('a shared History URL opens the requested calendar and filtered games immed
     '@/hooks/useRouteUsername': () => query.username,
     '@/hooks/useGameArchive': (username, month) => {
       assert.equal(username, query.username);
-      assert.equal(month, query.month);
+      if (month !== null) assert.equal(month, query.month);
       return { games: [baseGame, { ...baseGame, id: '2', mode: 'chess_rapid' }] };
     }
   }).default;
@@ -526,13 +526,39 @@ test('monthly ratings compare newest and oldest available player ratings by mode
     { ...baseGame, black: { username: 'Example' } }
   ];
   assert.deepEqual(history.monthlySummary(games).ratings, [
-    { mode: 'chess_rapid', change: 22 },
-    { mode: 'chess_blitz', change: -8 },
-    { mode: 'chess_bullet', change: 0 }
+    { mode: 'chess_rapid', change: 22, pending: false },
+    { mode: 'chess_blitz', change: -8, pending: false },
+    { mode: 'chess_bullet', change: 0, pending: false }
   ]);
   for (const games of [[], [baseGame]]) {
     assert.ok(history.monthlySummary(games).ratings.every(r => r.change === null));
   }
+});
+
+test('a day compares its last rating with the rating held at the end of the previous day', () => {
+  const rated = (day, rating, mode = 'chess_blitz') => ({
+    ...baseGame,
+    day,
+    mode,
+    black: { username: 'Example', rating }
+  });
+  const blitz = summary => summary.ratings.find(rating => rating.mode === 'chess_blitz');
+  const day = [rated(4, 1530), rated(4, 1540), rated(4, 1400, 'chess_rapid')];
+  const earlier = [rated(2, 1550), rated(2, 1490, 'chess_rapid')];
+  assert.deepEqual(blitz(history.monthlySummary(day, { games: earlier, pending: false })), {
+    mode: 'chess_blitz', change: -20, pending: false
+  });
+  assert.equal(history.needsPriorMonth([...day, ...earlier], 4), false);
+  assert.equal(history.needsPriorMonth(day, 4), true);
+  assert.equal(history.needsPriorMonth([rated(1, 1500)], 1), true);
+  assert.deepEqual(blitz(history.monthlySummary([rated(1, 1500)], {
+    games: [rated(31, 1524)],
+    pending: false
+  })), { mode: 'chess_blitz', change: -24, pending: false });
+  assert.deepEqual(blitz(history.monthlySummary(day, { games: [], pending: true })), {
+    mode: 'chess_blitz', change: null, pending: true
+  });
+  assert.equal(blitz(history.monthlySummary(day, { games: earlier.filter(game => game.mode !== 'chess_blitz'), pending: false })).change, null);
 });
 
 test('monthly leaders combine casing, skip missing openings and favor recent ties', () => {
@@ -545,6 +571,77 @@ test('monthly leaders combine casing, skip missing openings and favor recent tie
   assert.deepEqual(summary.opponent, { name: 'Opponent', count: 2 });
   assert.deepEqual(summary.opening, { name: 'Sicilian Defense', count: 2 });
   assert.equal(history.monthlySummary([{ ...baseGame, opening: ' ' }]).opening, undefined);
+});
+
+test('a selected date scopes the summary to that day and leaves other filters out', () => {
+  const player = { username: 'Example', rating: 1542 };
+  const dayGame = (id, rating) => ({
+    ...baseGame,
+    id,
+    day: 4,
+    white: { username: 'Chapaev136', rating: 1500 },
+    black: { username: 'Example', rating },
+    opening: 'Englund Gambit'
+  });
+  const other = {
+    ...baseGame,
+    day: 5,
+    white: { username: 'Other', rating: 1400 },
+    black: { ...player, rating: 1600 },
+    opening: 'Italian Game'
+  };
+  const games = [
+    dayGame('1', 1530),
+    dayGame('2', 1542),
+    { ...other, id: '3' },
+    { ...other, id: '4', mode: 'chess_rapid' },
+    { ...other, id: '5', mode: 'chess_rapid' }
+  ];
+  const filters = { ...defaults, day: 4, result: 'loss' };
+  let prior = {};
+  const History = loadTs('src/pages/history.tsx', {
+    'next/router': { useRouter: () => ({ query: { month: '2025-09', mode: 'rapid' } }) },
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/hooks/useGameArchive': (username, month) => {
+      if (month === '2025-08') return prior;
+      if (month === null) return {};
+      return { games };
+    },
+    '@/utils/history': { ...history, defaults: filters }
+  }).default;
+  const render = () => renderToStaticMarkup(createElement(History));
+  const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  const dayHtml = render();
+  const day = text(dayHtml);
+  assert.match(dayHtml, /aria-label="September 4, 2025 Summary"/);
+  assert.match(day, /September 4, 2025 Rating Change/);
+  assert.match(day, /Loading rating change/);
+  assert.match(dayHtml, /data-slot="skeleton"/);
+  assert.doesNotMatch(day, /Blitz -20|Blitz -12/);
+
+  prior = {
+    games: [{
+      ...baseGame,
+      day: 31,
+      black: { username: 'Example', rating: 1550 },
+      white: { username: 'August', rating: 1400 },
+      opening: 'Vienna Game'
+    }]
+  };
+  const loaded = text(render());
+  assert.match(loaded, /Blitz -20/);
+  assert.match(loaded, /Rapid —/);
+  assert.doesNotMatch(loaded, /Loading rating change|August|Vienna Game/);
+  assert.match(day, /Chapaev136 2 Games Most Common Opening Englund Gambit 2 Games/);
+  assert.doesNotMatch(day, /September 2025 Rating Change|Other|Italian Game|-70/);
+
+  filters.day = null;
+  const month = text(render());
+  assert.match(month, /September 2025 Rating Change/);
+  assert.match(month, /Blitz -70/);
+  assert.match(month, /Other 3 Games Most Common Opening Italian Game 3 Games/);
+  assert.doesNotMatch(month, /September 4, 2025 Rating Change/);
 });
 
 test('monthly summary includes games outside the selected mode and hides for empty months', () => {

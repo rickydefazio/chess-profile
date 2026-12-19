@@ -14,6 +14,7 @@ import {
   historyQuery,
   historySelection,
   labels,
+  needsPriorMonth,
   outcomes,
   selectGames,
   type Filters
@@ -88,6 +89,12 @@ function Archive({ username }: { username: string }) {
   const listHeading = useRef<HTMLHeadingElement>(null);
   const { games, error, retry } = useGameArchive(username, monthKey);
   const { day, term, color, result } = filters;
+  const priorMonth =
+    day && games && needsPriorMonth(games, day)
+      ? month.minus({ months: 1 }).toFormat('yyyy-MM')
+      : null;
+  const priorKey = priorMonth && priorMonth >= '2000-01' ? priorMonth : null;
+  const prior = useGameArchive(username, priorKey);
 
   useEffect(() => {
     const query = historyQuery(router.query, monthKey, mode);
@@ -108,6 +115,7 @@ function Archive({ username }: { username: string }) {
   }
 
   const loading = !games && !error;
+  const summaryGames = (games ?? []).filter(game => !day || game.day === day);
   const { daily, period, total, start, rows } = selectGames(
     games ?? [],
     { ...filters, mode },
@@ -254,8 +262,26 @@ function Archive({ username }: { username: string }) {
             selectDay={selectDay}
             changeMonth={next => navigate(next.toFormat('yyyy-MM'), mode)}
           />
-          {games && games.length > 0 && (
-            <MonthlySummary games={games} month={month.toFormat('LLLL yyyy')} />
+          {summaryGames.length > 0 && (
+            <MonthlySummary
+              games={summaryGames}
+              period={
+                day
+                  ? month.set({ day }).toFormat('LLLL d, yyyy')
+                  : month.toFormat('LLLL yyyy')
+              }
+              baseline={
+                day
+                  ? {
+                      games: [
+                        ...(games ?? []).filter(game => game.day < day),
+                        ...(prior.games ?? [])
+                      ],
+                      pending: Boolean(priorKey) && !prior.games && !prior.error
+                    }
+                  : undefined
+              }
+            />
           )}
         </div>
         <section
