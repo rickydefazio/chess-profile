@@ -18,8 +18,8 @@ const {
   headToHead,
   forecast
 } = loadTs('src/utils/compare.ts');
-const { archiveGames } = loadTs('src/utils/gameArchive.ts');
-const { compactGame } = loadTs('src/utils/gameDetails.ts');
+const { archiveGames } = loadTs('src/server/services/history.ts');
+const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
 const { default: Results } = loadTs('src/components/compare/Results.tsx');
 const now = Date.UTC(2026, 11, 12, 14) / 1000;
 const rapid = 'chess_rapid';

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ARCHIVE_CACHE_LIMIT } from '@/utils/archivePolicy';
+import { ARCHIVE_CACHE_LIMIT } from '@/lib/api/archivePolicy';
 import type { HistoryGame } from '@/types/domain';
 import type { HistoryResult } from '@/types/api';
 import { archiveMonths, recentGames, type Period } from '@/utils/compare';
-import { archiveUrl, fetchArchive } from '@/utils/playerRequests';
+import { buildArchiveUrl, fetchArchive } from '@/lib/api/playerRequests';
 
 // Share successful months across matchups during one visit to Compare.
 export function createArchiveLoader() {
@@ -21,7 +21,7 @@ export function createArchiveLoader() {
     // Promote all hits first. Otherwise a miss can evict the next month
     // we need, causing a cascade of unnecessary requests in a full cache.
     for (const month of months) {
-      const url = archiveUrl(username, month);
+      const url = buildArchiveUrl(username, month);
       const games = cache.get(url);
       if (games) {
         cache.delete(url);
@@ -34,7 +34,7 @@ export function createArchiveLoader() {
     // Stop on failure so an exhausted API retry budget doesn't trigger
     // requests for every remaining month.
     for (const month of missing) {
-      const url = archiveUrl(username, month);
+      const url = buildArchiveUrl(username, month);
       const data = await fetchArchive(url, signal).catch(() => undefined);
       if (signal.aborted) return;
       if (!data || 'error' in data)
@@ -44,7 +44,7 @@ export function createArchiveLoader() {
         cache.delete(cache.keys().next().value!);
     }
     const games = months.flatMap(
-      month => cache.get(archiveUrl(username, month))!
+      month => cache.get(buildArchiveUrl(username, month))!
     );
     return { games: recentGames(games, now, period) };
   };

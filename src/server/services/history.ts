@@ -1,7 +1,7 @@
 import type { ArchivedGame, HistoryGame } from '@/types/domain';
 import { classifyGame } from '@/domain/games';
 import { isLiveGameUrl } from '@/domain/validation';
-import monthlyArchive from './monthlyArchive';
+import monthlyArchive from '@/server/chesscom/archives';
 
 const finishes: Record<string, string> = {
   agreed: 'Agreement',

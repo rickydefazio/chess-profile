@@ -4,7 +4,7 @@ import Search from '@/components/Search';
 import usePlayerProfile from '@/hooks/usePlayerProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import normalizeUsername from '@/domain/username';
-import { pageTitle } from '@/utils/pageTitle';
+import { pageTitle } from '@/lib/pageTitle';
 import Head from 'next/head';
 
 export default function Home() {

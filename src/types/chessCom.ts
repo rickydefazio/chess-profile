@@ -17,7 +17,7 @@ export interface ChessStats extends StatsByMode {
   puzzle_rush?: { best?: { score: number; total_attempts?: number } };
 }
 
-export interface ChessGame {
+export interface ChessComGame {
   uuid?: string;
   url?: string;
   pgn?: string;

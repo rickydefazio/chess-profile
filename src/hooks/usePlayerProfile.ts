@@ -1,6 +1,6 @@
 import type { PlayerData } from '@/types/domain';
 import { useEffect, useState } from 'react';
-import { fetchProfile, profileErrorMessage } from '@/utils/playerRequests';
+import { fetchProfile, profileErrorMessage } from '@/lib/api/playerRequests';
 
 export type ProfileLookup = (username: string) => Promise<PlayerData>;
 

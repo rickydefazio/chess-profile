@@ -14,7 +14,7 @@ import {
   type Selection
 } from '@/utils/compare';
 import { gameModeLabel } from '@/domain/modes';
-import { profileErrorMessage } from '@/utils/playerRequests';
+import { profileErrorMessage } from '@/lib/api/playerRequests';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Suggestions } from './GameList';
 import PlayerStats from './PlayerStats';

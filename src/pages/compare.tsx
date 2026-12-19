@@ -9,7 +9,7 @@ import {
   parseCompareSelection,
   type Selection
 } from '@/utils/compare';
-import { pageTitle } from '@/utils/pageTitle';
+import { pageTitle } from '@/lib/pageTitle';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';

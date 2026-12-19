@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { Settings } = require('luxon');
 const { renderToStaticMarkup } = require('react-dom/server');
 
-const { compactGame } = loadTs('src/utils/gameDetails.ts');
+const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
 const calculateRecentPerformance = loadTs(
   'src/domain/performance.ts'
 ).default;
@@ -108,8 +108,8 @@ test('a sparse year reads one index and only active months, including both bound
   t.mock.timers.enable({ apis: ['Date'], now: asOf * 1000 });
   const calls = [];
   const prefix = 'https://api.chess.com/pub/player/example/games/';
-  const getRecent = loadTs('src/utils/fetchRecentPerformance.ts', {
-    '@/utils/fetchWithRetry': async url => {
+  const getRecent = loadTs('src/server/chesscom/performance.ts', {
+    '@/server/chesscom/fetchWithRetry': async url => {
       calls.push(url.slice(prefix.length));
       if (url.endsWith('/archives')) return Response.json({
         archives: ['2024/12', '2025/01', '2026/01'].map(key => prefix + key)
@@ -127,8 +127,8 @@ test('a sparse year reads one index and only active months, including both bound
 test('a lagging index cannot hide the first game of the current month', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: asOf * 1000 });
   const calls = [];
-  const recent = loadTs('src/utils/fetchRecentPerformance.ts', {
-    '@/utils/fetchWithRetry': async url => {
+  const recent = loadTs('src/server/chesscom/performance.ts', {
+    '@/server/chesscom/fetchWithRetry': async url => {
       calls.push(url.split('/games/')[1]);
       return Response.json(url.endsWith('/archives') ? { archives: [] } : { games: [game(1)] });
     }
@@ -143,8 +143,8 @@ test('failed or malformed archives reject the entire summary', async () => {
     { status: 429, ok: false },
     { status: 200, ok: true, json: async () => ({}) }
   ]) {
-    const getRecent = loadTs('src/utils/fetchRecentPerformance.ts', {
-      '@/utils/fetchWithRetry': async () => response
+    const getRecent = loadTs('src/server/chesscom/performance.ts', {
+      '@/server/chesscom/fetchWithRetry': async () => response
     }).default;
     await assert.rejects(() => getRecent('example'));
   }
@@ -154,9 +154,9 @@ test('performance API uses a fresh cache and validates requests before fetching'
   const cached = calculateRecent([], 'example', asOf);
   let fetched = false;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': { getCachedPerformance: async () => cached },
-    '@/utils/isCacheFresh': () => true,
-    '@/utils/fetchRecentPerformance': async () => {
+    '@/server/cache/performance': { getCachedPerformance: async () => cached },
+    '@/server/cache/isCacheFresh': () => true,
+    '@/server/chesscom/performance': async () => {
       fetched = true;
       throw new Error('Unexpected fetch');
     }
@@ -184,14 +184,14 @@ test('performance API refreshes expired summaries and caches only successful res
   const performance = calculateRecent([], 'example', asOf);
   let saved;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => ({ timestamp: 1 }),
       cachePerformance: async (username, data) => {
         saved = { username, data };
       }
     },
-    '@/utils/isCacheFresh': () => false,
-    '@/utils/fetchRecentPerformance': async () => performance
+    '@/server/cache/isCacheFresh': () => false,
+    '@/server/chesscom/performance': async () => performance
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'EXAMPLE' } }, response);
@@ -205,12 +205,12 @@ test('performance API refreshes fresh caches that lack the yearly period', async
   delete cached.periods['365'];
   let saved;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => cached,
       cachePerformance: async (_username, data) => { saved = data; }
     },
-    '@/utils/isCacheFresh': () => true,
-    '@/utils/fetchRecentPerformance': async () => performance
+    '@/server/cache/isCacheFresh': () => true,
+    '@/server/chesscom/performance': async () => performance
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example' } }, response);
@@ -223,11 +223,11 @@ test('performance API returns 502 without caching a failed archive lookup', asyn
   t.mock.method(console, 'error', () => {});
   let saved = false;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => null,
       cachePerformance: async () => { saved = true; }
     },
-    '@/utils/fetchRecentPerformance': async () => { throw new Error('Upstream unavailable'); }
+    '@/server/chesscom/performance': async () => { throw new Error('Upstream unavailable'); }
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example' } }, response);
@@ -239,11 +239,11 @@ test('cache outages do not prevent fresh performance from being returned', async
   t.mock.method(console, 'error', () => {});
   const performance = calculateRecent([], 'example', asOf);
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => { throw new Error('Cache read unavailable'); },
       cachePerformance: async () => { throw new Error('Cache write unavailable'); }
     },
-    '@/utils/fetchRecentPerformance': async () => performance
+    '@/server/chesscom/performance': async () => performance
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example' } }, response);
@@ -252,7 +252,7 @@ test('cache outages do not prevent fresh performance from being returned', async
 });
 
 test('unknown results break streaks without adding a record or a History row', () => {
-  const { archiveGames } = loadTs('src/utils/gameArchive.ts');
+  const { archiveGames } = loadTs('src/server/services/history.ts');
   const games = [
     game(3),
     game(2, 'unknown'),
@@ -337,11 +337,11 @@ test('profile API refreshes a legacy cache and serves ratings without touching a
   let cached = { timestamp: asOf, data: { winStreak: { current: 7, since: asOf } } };
   const calls = [];
   const handler = loadTs('src/pages/api/profile.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/profiles': {
       getPlayer: async () => cached,
       cachePlayer: async document => { cached = document; }
     },
-    '@/utils/fetchWithRetry': async url => {
+    '@/server/chesscom/fetchWithRetry': async url => {
       calls.push(url);
       return Response.json(url.endsWith('/stats') ? stats : { username: 'Example', url });
     }
@@ -539,8 +539,8 @@ test('rating series uses the selected player, mode and rolling window in time or
 
 test('historical pages cover twelve complete months before the cursor', async () => {
   const calls = [];
-  const getRecent = loadTs('src/utils/fetchRecentPerformance.ts', {
-    '@/utils/fetchWithRetry': async url => {
+  const getRecent = loadTs('src/server/chesscom/performance.ts', {
+    '@/server/chesscom/fetchWithRetry': async url => {
       if (url.endsWith('/archives')) return new Response(null, { status: 503 });
       calls.push(url.slice(-7));
       return { ok: true, json: async () => ({ games: [] }) };
@@ -557,12 +557,12 @@ test('performance API refreshes pre-chart caches and separates historical pages'
   const cache = new Map([[undefined, { periods: summary.periods, timestamp: asOf }]]);
   const requests = [];
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async (_, before) => cache.get(before),
       cachePerformance: async (_, data, before) => cache.set(before, data)
     },
-    '@/utils/isCacheFresh': () => true,
-    '@/utils/fetchRecentPerformance': async (_, before) => {
+    '@/server/cache/isCacheFresh': () => true,
+    '@/server/chesscom/performance': async (_, before) => {
       requests.push(before);
       return summary;
     }
@@ -683,7 +683,7 @@ test('profile preload returns all saved years in one request and backfills only 
   const fetched = [];
   const reads = [];
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async (username, before) => {
         assert.equal(username, 'example');
         return before ? history.get(before) : summary;
@@ -694,7 +694,7 @@ test('profile preload returns all saved years in one request and backfills only 
       },
       cachePerformance: async (_, data, before) => history.set(before, data)
     },
-    '@/utils/fetchRecentPerformance': async (_, before) => {
+    '@/server/chesscom/performance': async (_, before) => {
       fetched.push(before);
       return calculateRecent([game(400, 'win', {
         white: { username: 'example', result: 'win', rating: 1234 }
@@ -765,11 +765,11 @@ test('a failed bulk cache read still returns recent stats and requests missing p
   t.mock.method(console, 'error', () => {});
   const summary = calculateRecent([], 'example', asOf);
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => summary,
       getCachedRatingPages: async () => { throw new Error('unavailable'); }
     },
-    '@/utils/isCacheFresh': () => true
+    '@/server/cache/isCacheFresh': () => true
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example', since: '2023-01' } }, response);
@@ -949,7 +949,7 @@ test('history, performance and streaks recover verified games from a listed 404'
   let games = [win];
   let requests = 0;
   const mocks = {
-    '@/utils/fetchWithRetry': async path => {
+    '@/server/chesscom/fetchWithRetry': async path => {
       if (path === url) return Response.json({ message: 'Internal error' }, { status: 404 });
       if (path.endsWith('/archives')) return Response.json({ archives: [url] });
       if (path === url + '/pgn') return new Response(pgn);
@@ -960,8 +960,8 @@ test('history, performance and streaks recover verified games from a listed 404'
       return Response.json({ games: [] });
     }
   };
-  const history = loadTs('src/utils/gameArchive.ts', mocks).fetchGameArchive;
-  const recent = loadTs('src/utils/fetchRecentPerformance.ts', mocks).default;
+  const history = loadTs('src/server/services/history.ts', mocks).fetchGameArchive;
+  const recent = loadTs('src/server/chesscom/performance.ts', mocks).default;
   const recover = username => recent(username, undefined, true);
   const load = () => history('EXAMPLE', '2025-12');
   await assert.rejects(recent('example'), /Monthly archive unavailable/);

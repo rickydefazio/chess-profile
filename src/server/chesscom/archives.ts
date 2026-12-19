@@ -1,14 +1,14 @@
-import type { ChessGame } from '@/types/chessCom';
+import type { ChessComGame } from '@/types/chessCom';
 import { isChessGame } from '@/server/validation';
 import { isObject } from '@/domain/validation';
-import { monthUrl, playerUrl, requestChess } from '@/server/chessClient';
-import { cachedMonth } from '@/server/archiveCache';
+import { monthUrl, playerUrl, requestChess } from '@/server/chesscom/client';
+import { cachedMonth } from '@/server/cache/archives';
 
 // Both exports were empty despite an index entry. Keep this out of the
 // shared month cache so other callers can still retry the lookup.
 export class EmptyListedArchiveError extends Error {}
 
-async function readGames(response: Response): Promise<ChessGame[]> {
+async function readGames(response: Response): Promise<ChessComGame[]> {
   if (!response.ok)
     throw new Error(`Game archive request failed: ${response.status}`);
   const archive: unknown = await response.json();
@@ -67,7 +67,7 @@ async function recover(url: string, username: string, month: string) {
 
   // Bound fan-out and keep requests serial. Never publish a partial month.
   if (opponents.size > 50) throw new Error('Too many archives to verify');
-  const verified: ChessGame[] = [];
+  const verified: ChessComGame[] = [];
   for (const [opponent, pending] of opponents) {
     const games = await requestChess(
       monthUrl(opponent, month),

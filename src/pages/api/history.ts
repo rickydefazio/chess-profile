@@ -8,7 +8,7 @@ import {
   sendUpstreamError,
   type ApiError
 } from '@/server/api';
-import { fetchGameArchive } from '@/utils/gameArchive';
+import { fetchGameArchive } from '@/server/services/history';
 
 export const config = { maxDuration: 60 };
 

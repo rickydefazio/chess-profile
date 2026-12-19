@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { pageTitle } from '@/utils/pageTitle';
+import { pageTitle } from '@/lib/pageTitle';
 
 interface SectionPlaceholderProps {
   title: string;

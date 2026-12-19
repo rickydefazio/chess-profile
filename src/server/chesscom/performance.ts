@@ -4,9 +4,9 @@ import { UpstreamError } from '@/server/upstream';
 import monthlyArchive, {
   archiveIndex,
   EmptyListedArchiveError
-} from './monthlyArchive';
+} from './archives';
 
-export default async function fetchRecentPerformance(
+export default async function fetchArchivePerformance(
   username: string,
   before?: string,
   recoverMissing = false,

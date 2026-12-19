@@ -39,7 +39,7 @@ export async function fetchProfile(
   return parseProfileResponse(await response.json());
 }
 
-export function archiveUrl(username: string, month: string) {
+export function buildArchiveUrl(username: string, month: string) {
   return (
     '/api/history?' +
     new URLSearchParams({ username, month, v: ARCHIVE_VERSION })

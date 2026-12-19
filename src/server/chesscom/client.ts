@@ -1,6 +1,6 @@
-import fetchWithRetry from '@/utils/fetchWithRetry';
-import { checkUpstreamStatus, UpstreamError } from './upstream';
-import { countAttempt, lookupDeadline } from './requestLimits';
+import fetchWithRetry from '@/server/chesscom/fetchWithRetry';
+import { checkUpstreamStatus, UpstreamError } from '@/server/upstream';
+import { countAttempt, lookupDeadline } from '@/server/requestLimits';
 
 export function playerUrl(name: string) {
   return (

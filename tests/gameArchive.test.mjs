@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadTs, responseRecorder } from './helpers.mjs';
 
-const { archiveGames } = loadTs('src/utils/gameArchive.ts');
-const { compactGame } = loadTs('src/utils/gameDetails.ts');
+const { archiveGames } = loadTs('src/server/services/history.ts');
+const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
 const month = '2026-11';
 const start = Date.UTC(2026, 10, 1) / 1000;
 const end = Date.UTC(2026, 11, 1) / 1000;
@@ -148,8 +148,8 @@ test('IDs prefer UUID, then a Chess.com live game URL, then a stable composite',
 
 function archiveRequest(...responses) {
   const calls = [];
-  const { fetchGameArchive } = loadTs('src/utils/gameArchive.ts', {
-    '@/utils/fetchWithRetry': async url => {
+  const { fetchGameArchive } = loadTs('src/server/services/history.ts', {
+    '@/server/chesscom/fetchWithRetry': async url => {
       calls.push(url);
       return responses.shift() ?? new Response(null, { status: 503 });
     }
@@ -187,7 +187,7 @@ test('archive and index failures and malformed payloads reject', async () => {
 });
 
 test('an archive timeout ends the retry loop immediately', async t => {
-  const retry = loadTs('src/utils/fetchWithRetry.ts').default;
+  const retry = loadTs('src/server/chesscom/fetchWithRetry.ts').default;
   const controller = new AbortController();
   const timeout = new DOMException('Timed out', 'TimeoutError');
   const fetch = t.mock.method(globalThis, 'fetch', async () => {
@@ -199,7 +199,7 @@ test('an archive timeout ends the retry loop immediately', async t => {
 });
 
 test('rate limits and network failures share one retry budget', async t => {
-  const retry = loadTs('src/utils/fetchWithRetry.ts').default;
+  const retry = loadTs('src/server/chesscom/fetchWithRetry.ts').default;
   const offline = async () => {
     throw new Error('offline');
   };
@@ -210,7 +210,7 @@ test('rate limits and network failures share one retry budget', async t => {
 });
 
 test('retry returns a successful response after a transient rate limit', async t => {
-  const retry = loadTs('src/utils/fetchWithRetry.ts').default;
+  const retry = loadTs('src/server/chesscom/fetchWithRetry.ts').default;
   const success = Response.json({ games: [] });
   const fetch = t.mock.method(globalThis, 'fetch', async () => success);
   fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 429 }));
@@ -221,7 +221,7 @@ test('retry returns a successful response after a transient rate limit', async t
 function historyApi(t, fetchGameArchive) {
   t.mock.timers.enable({ apis: ['Date'], now: start * 1000 });
   const handler = loadTs('src/pages/api/history.ts', {
-    '@/utils/fetchWithRetry': async url => {
+    '@/server/chesscom/fetchWithRetry': async url => {
       if (url.endsWith('/pgn')) throw new Error('Recovery unavailable');
       const match = url.match(/player\/([^/]+)\/games\/(\d{4})\/(\d{2})$/);
       if (!match) return new Response(null, { status: 404 });

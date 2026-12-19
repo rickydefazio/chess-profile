@@ -20,7 +20,7 @@ import {
   selectGames,
   type Filters
 } from '@/utils/history';
-import { pageTitle } from '@/utils/pageTitle';
+import { pageTitle } from '@/lib/pageTitle';
 import {
   CalendarDays,
   ChevronDown,

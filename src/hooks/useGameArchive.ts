@@ -1,9 +1,9 @@
-import { archiveUrl, fetchArchive } from '@/utils/playerRequests';
+import { buildArchiveUrl, fetchArchive } from '@/lib/api/playerRequests';
 import { useState, useEffect } from 'react';
 import type { HistoryResult } from '@/types/api';
 
 export default function useGameArchive(username: string, month: string | null) {
-  const url = month ? archiveUrl(username, month) : null;
+  const url = month ? buildArchiveUrl(username, month) : null;
   const [response, setResponse] = useState<{
     url: string;
     data: HistoryResult;

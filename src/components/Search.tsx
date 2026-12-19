@@ -9,7 +9,7 @@ import {
   readRecentPlayers,
   rememberPlayer,
   removeRecentPlayer
-} from '@/utils/recentPlayers';
+} from '@/lib/storage/recentPlayers';
 
 interface UsernameSearchProps {
   selectedUsername: string;

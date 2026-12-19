@@ -4,7 +4,7 @@ import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
-const { pageTitle } = loadTs('src/utils/pageTitle.ts');
+const { pageTitle } = loadTs('src/lib/pageTitle.ts');
 
 function extractTitle(html) {
   return html.match(/<title>([^<]*)<\/title>/)?.[1];

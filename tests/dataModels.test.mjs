@@ -7,8 +7,8 @@ const { overviewSelection, overviewUrl } = loadTs('src/utils/overview.ts');
 const { historyQuery, historySelection } = loadTs('src/utils/history.ts');
 const { compareUrl } = loadTs('src/lib/compareUrl.ts');
 const { parseCompareSelection } = loadTs('src/utils/compare.ts');
-const { compactGame } = loadTs('src/utils/gameDetails.ts');
-const { fetchProfile, fetchArchive } = loadTs('src/utils/playerRequests.ts');
+const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
+const { fetchProfile, fetchArchive } = loadTs('src/lib/api/playerRequests.ts');
 
 const formats = [
   ['chess_rapid', 'rapid', 'Rapid'],
@@ -95,13 +95,13 @@ test('profile API and Firestore retain their format while the client maps player
     Response.json(url.endsWith('/stats') ? stats : profile)
   );
   const handler = loadTs('src/pages/api/profile.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/profiles': {
       getPlayer: async () => stored,
       cachePlayer: async document => {
         stored = document;
       }
     },
-    '@/utils/fetchWithRetry': upstream
+    '@/server/chesscom/fetchWithRetry': upstream
   }).default;
   t.mock.method(globalThis, 'fetch', async () => {
     const res = responseRecorder();
@@ -154,8 +154,8 @@ test('malformed optional fields fail before a profile is cached or rendered', as
     [profile, { puzzle_rush: { best: { score: 10, total_attempts: -1 } } }]
   ]) {
     const handler = loadTs('src/pages/api/profile.ts', {
-      '@/firebase-admin': { getPlayer: async () => null, cachePlayer },
-      '@/utils/fetchWithRetry': async url =>
+      '@/server/cache/profiles': { getPlayer: async () => null, cachePlayer },
+      '@/server/chesscom/fetchWithRetry': async url =>
         Response.json(url.endsWith('/stats') ? statistics : identity)
     }).default;
     const res = responseRecorder();
@@ -172,8 +172,8 @@ test('malformed optional fields fail before a profile is cached or rendered', as
 
 test('a malformed game rejects the whole month and a retry can cache the verified result', async () => {
   let calls = 0;
-  const month = loadTs('src/utils/monthlyArchive.ts', {
-    '@/utils/fetchWithRetry': async () =>
+  const month = loadTs('src/server/chesscom/archives.ts', {
+    '@/server/chesscom/fetchWithRetry': async () =>
       Response.json({
         games: ++calls === 1 ? [game, { ...game, pgn: 42 }] : [game]
       })
@@ -192,7 +192,7 @@ test('a malformed game rejects the whole month and a retry can cache the verifie
 });
 
 test('browser clients reject invalid nested game and performance data', async t => {
-  const { archiveGames } = loadTs('src/utils/gameArchive.ts');
+  const { archiveGames } = loadTs('src/server/services/history.ts');
   const [row] = archiveGames(
     [compactGame(game)],
     'example',
@@ -212,7 +212,7 @@ test('browser clients reject invalid nested game and performance data', async t 
     'example',
     game.end_time
   );
-  const { parseOverviewPerformance } = loadTs('src/utils/performanceData.ts');
+  const { parseOverviewPerformance } = loadTs('src/lib/api/performanceData.ts');
   assert.deepEqual(parseOverviewPerformance(summary).saved, []);
   for (const fields of [
     { hasOlderArchives: 'false' },

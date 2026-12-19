@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
 const { clearRecentPlayers, readRecentPlayers, rememberPlayer, removeRecentPlayer } =
-  loadTs('src/utils/recentPlayers.ts');
+  loadTs('src/lib/storage/recentPlayers.ts');
 
 function storage(t) {
   const entries = new Map();

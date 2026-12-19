@@ -2,7 +2,7 @@ import { parsePlayerInput } from '@/domain/username';
 import type { GameMode, PlayerData } from '@/types/domain';
 import usePlayerProfile from '@/hooks/usePlayerProfile';
 import { validRating } from '@/utils/compare';
-import { fetchProfile } from '@/utils/playerRequests';
+import { fetchProfile } from '@/lib/api/playerRequests';
 
 // Share in-flight and resolved requests between the editor and both identities.
 // The cache belongs to one Compare page visit.

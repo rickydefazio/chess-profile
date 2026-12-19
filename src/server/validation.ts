@@ -1,7 +1,7 @@
-import type { ChessGame } from '@/types/chessCom';
-import type { PlayerDocument } from '@/types/firestore';
-import isCacheFresh from '@/utils/isCacheFresh';
-import { validProfileResponse } from '@/utils/profileData';
+import type { ChessComGame } from '@/types/chessCom';
+import type { CachedPlayerProfile } from '@/types/firestore';
+import isCacheFresh from '@/server/cache/isCacheFresh';
+import { validProfileResponse } from '@/lib/api/profileData';
 import {
   isCount,
   isObject,
@@ -16,7 +16,7 @@ function isGamePlayer(side: unknown) {
   );
 }
 
-export function isChessGame(game: unknown): game is ChessGame {
+export function isChessGame(game: unknown): game is ChessComGame {
   return (
     isObject(game) &&
     isGamePlayer(game.white) &&
@@ -38,7 +38,7 @@ export function isChessGame(game: unknown): game is ChessGame {
 export function isFreshProfile(
   stored: unknown,
   username: string
-): stored is PlayerDocument {
+): stored is CachedPlayerProfile {
   return (
     isObject(stored) &&
     stored.username === username &&

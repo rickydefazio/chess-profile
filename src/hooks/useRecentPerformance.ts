@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DateTime } from 'luxon';
-import { ARCHIVE_VERSION, PERFORMANCE_VERSION } from '@/utils/archivePolicy';
-import { parseOverviewPerformance } from '@/utils/performanceData';
+import { fetchPerformance } from '@/lib/api/performance';
+import { parseOverviewPerformance } from '@/lib/api/performanceData';
 import type { OverviewPerformance } from '@/types/api';
 import type { PlayerPerformance, PlayerProfile } from '@/types/domain';
 import normalizeUsername from '@/domain/username';
@@ -44,20 +44,7 @@ export default function useRecentPerformance(
     const controller = new AbortController();
     const load = async () => {
       try {
-        const query = new URLSearchParams({ username });
-        if (before) query.set('before', before);
-        else query.set('saved', '1');
-        query.set('v', before ? ARCHIVE_VERSION : PERFORMANCE_VERSION);
-        const { signal } = controller;
-        let response = await fetch(`/api/performance?${query}`, { signal });
-        // Retry transient failures once in a separate invocation. Only this
-        // second pass may verify missing games against opponent archives.
-        if (!signal.aborted && [502, 503, 504].includes(response.status)) {
-          query.set('recover', '1');
-          response = await fetch(`/api/performance?${query}`, { signal });
-        }
-        if (!response.ok) throw new Error('Unable to load game history');
-        const body: unknown = await response.json();
+        const body = await fetchPerformance(username, before, controller.signal);
         if (controller.signal.aborted) return;
 
         if (result && before) {
