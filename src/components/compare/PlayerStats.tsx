@@ -9,9 +9,11 @@ import { GAME_TYPES } from '@/utils/isGameType';
 
 type Props = { first: ComparePlayer; second: ComparePlayer; mode: GameType };
 
-function lifetime({ stats }: ComparePlayer) {
+function lifetime({ stats }: ComparePlayer, mode: GameType) {
   if (!stats) return;
-  const { wins, losses, draws, winPercentage } = calculatePerformance(stats);
+  const { wins, losses, draws, winPercentage } = calculatePerformance({
+    [mode]: stats[mode]
+  });
   return {
     Wins: wins,
     Losses: losses,
@@ -52,8 +54,8 @@ function group(label: string) {
 }
 
 export default function PlayerStats({ first, second, mode }: Props) {
-  const left = lifetime(first);
-  const right = lifetime(second);
+  const left = lifetime(first, mode);
+  const right = lifetime(second, mode);
   return (
     <section className='rounded-2xl border bg-panel px-3 py-3 sm:px-5 sm:py-4 lg:px-6'>
       <h2 id='player-stats' className='mb-2.5'>
@@ -96,7 +98,7 @@ export default function PlayerStats({ first, second, mode }: Props) {
           })}
         </tbody>
         <tbody>
-          {group('Lifetime · All Three Modes')}
+          {group(`Lifetime · ${formatGameTypes(mode)}`)}
           {(['Wins', 'Losses', 'Draws', 'Win Rate'] as const).map(label => (
             <tr key={label} className='[&+tr>*]:border-t'>
               {cell(first, left?.[label])}

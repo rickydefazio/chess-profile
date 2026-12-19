@@ -318,7 +318,7 @@ const { default: PlayerStats } = loadTs('src/components/compare/PlayerStats.tsx'
 const renderStats = (first, second, mode = rapid) =>
   renderToStaticMarkup(createElement(PlayerStats, { first, second, mode }));
 
-test('mirrored ratings follow mode selection while lifetime records combine modes', () => {
+test('ratings highlight the selected mode and lifetime records follow it', () => {
   const game = (rating, win, loss, draw) => ({
     last: { rating }, record: { win, loss, draw }
   });
@@ -331,14 +331,24 @@ test('mirrored ratings follow mode selection while lifetime records combine mode
     }
   };
   const second = { name: 'Right', stats: { chess_rapid: game(1764, 2, 1, 0) } };
+  const cells = html => [...html.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map(m => m[1]);
   const html = renderStats(first, second);
-  assert.deepEqual([...html.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map(m => m[1]), [
+  assert.match(html, /Lifetime · Rapid/);
+  assert.deepEqual(cells(html), [
     '1,842', '1,764', '1,653', 'Unrated', '1,498', 'Unrated',
-    '1,310', '2', '1,015', '1', '175', '0', '52.4%', '66.7%'
+    '1,000', '2', '300', '1', '100', '0', '71.4%', '66.7%'
   ]);
   const blitz = renderStats(first, second, 'chess_blitz');
   assert.match(blitz, /<tr aria-current="true"[^>]*><td[^>]*>1,653/);
-  assert.equal(html.split('Lifetime')[1], blitz.split('Lifetime')[1]);
+  assert.match(blitz, /Lifetime · Blitz/);
+  assert.deepEqual(cells(blitz).slice(6), [
+    '200', '0', '200', '0', '10', '0', '48.8%', '—'
+  ]);
+  const bullet = renderStats(first, second, 'chess_bullet');
+  assert.match(bullet, /Lifetime · Bullet/);
+  assert.deepEqual(cells(bullet).slice(6), [
+    '110', '0', '515', '0', '65', '0', '15.9%', '—'
+  ]);
 });
 
 test('empty, pending and failed profiles do not show a fabricated win rate', () => {
