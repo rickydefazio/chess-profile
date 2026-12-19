@@ -8,7 +8,7 @@ import {
   isTimestamp,
   optionalString,
   validPlayer
-} from '@/utils/validation';
+} from '@/domain/validation';
 
 function isGamePlayer(side: unknown) {
   return (

@@ -1,9 +1,9 @@
 import type { GameMode, HistoryGame } from '@/types/domain';
 import { DateTime } from 'luxon';
-import normalizeUsername from './normalizeUsername';
-import { opponentColor } from './history';
-import { parseGameMode, gameModeSlug } from './gameModes';
-import { DAY } from './ratingHistory';
+import normalizeUsername from '@/domain/username';
+import { opponentColor } from '@/domain/games';
+import { parseGameMode, gameModeSlug } from '@/domain/modes';
+import { DAY } from '@/domain/ratings';
 
 export const COMPARE_PERIODS = [
   [30, 'Last 30 Days'],

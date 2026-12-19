@@ -2,52 +2,12 @@ import type {
   ArchivedGame,
   RatingHistory,
   RatingPoint,
-  RecentPerformance,
-  GameRecord
+  RecentPerformance
 } from '@/types/domain';
-import { GAME_MODES, createModeMap } from './gameModes';
-import { createStreakCounter } from './createStreakCounter';
-import { DAY } from './ratingHistory';
-
-const DRAW_RESULTS = new Set([
-  'agreed',
-  'repetition',
-  'stalemate',
-  'insufficient',
-  '50move',
-  'timevsinsufficient'
-]);
-const LOSS_RESULTS = new Set([
-  'checkmated',
-  'timeout',
-  'resigned',
-  'lose',
-  'abandoned'
-]);
-
-export function classifyGame(
-  game: ArchivedGame,
-  normalizedUsername: string,
-  timestamp: number
-) {
-  const { mode } = game;
-  if (!mode || game.rules !== 'chess' || !game.rated) return null;
-  if (!Number.isFinite(game.endTime) || game.endTime > timestamp) return null;
-
-  const player = [game.white, game.black].find(
-    player => player.username.toLowerCase() === normalizedUsername
-  );
-  if (!player) return null;
-  const outcome: keyof GameRecord | null =
-    player.result === 'win'
-      ? 'win'
-      : DRAW_RESULTS.has(player.result)
-        ? 'draw'
-        : LOSS_RESULTS.has(player.result)
-          ? 'loss'
-          : null;
-  return outcome ? { mode, player, outcome } : null;
-}
+import { GAME_MODES, createModeMap } from './modes';
+import { createStreakCounter } from './streaks';
+import { DAY } from './ratings';
+import { classifyGame } from './games';
 
 const emptyRecords = () =>
   createModeMap(() => ({ record: { win: 0, loss: 0, draw: 0 } }));
@@ -70,7 +30,7 @@ export function createPerformanceSummary(username: string, timestamp: number) {
     counter.add(games);
     for (const game of games) {
       const match = classifyGame(game, normalizedUsername, timestamp);
-      if (!match) continue;
+      if (!match?.outcome) continue;
       const { mode, player, outcome } = match;
 
       if (

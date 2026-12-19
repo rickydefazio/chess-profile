@@ -4,8 +4,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Archive } from '@/hooks/useCompareArchive';
 import type { HistoryGame } from '@/types/domain';
 import { recentOpponents } from '@/utils/compare';
-import { gameModeLabel } from '@/utils/gameModes';
-import { moveCount, opponentColor } from '@/utils/history';
+import { gameModeLabel } from '@/domain/modes';
+import { opponentColor } from '@/domain/games';
+import { moveCount } from '@/utils/history';
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 

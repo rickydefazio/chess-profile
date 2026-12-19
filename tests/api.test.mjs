@@ -237,7 +237,7 @@ test('Firebase initialization failures do not prevent profile lookups', async t 
 });
 
 test('performance replaces invalid records and rating points, including historical pages', async t => {
-  const calculate = loadTs('src/utils/calculateRecentPerformance.ts').default;
+  const calculate = loadTs('src/domain/performance.ts').default;
   const fresh = calculate([], 'example', Date.now() / 1000);
   const cachePerformance = t.mock.fn(async () => {});
   const broken = structuredClone(fresh);
@@ -275,7 +275,7 @@ test('a stalled Firestore read and write cannot hold the profile open', async t 
 
 test('old rating pages remain usable while recent summaries require validated streaks', () => {
   const { validPerformance, validHistoricalPerformance } = loadTs('src/utils/performanceData.ts');
-  const summary = loadTs('src/utils/calculateRecentPerformance.ts').default([], 'example', Date.now() / 1000);
+  const summary = loadTs('src/domain/performance.ts').default([], 'example', Date.now() / 1000);
   assert.equal(validPerformance(summary), true);
   summary.winStreaks.chess_rapid.current = -1;
   assert.equal(validPerformance(summary), false);

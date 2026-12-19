@@ -1,4 +1,4 @@
-import type { calculatePerformance } from '@/utils/calculateStats';
+import type { calculatePerformance } from '@/domain/statistics';
 import { Skeleton } from './ui/skeleton';
 
 interface PerformanceProps {

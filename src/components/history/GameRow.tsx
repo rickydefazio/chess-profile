@@ -1,7 +1,8 @@
 import type { HistoryGame } from '@/types/domain';
 import { compareUrl } from '@/utils/compare';
-import { gameModeLabel } from '@/utils/gameModes';
-import { moveCount, opponentColor } from '@/utils/history';
+import { gameModeLabel } from '@/domain/modes';
+import { opponentColor } from '@/domain/games';
+import { moveCount } from '@/utils/history';
 import {
   ArrowLeftRight,
   ArrowUpRight,

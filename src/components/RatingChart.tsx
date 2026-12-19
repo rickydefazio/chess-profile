@@ -20,8 +20,8 @@ import type {
   PlayerProfile,
   TimePeriod
 } from '@/types/domain';
-import { gameModeLabel } from '@/utils/gameModes';
-import { DAY, ratingTimeline } from '@/utils/ratingHistory';
+import { gameModeLabel } from '@/domain/modes';
+import { DAY, ratingTimeline } from '@/domain/ratings';
 
 const config = {
   rating: { label: 'Rating', color: 'var(--secondary)' }

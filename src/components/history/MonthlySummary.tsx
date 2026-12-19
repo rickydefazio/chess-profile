@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { BookOpen, TrendingUp, Users } from 'lucide-react';
 import type { HistoryGame } from '@/types/domain';
-import { gameModeLabel } from '@/utils/gameModes';
+import { gameModeLabel } from '@/domain/modes';
 import { gameCount, monthlySummary } from '@/utils/history';
 import { Skeleton } from '@/components/ui/skeleton';
 import { colors } from './Activity';

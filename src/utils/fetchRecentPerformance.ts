@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { createPerformanceSummary } from './calculateRecentPerformance';
+import { createPerformanceSummary } from '@/domain/performance';
 import { UpstreamError } from '@/server/upstream';
 import monthlyArchive, {
   archiveIndex,

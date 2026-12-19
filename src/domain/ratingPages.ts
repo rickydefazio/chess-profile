@@ -5,8 +5,8 @@ import type {
   RecentPerformance
 } from '@/types/domain';
 import { isObject, isTimestamp } from './validation';
-import { GAME_MODES } from './gameModes';
-import { dailyRatings } from './ratingHistory';
+import { GAME_MODES } from './modes';
+import { dailyRatings } from './ratings';
 
 export const ARCHIVE_MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
@@ -58,7 +58,7 @@ export function archiveRecentYear(
 
 // Each archive covers twelve months ending just before its document ID.
 // The recent cutoff moves monthly, so older cached years can overlap newer ones.
-export default function getRatingPages(
+export default function resolveRatingPages(
   timestamp: number,
   since: string | undefined,
   cached: RatingPage[]

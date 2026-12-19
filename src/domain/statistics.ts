@@ -1,7 +1,7 @@
-import type { ModeRating, StatsByMode, RecordStats } from '@/types/domain';
-import { GAME_MODES } from './gameModes';
+import type { ModeRating, StatsByMode, RecordsByMode } from '@/types/domain';
+import { GAME_MODES } from './modes';
 
-export function calculateRecords(stats: RecordStats) {
+export function aggregateRecords(stats: RecordsByMode) {
   let wins = 0;
   let losses = 0;
   let draws = 0;
@@ -15,15 +15,15 @@ export function calculateRecords(stats: RecordStats) {
   return { wins, losses, draws };
 }
 
-export function calculatePerformance(stats: RecordStats) {
-  const records = calculateRecords(stats);
+export function calculatePerformance(stats: RecordsByMode) {
+  const records = aggregateRecords(stats);
   const totalGames = records.wins + records.losses + records.draws;
   const winPercentage = totalGames > 0 ? (records.wins / totalGames) * 100 : null;
 
   return { ...records, totalGames, winPercentage };
 }
 
-export function highestCurrentRating(stats: StatsByMode): ModeRating | null {
+export function getHighestCurrentRating(stats: StatsByMode): ModeRating | null {
   let bestRating: ModeRating | null = null;
 
   for (const type of GAME_MODES) {
@@ -37,7 +37,7 @@ export function highestCurrentRating(stats: StatsByMode): ModeRating | null {
   return bestRating;
 }
 
-export function highestPeakRating(stats: StatsByMode) {
+export function getHighestPeakRating(stats: StatsByMode) {
   let peak: (ModeRating & { date?: number }) | null = null;
   for (const type of GAME_MODES) {
     const best = stats[type]?.best;
@@ -50,8 +50,8 @@ export function highestPeakRating(stats: StatsByMode) {
 }
 
 export default function calculateStats(stats: StatsByMode) {
-  const records = calculateRecords(stats);
-  const bestRating = highestCurrentRating(stats);
+  const records = aggregateRecords(stats);
+  const bestRating = getHighestCurrentRating(stats);
 
   return { records, bestRating };
 }

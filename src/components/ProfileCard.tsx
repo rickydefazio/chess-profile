@@ -7,14 +7,14 @@ import type {
   GameModeStats,
   GameMode,
   WinStreak,
-  RecordStats,
+  RecordsByMode,
   TimePeriod
 } from '@/types/domain';
 import {
   calculatePerformance,
-  highestPeakRating
-} from '@/utils/calculateStats';
-import { gameModeLabel, isGameMode, GAME_MODES } from '@/utils/gameModes';
+  getHighestPeakRating
+} from '@/domain/statistics';
+import { gameModeLabel, isGameMode, GAME_MODES } from '@/domain/modes';
 import {
   defaultPeriod,
   FORMAT_NOTE,
@@ -22,7 +22,7 @@ import {
   overviewSelection,
   overviewUrl
 } from '@/utils/overview';
-import { DAY } from '@/utils/ratingHistory';
+import { DAY } from '@/domain/ratings';
 import {
   CalendarDays,
   ChartArea,
@@ -276,11 +276,11 @@ export default function ProfileCard({
     );
   }
 
-  const periodStats: RecordStats =
+  const periodStats: RecordsByMode =
     selectedPeriod === 'all'
       ? stats
       : (recentPerformance?.periods[selectedPeriod] ?? {});
-  const filteredRecords: RecordStats =
+  const filteredRecords: RecordsByMode =
     selectedMode === 'all'
       ? periodStats
       : { [selectedMode]: periodStats[selectedMode] };
@@ -291,7 +291,7 @@ export default function ProfileCard({
     : null;
   const modeStats = selectedMode === 'all' ? undefined : stats[selectedMode];
   const rating = modeStats?.last.rating;
-  const peak = selectedMode === 'all' ? highestPeakRating(stats) : null;
+  const peak = selectedMode === 'all' ? getHighestPeakRating(stats) : null;
   const loadingStreak = !recentPerformance && !historyError;
   const winStreak =
     selectedMode === 'all'

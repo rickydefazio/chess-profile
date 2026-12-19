@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import normalizeUsername from '@/utils/normalizeUsername';
+import normalizeUsername from '@/domain/username';
 import { CircleAlert, History, SearchIcon, X } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';

@@ -1,7 +1,7 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { ARCHIVE_VERSION } from './utils/archivePolicy';
-import { hasRatings } from './utils/getRatingPages';
+import { hasRatings } from '@/domain/ratingPages';
 import type { PlayerDocument, PerformanceDocument } from './types/firestore';
 import type { RecentPerformance } from './types/domain';
 

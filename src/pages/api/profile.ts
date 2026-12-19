@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { withRequestLimits } from '@/server/requestLimits';
 import { readUsername, sendUpstreamError, type ApiError } from '@/server/api';
 import type { ProfileResponse } from '@/types/api';
-import calculateStats from '@/utils/calculateStats';
+import calculateStats from '@/domain/statistics';
 import { playerUrl, requestChess } from '@/server/chessClient';
 import { getPlayer, cachePlayer } from '@/firebase-admin';
 import { validProfile, validStats } from '@/utils/profileData';

@@ -1,7 +1,8 @@
 import type { HistoryGame, GameMode } from '@/types/domain';
+import { opponentColor } from '@/domain/games';
 import type { ParsedUrlQuery } from 'node:querystring';
-import { ARCHIVE_MONTH } from './getRatingPages';
-import { GAME_MODES, parseGameMode, gameModeSlug } from './gameModes';
+import { ARCHIVE_MONTH } from '@/domain/ratingPages';
+import { GAME_MODES, parseGameMode, gameModeSlug } from '@/domain/modes';
 
 export type Filters = {
   mode: GameMode | 'all';
@@ -40,10 +41,6 @@ export function historyQuery(
   if (mode === 'all') delete next.mode;
   else next.mode = gameModeSlug(mode);
   return next;
-}
-
-export function opponentColor(game: HistoryGame) {
-  return game.color === 'white' ? 'black' : 'white';
 }
 
 export function selectGames(

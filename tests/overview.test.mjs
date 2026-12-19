@@ -163,7 +163,7 @@ function renderPuzzles(stats) {
 }
 
 test('All view shows the career peak and current leader independently of the period', () => {
-  const calculateStats = loadTs('src/utils/calculateStats.ts').default;
+  const calculateStats = loadTs('src/domain/statistics.ts').default;
   const baseStats = {
     chess_rapid: { last: { rating: 1510 }, best: { rating: 1700 }, record: { win: 10, loss: 5, draw: 2 } },
     chess_blitz: { last: { rating: 1642 }, best: { rating: 1680 }, record: { win: 20, loss: 10, draw: 3 } },
@@ -215,7 +215,7 @@ test('Rating shows the selected career peak in UTC regardless of the period', ()
 });
 
 test('All view handles missing peaks and current ratings independently', () => {
-  const calculateStats = loadTs('src/utils/calculateStats.ts').default;
+  const calculateStats = loadTs('src/domain/statistics.ts').default;
   const stats = { calculatedStats: calculateStats({}) };
   const html = renderProfileCard(stats);
   assert.match(html, /Peak Rating.*>—<.*No Peak Recorded.*Top Format.*>—<.*No Rating Recorded.*Games.*>0<.*Win Rate.*>—</);
@@ -392,7 +392,7 @@ test('new lookups resolve the top format and wait for its own year of games', ()
     chess_rapid: { ...played, last: { rating: 1400 } },
     chess_blitz: { ...played, last: { rating: 1600 } }
   };
-  stats.calculatedStats = loadTs('src/utils/calculateStats.ts').default(stats);
+  stats.calculatedStats = loadTs('src/domain/statistics.ts').default(stats);
   const render = () => ProfileCard({
     username: 'example', player: { profile: { username: 'example' }, stats }
   });

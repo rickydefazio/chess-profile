@@ -15,7 +15,7 @@ import {
 } from '@/server/api';
 import type { PerformanceResponse } from '@/types/api';
 import type { RatingPage } from '@/types/domain';
-import getRatingPages, { archiveRecentYear } from '@/utils/getRatingPages';
+import resolveRatingPages, { archiveRecentYear } from '@/domain/ratingPages';
 import {
   validHistoricalPerformance,
   validPerformance
@@ -102,7 +102,7 @@ async function handler(
     const performance = result.summary;
     if (since || includeSaved) {
       const pages = await pendingPages;
-      const history = getRatingPages(performance.timestamp, since, pages ?? []);
+      const history = resolveRatingPages(performance.timestamp, since, pages ?? []);
       const archive = pages && archiveRecentYear(performance, pages);
       if (archive) {
         await cachePerformance(

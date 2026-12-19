@@ -1,6 +1,6 @@
 import type { ArchivedGame, HistoryGame } from '@/types/domain';
-import { classifyGame } from './calculateRecentPerformance';
-import { isLiveGameUrl } from './validation';
+import { classifyGame } from '@/domain/games';
+import { isLiveGameUrl } from '@/domain/validation';
 import monthlyArchive from './monthlyArchive';
 
 const finishes: Record<string, string> = {
@@ -26,7 +26,7 @@ export function archiveGames(
   const normalizedUsername = username.toLowerCase();
   for (const game of games) {
     const match = classifyGame(game, normalizedUsername, now);
-    if (!match) continue;
+    if (!match?.outcome) continue;
     const date = new Date(game.endTime * 1000).toISOString();
     if (!date.startsWith(month)) continue;
     const { mode, player, outcome } = match;

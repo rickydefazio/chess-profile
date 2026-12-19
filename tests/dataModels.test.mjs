@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadTs, responseRecorder } from './helpers.mjs';
 
-const modes = loadTs('src/utils/gameModes.ts');
+const modes = loadTs('src/domain/modes.ts');
 const { overviewSelection, overviewUrl } = loadTs('src/utils/overview.ts');
 const { historyQuery, historySelection } = loadTs('src/utils/history.ts');
 const { compareUrl, parseCompareSelection } = loadTs('src/utils/compare.ts');
@@ -131,8 +131,8 @@ test('profile API and Firestore retain their format while the client maps player
     type: 'chess_rapid',
     rating: 1500
   });
-  const { highestPeakRating } = loadTs('src/utils/calculateStats.ts');
-  assert.equal(highestPeakRating(player.stats).type, 'chess_bullet');
+  const { getHighestPeakRating } = loadTs('src/domain/statistics.ts');
+  assert.equal(getHighestPeakRating(player.stats).type, 'chess_bullet');
 
   stored.data.stats.calculatedStats.records.wins = -1;
   assert.deepEqual(await fetchProfile('example'), player);
@@ -206,7 +206,7 @@ test('browser clients reject invalid nested game and performance data', async t 
     /Invalid game history/
   );
 
-  const summary = loadTs('src/utils/calculateRecentPerformance.ts').default(
+  const summary = loadTs('src/domain/performance.ts').default(
     [],
     'example',
     game.end_time

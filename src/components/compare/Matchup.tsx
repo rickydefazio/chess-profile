@@ -13,7 +13,7 @@ import {
   usernameError,
   type Selection
 } from '@/utils/compare';
-import { gameModeLabel } from '@/utils/gameModes';
+import { gameModeLabel } from '@/domain/modes';
 import { profileErrorMessage } from '@/utils/playerRequests';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Suggestions } from './GameList';

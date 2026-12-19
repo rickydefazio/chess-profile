@@ -1,4 +1,4 @@
-import { parseGameMode } from './gameModes';
+import { parseGameMode } from '@/domain/modes';
 import type { ChessGame } from '@/types/chessCom';
 import type { ArchivedGame } from '@/types/domain';
 

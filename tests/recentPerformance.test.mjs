@@ -9,11 +9,11 @@ const { renderToStaticMarkup } = require('react-dom/server');
 
 const { compactGame } = loadTs('src/utils/gameDetails.ts');
 const calculateRecentPerformance = loadTs(
-  'src/utils/calculateRecentPerformance.ts'
+  'src/domain/performance.ts'
 ).default;
 const calculateRecent = (games, username, timestamp) =>
   calculateRecentPerformance(games.map(compactGame), username, timestamp);
-const { calculatePerformance } = loadTs('src/utils/calculateStats.ts');
+const { calculatePerformance } = loadTs('src/domain/statistics.ts');
 const asOf = Date.UTC(2026, 0, 5, 12) / 1000;
 const game = (daysAgo, result = 'win', options = {}) => ({
   white: { username: 'Example', result },
@@ -251,6 +251,23 @@ test('cache outages do not prevent fresh performance from being returned', async
   assert.deepEqual(response.body, performance);
 });
 
+test('unknown results break streaks without adding a record or a History row', () => {
+  const { archiveGames } = loadTs('src/utils/gameArchive.ts');
+  const games = [
+    game(3),
+    game(2, 'unknown'),
+    game(1),
+    game(0, 'resigned', { rated: false }),
+    game(0, 'timeout', { rules: 'chess960' }),
+    game(-1, 'timeout')
+  ].map(compactGame);
+  const { periods, winStreaks } = calculateRecentPerformance(games, 'EXAMPLE', asOf);
+  assert.deepEqual(periods['7'].chess_rapid.record, { win: 2, loss: 0, draw: 0 });
+  assert.deepEqual(winStreaks.chess_rapid, { current: 1, since: asOf - 86400 });
+  const rows = archiveGames(games, 'EXAMPLE', '2026-01', asOf);
+  assert.deepEqual(rows.map(row => row.timestamp), [asOf - 86400, asOf - 3 * 86400]);
+});
+
 test('win streaks count each mode independently within the last 90 days', async (t) => {
   const previousNow = Settings.now;
   Settings.now = () => asOf * 1000;
@@ -280,7 +297,7 @@ test('win streaks count each mode independently within the last 90 days', async 
     ],
     '2025/09': [game(100)]
   };
-  const { createPerformanceSummary } = loadTs('src/utils/calculateRecentPerformance.ts');
+  const { createPerformanceSummary } = loadTs('src/domain/performance.ts');
   const summary = createPerformanceSummary('EXAMPLE', asOf);
   for (const games of Object.values(months)) summary.add((games ?? []).map(compactGame));
   assert.deepEqual(summary.finish().winStreaks, {
@@ -485,7 +502,7 @@ test('performance shows proportional outcomes and avoids percentages for empty r
 });
 
 test('rating series uses the selected player, mode and rolling window in time order', () => {
-  const { ratingTimeline } = loadTs('src/utils/ratingHistory.ts');
+  const { ratingTimeline } = loadTs('src/domain/ratings.ts');
   const rated = (daysAgo, rating, options) => game(daysAgo, 'win', {
     white: { username: 'Example', result: 'win', rating },
     ...options
@@ -627,7 +644,7 @@ test('rating markers show the first high and low in the selected chart period', 
 });
 
 test('inactive periods span the full window at the current mode rating', () => {
-  const { ratingTimeline, DAY } = loadTs('src/utils/ratingHistory.ts');
+  const { ratingTimeline, DAY } = loadTs('src/domain/ratings.ts');
   for (const period of ['7', '30', '90', '365', 'all']) {
     const joined = asOf - 500 * DAY;
     const start = period === 'all' ? joined : asOf - Number(period) * DAY;
@@ -642,7 +659,7 @@ test('inactive periods span the full window at the current mode rating', () => {
 });
 
 test('the timeline holds ratings across gaps and through today', () => {
-  const { ratingTimeline, DAY } = loadTs('src/utils/ratingHistory.ts');
+  const { ratingTimeline, DAY } = loadTs('src/domain/ratings.ts');
   const history = [
     { time: asOf - 32 * DAY, rating: 1300 },
     { time: asOf - 22 * DAY, rating: 1330 },
@@ -723,7 +740,7 @@ test('profile preload returns all saved years in one request and backfills only 
 });
 
 test('a moving cutoff reuses overlapping cached years without duplicate ratings', () => {
-  const getRatingPages = loadTs('src/utils/getRatingPages.ts').default;
+  const resolveRatingPages = loadTs('src/domain/ratingPages.ts').default;
   const empty = calculateRecent([], 'example', asOf).ratings;
   const first = { time: Date.UTC(2023, 11, 28) / 1000, rating: 1100 };
   const second = { time: Date.UTC(2024, 0, 1) / 1000, rating: 1150 };
@@ -733,10 +750,10 @@ test('a moving cutoff reuses overlapping cached years without duplicate ratings'
     { before: '2023-02', ratings: { chess_blitz: [] } },
     { before: 'invalid', ratings: empty }
   ];
-  const history = getRatingPages(asOf, '2022-05', pages);
-  const saved = getRatingPages(asOf, undefined, pages);
+  const history = resolveRatingPages(asOf, '2022-05', pages);
+  const saved = resolveRatingPages(asOf, undefined, pages);
   assert.deepEqual(saved, history.filter(page => page.ratings));
-  assert.deepEqual(getRatingPages(asOf, '2022-05', saved), history);
+  assert.deepEqual(resolveRatingPages(asOf, '2022-05', saved), history);
   assert.deepEqual(history.map(page => page.before), ['2025-01', '2024-02', '2023-02']);
   assert.deepEqual(history[0].ratings.chess_blitz, [second]);
   assert.deepEqual(history[1].ratings.chess_blitz, [first]);
@@ -768,7 +785,7 @@ test('a failed bulk cache read still returns recent stats and requests missing p
 });
 
 test('a saved year bridges the next monthly cutoff without refetching archives', () => {
-  const { archiveRecentYear, default: getRatingPages } = loadTs('src/utils/getRatingPages.ts');
+  const { archiveRecentYear, default: resolveRatingPages } = loadTs('src/domain/ratingPages.ts');
   const month = Date.UTC(2025, 0, 1) / 1000;
   const january = calculateRecent([], 'example', asOf);
   const last = { time: month + 600, rating: 1100 };
@@ -786,7 +803,7 @@ test('a saved year bridges the next monthly cutoff without refetching archives',
   const february = calculateRecent([], 'example', Date.UTC(2026, 1, 5) / 1000);
   const cached = [previous, archive];
   assert.equal(archiveRecentYear(february, cached), undefined);
-  const history = getRatingPages(february.timestamp, '2024-01', cached);
+  const history = resolveRatingPages(february.timestamp, '2024-01', cached);
   assert.deepEqual(history[0].ratings.chess_rapid, [last]);
   assert.deepEqual(history[1], previous);
   assert.equal(history.length, 2);

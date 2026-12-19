@@ -4,8 +4,8 @@ import { ARCHIVE_VERSION, PERFORMANCE_VERSION } from '@/utils/archivePolicy';
 import { parseOverviewPerformance } from '@/utils/performanceData';
 import type { OverviewPerformance } from '@/types/api';
 import type { PlayerPerformance, PlayerProfile } from '@/types/domain';
-import normalizeUsername from '@/utils/normalizeUsername';
-import getRatingPages, { hasRatings } from '@/utils/getRatingPages';
+import normalizeUsername from '@/domain/username';
+import resolveRatingPages, { hasRatings } from '@/domain/ratingPages';
 
 export default function useRecentPerformance(
   profile: Pick<PlayerProfile, 'username' | 'joined'>,
@@ -23,7 +23,7 @@ export default function useRecentPerformance(
     const { saved, ...recent } = result;
     const history =
       joined && recent.hasOlderArchives !== false
-        ? getRatingPages(
+        ? resolveRatingPages(
             recent.timestamp,
             DateTime.fromSeconds(joined, { zone: 'utc' }).toFormat('yyyy-MM'),
             saved

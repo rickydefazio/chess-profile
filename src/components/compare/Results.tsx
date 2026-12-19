@@ -8,7 +8,7 @@ import {
   headToHead,
   type Period
 } from '@/utils/compare';
-import { gameModeLabel } from '@/utils/gameModes';
+import { gameModeLabel } from '@/domain/modes';
 import { ArrowRight, ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ArchiveError, Meetings } from './GameList';

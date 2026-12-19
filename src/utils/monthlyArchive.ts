@@ -1,6 +1,6 @@
 import type { ChessGame } from '@/types/chessCom';
 import { isChessGame } from '@/server/validation';
-import { isObject } from './validation';
+import { isObject } from '@/domain/validation';
 import { monthUrl, playerUrl, requestChess } from '@/server/chessClient';
 import { cachedMonth } from '@/server/archiveCache';
 

@@ -1,14 +1,14 @@
 import type { ChessProfile, ChessStats } from '@/types/chessCom';
 import type { ProfileResponse } from '@/types/api';
 import type { PlayerData } from '@/types/domain';
-import { GAME_MODES, isGameMode } from './gameModes';
+import { GAME_MODES, isGameMode } from '@/domain/modes';
 import {
   isCount,
   isObject,
   isTimestamp,
   optionalString,
   validRecord
-} from './validation';
+} from '@/domain/validation';
 
 export function validProfile(profile: unknown): profile is ChessProfile {
   return (

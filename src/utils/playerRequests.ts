@@ -2,7 +2,7 @@ import { ARCHIVE_VERSION } from './archivePolicy';
 import type { HistoryResult } from '@/types/api';
 import type { HistoryGame, PlayerData } from '@/types/domain';
 import { parseProfileResponse } from './profileData';
-import { isGameMode } from './gameModes';
+import { isGameMode } from '@/domain/modes';
 import {
   isCount,
   isLiveGameUrl,
@@ -10,7 +10,7 @@ import {
   isTimestamp,
   optionalString,
   validPlayer
-} from './validation';
+} from '@/domain/validation';
 
 class ProfileRequestError extends Error {}
 

@@ -1,8 +1,8 @@
 import type { OverviewPerformance } from '@/types/api';
 import type { RecentPerformance } from '@/types/domain';
-import { GAME_MODES } from './gameModes';
-import { ARCHIVE_MONTH, hasRatings } from './getRatingPages';
-import { isCount, isObject, isTimestamp, validRecord } from './validation';
+import { GAME_MODES } from '@/domain/modes';
+import { ARCHIVE_MONTH, hasRatings } from '@/domain/ratingPages';
+import { isCount, isObject, isTimestamp, validRecord } from '@/domain/validation';
 
 // Completed years predate streaks. Only their ratings are returned to clients.
 export function validHistoricalPerformance(

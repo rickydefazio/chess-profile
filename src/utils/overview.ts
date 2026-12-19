@@ -1,12 +1,12 @@
 import type {
   OverviewMode,
   RecentPeriod,
-  RecordStats,
+  RecordsByMode,
   TimePeriod
 } from '@/types/domain';
-import normalizeUsername from './normalizeUsername';
-import { calculatePerformance } from './calculateStats';
-import { parseGameMode, isGameMode, gameModeSlug } from './gameModes';
+import normalizeUsername from '@/domain/username';
+import { calculatePerformance } from '@/domain/statistics';
+import { parseGameMode, isGameMode, gameModeSlug } from '@/domain/modes';
 
 export const FORMAT_NOTE =
   'Ratings and win streak are independent of the date filter.';
@@ -42,7 +42,7 @@ export function overviewSelection(query: Record<string, unknown>): {
 
 export function defaultPeriod(
   mode: OverviewMode,
-  year?: RecordStats
+  year?: RecordsByMode
 ): TimePeriod {
   if (!year || mode === 'puzzles') return '365';
   const records = mode === 'all' ? year : { [mode]: year[mode] };

@@ -1,4 +1,4 @@
-import normalizeUsername from './normalizeUsername';
+import normalizeUsername from '@/domain/username';
 
 const key = 'chess-profile:recent-players';
 const limit = 5;

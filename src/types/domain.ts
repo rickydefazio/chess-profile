@@ -1,4 +1,4 @@
-import type { GameMode } from '@/utils/gameModes';
+import type { GameMode } from '@/domain/modes';
 
 export type { GameMode };
 
@@ -68,7 +68,7 @@ export interface GamePlayer {
 
 export type OverviewMode = 'all' | GameMode | 'puzzles';
 
-export type RecordStats = { [K in GameMode]?: Pick<GameModeStats, 'record'> };
+export type RecordsByMode = { [K in GameMode]?: Pick<GameModeStats, 'record'> };
 export type RecentPeriod = '7' | '30' | '90' | '365';
 export type TimePeriod = 'all' | RecentPeriod;
 
@@ -85,7 +85,7 @@ export interface RecentPerformance {
   winStreaks: WinStreaks;
   ratings: RatingHistory;
   timestamp: number;
-  periods: { [K in RecentPeriod]: RecordStats };
+  periods: { [K in RecentPeriod]: RecordsByMode };
 }
 
 export interface RatingPage {
