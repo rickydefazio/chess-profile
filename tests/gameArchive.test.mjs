@@ -150,25 +150,18 @@ function archiveRequest(...responses) {
   const { getGameArchive } = loadTs('src/utils/gameArchive.ts', {
     './fetchWithRetry': async url => {
       calls.push(url);
-      return responses.shift();
+      return responses.shift() ?? new Response(null, { status: 503 });
     }
   });
   return { calls, load: () => getGameArchive('example', month) };
 }
 
-test('missing archive checks the profile to distinguish an empty month from a missing player', async () => {
-  const base = 'https://api.chess.com/pub/player/example';
-  for (const [status, expected] of [
-    [200, []],
-    [404, null]
-  ]) {
-    const { calls, load } = archiveRequest(
-      new Response(null, { status: 404 }),
-      new Response(null, { status })
-    );
-    assert.deepEqual(await load(), expected);
-    assert.deepEqual(calls, [base + '/games/2026/11', base]);
-  }
+test('only a verified absent month is empty, and missing players stay distinct', async () => {
+  const missing = () => new Response(null, { status: 404 });
+  const empty = archiveRequest(missing(), Response.json({ archives: [] }));
+  assert.deepEqual(await empty.load(), []);
+  assert.ok(empty.calls[1].endsWith('/games/archives'));
+  assert.equal(await archiveRequest(missing(), missing(), missing()).load(), null);
 });
 
 test('valid archives return compact games or an empty list without a profile request', async t => {
@@ -180,16 +173,16 @@ test('valid archives return compact games or an empty list without a profile req
   }
 });
 
-test('archive and profile failures and malformed payloads reject', async () => {
+test('archive and index failures and malformed payloads reject', async () => {
   const status = status => new Response(null, { status });
-  await assert.rejects(archiveRequest(status(404), status(503)).load(), /verify player/);
+  await assert.rejects(archiveRequest(status(404), status(503)).load(), /verify archive index/);
   for (const code of [429, 500]) {
     await assert.rejects(archiveRequest(status(code)).load(), new RegExp(String(code)));
   }
   for (const body of [{}, { games: {} }, { games: null }]) {
     await assert.rejects(archiveRequest(Response.json(body)).load(), /Invalid game archive/);
   }
-  await assert.rejects(archiveRequest(new Response('{')).load(), SyntaxError);
+  await assert.rejects(archiveRequest(new Response('{')).load(), /SyntaxError/);
 });
 
 test('an archive timeout ends the retry loop immediately', async t => {
@@ -325,6 +318,28 @@ test('history API caches 32 archives and evicts the oldest entry', async t => {
   assert.equal(fetch.mock.callCount(), 33);
   await load(0);
   assert.equal(fetch.mock.callCount(), 34);
+});
+
+test('internal errors, malformed indexes and empty PGNs cannot confirm inactivity', async () => {
+  for (const [body, archives] of [
+    [{ code: 0, message: 'An internal error has occurred.' }, []],
+    [{}, ['https://api.chess.com/pub/player/another/games/2026/11']],
+    [{}, ['https://api.chess.com/pub/player/example/games/2026/11']]
+  ]) {
+    const request = archiveRequest(
+      Response.json(body, { status: 404 }),
+      Response.json({ archives }),
+      new Response('')
+    );
+    await assert.rejects(request.load(), /PGN recovery failed/);
+    assert.ok(request.calls.at(-1).endsWith('/pgn'));
+  }
+});
+
+test('rate limits stop recovery without extra archive requests', async () => {
+  const request = archiveRequest(new Response(null, { status: 429 }));
+  await assert.rejects(request.load(), /429/);
+  assert.equal(request.calls.length, 1);
 });
 
 test('shared archive failures release slots in order and allow a fresh retry', async t => {

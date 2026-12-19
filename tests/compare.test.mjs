@@ -326,7 +326,7 @@ test('longer periods reuse prior months and evict least recently used months aft
     assert.equal(calls.length, total);
   }
   assert.deepEqual(calls, archiveMonths(now, '1y').map(month =>
-    '/api/history?username=example&month=' + month
+    '/api/history?username=example&month=' + month + '&v=2'
   ));
   await load('other', '1y', signal);
   await load('example', 90, signal);

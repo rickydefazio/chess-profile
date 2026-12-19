@@ -123,6 +123,8 @@ export interface ArchivedGame {
   rated: boolean;
 }
 
+// Older browser and Firestore entries may contain months skipped on a 404.
+export const ARCHIVE_VERSION = '2';
 export const WIN_STREAK_DAYS = 90;
 
 export interface IWinStreak {
@@ -135,6 +137,7 @@ export type WinStreaks = { [Mode in GameType]: IWinStreak };
 export interface PlayerDocument {
   username: string;
   timestamp: number;
+  archiveVersion: string;
   winStreakDays: number;
   winStreakRatedOnly: boolean;
   data: {

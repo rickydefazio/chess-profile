@@ -1,6 +1,6 @@
 import type { ArchivedGame, HistoryGame } from '@/types';
 import { classifyGame } from './calculateRecentPerformance';
-import fetchWithRetry from './fetchWithRetry';
+import monthlyArchive from './monthlyArchive';
 
 const finishes: Record<string, string> = {
   agreed: 'Agreement',
@@ -73,21 +73,6 @@ export function archiveGames(
 }
 
 export async function getGameArchive(username: string, month: string) {
-  const base = `https://api.chess.com/pub/player/${encodeURIComponent(username)}`;
-  const request = (url: string) =>
-    fetchWithRetry(url, 2, 500, { signal: AbortSignal.timeout(15000) });
-  const response = await request(`${base}/games/${month.replace('-', '/')}`);
-  if (response.status === 404) {
-    // A missing archive can also mean the player never played that month.
-    const profile = await request(base);
-    if (profile.status === 404) return null;
-    if (!profile.ok) throw new Error('Unable to verify player');
-    return [];
-  }
-  if (!response.ok)
-    throw new Error(`Archive request failed: ${response.status}`);
-  const archive = await response.json();
-  if (!Array.isArray(archive.games))
-    throw new Error('Invalid game archive response');
-  return archiveGames(archive.games, username, month, Date.now() / 1000);
+  const games = await monthlyArchive(username, month);
+  return games && archiveGames(games, username, month, Date.now() / 1000);
 }

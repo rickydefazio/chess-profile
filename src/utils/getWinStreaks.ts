@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { WIN_STREAK_DAYS } from '@/types';
-import type { ArchivedGame, GameType, WinStreaks } from '@/types';
-import fetchWithRetry from './fetchWithRetry';
+import type { GameType, WinStreaks } from '@/types';
+import monthlyArchive from './monthlyArchive';
 import isGameType, { GAME_TYPES } from './isGameType';
 
 export default async function getWinStreaks(
@@ -25,21 +25,15 @@ export default async function getWinStreaks(
     month >= firstMonth && remainingModes.size > 0;
     month = month.minus({ months: 1 })
   ) {
-    const url = `https://api.chess.com/pub/player/${encodeURIComponent(normalizedUsername)}/games/${month.toFormat('yyyy/MM')}`;
-    const response = await fetchWithRetry(url);
-    if (response.status === 404) continue;
-    if (!response.ok) {
-      throw new Error(`Game archive request failed: ${response.status}`);
-    }
-
-    const archive = await response.json();
-    if (!Array.isArray(archive.games)) {
-      throw new Error('Invalid game archive response');
-    }
-
-    const games: ArchivedGame[] = archive.games;
+    const games = await monthlyArchive(
+      normalizedUsername,
+      month.toFormat('yyyy-MM')
+    );
+    if (!games) throw new Error('Player not found');
     const recentGames = games
-      .filter(game => game.end_time >= cutoffSeconds && game.end_time <= nowSeconds)
+      .filter(
+        game => game.end_time >= cutoffSeconds && game.end_time <= nowSeconds
+      )
       .sort((first, second) => second.end_time - first.end_time);
     for (const game of recentGames) {
       const mode = `chess_${game.time_class}`;

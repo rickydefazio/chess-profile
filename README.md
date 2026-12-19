@@ -160,6 +160,18 @@ build with Webpack.
 - `/src/middlewares`: API middleware (authentication)
 - `/src/types.ts`: TypeScript type definitions
 
+## Archive recovery
+
+Game History, recent performance and win streaks share a monthly archive loader.
+When Chess.com returns a 404, the loader checks the player's archive index.
+If the month is listed or the JSON request fails, it reads the monthly PGN
+export and matches live game IDs against the opponents' JSON archives to
+verify rated status, game type and results. It stops on rate limits or
+incomplete verification and leaves failed requests uncached.
+
+Recovery queries up to 50 distinct opponents serially within 90 seconds.
+A server instance can reuse up to 16 recovered past months for 24 hours.
+
 ## Performance Optimizations
 
 - Firestore caches profiles and recent summaries for one hour. Completed

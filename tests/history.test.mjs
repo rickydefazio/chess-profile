@@ -403,7 +403,7 @@ function archiveHook(t) {
 test('month and player changes cancel stale requests and ignore out-of-order results', async t => {
   const { requests, render, reply } = archiveHook(t);
   assert.equal(render().games, undefined);
-  assert.equal(requests[0].url, '/api/history?username=example&month=2026-11');
+  assert.equal(requests[0].url, '/api/history?username=example&month=2026-11&v=2');
   render('example', '2026-10');
   assert.ok(requests[0].signal.aborted);
   render('other', '2026-10');
