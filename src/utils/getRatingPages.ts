@@ -54,7 +54,7 @@ export function archiveRecentYear(
 // The recent cutoff moves monthly, so older cached years can overlap newer ones.
 export default function getRatingPages(
   timestamp: number,
-  since: string,
+  since: string | undefined,
   cached: RatingPage[]
 ): RatingPage[] {
   const available = cached
@@ -65,8 +65,15 @@ export default function getRatingPages(
     .minus({ days: 365 })
     .startOf('month');
 
-  const joined = DateTime.fromISO(since, { zone: 'utc' });
-  while (cursor > joined) {
+  // Before the join month is known, send only the saved part of the
+  // timeline. The client will fill gaps back to the actual join month.
+  if (!since && !available.length) return [];
+  const startMonth = since
+    ? DateTime.fromISO(since, { zone: 'utc' })
+    : DateTime.fromISO(available[0].before, { zone: 'utc' }).minus({
+        years: 1
+      });
+  while (cursor > startMonth) {
     const before = cursor.toFormat('yyyy-MM');
     // Prefer the page that reaches furthest back while covering the next month.
     const page = available.find(item => item.before >= before);
@@ -74,7 +81,7 @@ export default function getRatingPages(
       page &&
       DateTime.fromISO(page.before, { zone: 'utc' }).minus({ years: 1 });
     if (!page?.ratings || !start || start >= cursor) {
-      history.push({ before });
+      if (since) history.push({ before });
       cursor = cursor.minus({ years: 1 });
       continue;
     }

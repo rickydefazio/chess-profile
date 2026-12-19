@@ -60,8 +60,9 @@ The All option combines Rapid, Blitz, and Bullet. All time uses lifetime profile
 statistics. The other options count completed, rated standard chess games
 over the last 7, 30, 90, or 365 days.
 
-Overview shows profile details and ratings first. It then loads results,
-win streaks and saved rating history for all three formats together.
+Overview requests the profile and game results in parallel. Profile details,
+ratings and All Time records appear as soon as the profile arrives. The win
+streak has its own loading indicator until recent games are ready.
 Opening Puzzles directly skips game requests until you choose a game format.
 The first time you open an all-time chart, it
 may need to fetch missing years from Chess.com. The chart waits for the
@@ -167,6 +168,9 @@ case and whitespace before validating the name. History requires a UTC
 `month` in `YYYY-MM` format. Performance accepts either `since` for the
 account's join month or `before` for a historical page. Future months are
 invalid, and `before` must fall at or before the rolling year's cutoff month.
+Overview uses `saved=1` without either month to request recent results and
+saved rating pages together. Once the profile arrives, Overview uses the
+join month to identify missing years for All Time charts.
 
 Errors return `{ code, message }` with `Cache-Control: no-store`. Clients can
 use the code for logic and the message for display.
@@ -238,8 +242,9 @@ enter the cache. Verified months can be reused during retries.
 - Firestore caches profiles and recent summaries for one hour. Completed
   years of daily ratings are stored under `performance/{username}/history`
   and reused as the rolling window advances.
-- The browser can reuse a complete performance response for the remaining
-  lifetime of its recent summary. Incomplete responses are never cached.
+- The browser can reuse recent results and the list of saved rating pages
+  for the remaining lifetime of the summary. Failed reads of saved pages
+  and incomplete `since` responses bypass the browser cache.
 - Streaks, performance and History share active and completed months per
   process. The cache holds up to 32 months and 12 MiB of compact game data.
   Current UTC months expire after five minutes and older months after

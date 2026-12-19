@@ -371,8 +371,11 @@ test('rating and streak are static mode-specific values independent of the perio
   };
   const renderCard = () =>
     ProfileCard({
-      profile: { username: 'example' },
-      stats: { chess_rapid: { last: { rating: 1800 }, record: { win: 33, draw: 5, loss: 2 } } },
+      username: 'example',
+      player: {
+        profile: { username: 'example' },
+        stats: { chess_rapid: { last: { rating: 1800 }, record: { win: 33, draw: 5, loss: 2 } } }
+      }
     });
   const find = (node, matches) => {
     if (Array.isArray(node)) return node.map((child) => find(child, matches)).find(Boolean);
@@ -420,10 +423,12 @@ test('rating and streak are static mode-specific values independent of the perio
   assert.match(loadingHtml, /Loading rating history/);
   assert.match(loadingHtml, /data-slot="skeleton"/);
   assert.equal(metric('Games').props.value, '40');
+  assert.equal(metric('Win Streak').props.value, '3');
   history.error = true;
   history.retry = () => {};
   const failedHtml = renderToStaticMarkup(placeholder(renderCard()));
   assert.match(failedHtml, /Rating History Is Unavailable.*Try Again/);
+  assert.equal(metric('Win Streak').props.value, '3');
   assert.doesNotMatch(failedHtml, /data-slot="skeleton"/);
   history.loadingOlder = false;
   history.error = false;
@@ -706,6 +711,11 @@ test('profile preload returns all saved years in one request and backfills only 
     assert.equal((await request(query)).statusCode, 400);
   }
   assert.deepEqual(reads, ['example', 'example']);
+  const preload = await request({ saved: '1' });
+  assert.equal(preload.headers['Cache-Control'], 'private, max-age=3300');
+  assert.deepEqual(preload.body.winStreaks, summary.winStreaks);
+  assert.deepEqual(preload.body.saved, warm.body.history);
+  assert.equal(reads.length, 3);
   assert.deepEqual(fetched, ['2025-01']);
 });
 
@@ -721,6 +731,9 @@ test('a moving cutoff reuses overlapping cached years without duplicate ratings'
     { before: 'invalid', ratings: empty }
   ];
   const history = getRatingPages(asOf, '2022-05', pages);
+  const saved = getRatingPages(asOf, undefined, pages);
+  assert.deepEqual(saved, history.filter(page => page.ratings));
+  assert.deepEqual(getRatingPages(asOf, '2022-05', saved), history);
   assert.deepEqual(history.map(page => page.before), ['2025-01', '2024-02', '2023-02']);
   assert.deepEqual(history[0].ratings.chess_blitz, [second]);
   assert.deepEqual(history[1].ratings.chess_blitz, [first]);
@@ -745,6 +758,10 @@ test('a failed bulk cache read still returns recent stats and requests missing p
     ...summary, history: [{ before: '2025-01' }, { before: '2024-01' }]
   });
   assert.equal(response.headers['Cache-Control'], 'no-store');
+  const preload = responseRecorder();
+  await handler({ method: 'GET', query: { username: 'example', saved: '1' } }, preload);
+  assert.deepEqual(preload.body, { ...summary, saved: [] });
+  assert.equal(preload.headers['Cache-Control'], 'no-store');
 });
 
 test('a saved year bridges the next monthly cutoff without refetching archives', () => {
@@ -797,26 +814,60 @@ test('all-time charts render cached ratings oldest first and keep shorter window
   assert.equal(history[0].before, '2025-01');
 });
 
+test('receiving the profile leaves an in-flight performance request alone', t => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
+    requests.push({ url, signal });
+    return new Promise(() => {});
+  });
+  let previous;
+  let cleanup;
+  const render = loadTs('src/hooks/useRecentPerformance.ts', {
+    react: {
+      useState: initial => [initial, () => {}],
+      useMemo: create => create(),
+      useEffect(effect, deps) {
+        if (previous && deps.every((value, i) => Object.is(value, previous[i]))) return;
+        cleanup?.();
+        cleanup = effect();
+        previous = deps;
+      }
+    }
+  }).default;
+  render({ username: 'example' }, false);
+  render({ username: 'example', joined: Date.UTC(2023, 5, 1) / 1000 }, true);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].signal.aborted, false);
+  cleanup();
+});
+
 test('profile preloading and retries share saved pages across mode changes', async t => {
   const summary = calculateRecent([], 'example', asOf);
-  const profile = { username: 'Example', joined: Date.UTC(2023, 5, 1) / 1000 };
+  const profile = { username: 'Example' };
   const requests = [];
   t.mock.method(console, 'error', () => {});
   t.mock.method(globalThis, 'fetch', async url => {
     requests.push(url);
-    if (requests.length === 2) return { ok: false };
+    if (requests.length === 2) return Response.json({ chess_rapid: [] });
     return {
       ok: true,
       json: async () => requests.length === 1
-        ? { ...summary, history: [{ before: '2025-01' }, { before: '2024-01', ratings: summary.ratings }] }
+        ? { ...summary, saved: [{ before: '2024-01', ratings: summary.ratings }] }
         : summary.ratings
     };
   });
 
   const state = [];
+  let memo;
   let index;
   const renderPerformanceHook = loadTs('src/hooks/useRecentPerformance.ts', {
     react: {
+      useMemo(create, deps) {
+        if (!memo || deps.some((dep, i) => dep !== memo.deps[i])) {
+          memo = { deps, value: create() };
+        }
+        return memo.value;
+      },
       useState(initial) {
         const slot = index++;
         state[slot] ??= initial;
@@ -832,7 +883,10 @@ test('profile preloading and retries share saved pages across mode changes', asy
     return result;
   };
   await render(false);
-  assert.deepEqual(requests, ['/api/performance?username=example&since=2023-06&v=3']);
+  assert.deepEqual((await render(true)).data.history, []);
+  profile.joined = Date.UTC(2023, 5, 1) / 1000;
+  assert.deepEqual((await render(false)).data.history.map(page => page.before), ['2025-01', '2024-01']);
+  assert.deepEqual(requests, ['/api/performance?username=example&saved=1&v=3']);
   assert.equal((await render(true)).loadingOlder, true);
   const failed = await render(true);
   assert.equal(failed.error, true);
@@ -902,6 +956,7 @@ test('Overview skips Puzzles, retries a gateway failure once, and reuses the ver
   let slot;
   const renderHook = loadTs('src/hooks/useRecentPerformance.ts', {
     react: {
+      useMemo: create => create(),
       useState(value) {
         const i = slot++;
         if (!(i in state)) state[i] = value;
@@ -922,8 +977,8 @@ test('Overview skips Puzzles, retries a gateway failure once, and reuses the ver
   await render(false);
   assert.equal((await render(true)).data.winStreaks.chess_rapid.current, 1);
   assert.deepEqual(calls, [
-    '/api/performance?username=example&v=3',
-    '/api/performance?username=example&v=3&recover=1'
+    '/api/performance?username=example&saved=1&v=3',
+    '/api/performance?username=example&saved=1&v=3&recover=1'
   ]);
   for (const [status, expected] of [[429, 1], [404, 1], [502, 2], [503, 2]]) {
     state.length = 0;

@@ -90,6 +90,10 @@ export interface PlayerPerformance extends RecentPerformance {
   history: RatingPage[];
 }
 
+export interface OverviewPerformance extends RecentPerformance {
+  saved: RatingPage[];
+}
+
 export interface HistoryGame {
   id: string;
   url?: string;

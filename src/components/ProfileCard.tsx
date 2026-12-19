@@ -39,7 +39,7 @@ import Metric from './Metric';
 import ModeSelector, { modeIcons, type OverviewMode } from './ModeSelector';
 import Performance from './Performance';
 import ProfileHeader from './ProfileHeader';
-import { ChartSkeleton } from './ProfileSkeleton';
+import ProfileSkeleton, { ChartSkeleton } from './ProfileSkeleton';
 import { Skeleton } from './ui/skeleton';
 
 function formatPeak(best: GameMode['best'] | null, mode?: GameType) {
@@ -127,14 +127,15 @@ const RatingChart = dynamic(() => import('./RatingChart'), {
 const options = { shallow: true, scroll: false };
 
 export default function ProfileCard({
-  profile,
-  stats,
-  timestamp
-}: ProfileResponse) {
+  username,
+  player
+}: {
+  username: string;
+  player?: ProfileResponse;
+}) {
   const router = useRouter();
   const selection = overviewSelection(router.query);
-  const activeUsername = selection.username || profile.username;
-  const bestRating = stats.calculatedStats?.bestRating ?? null;
+  const bestRating = player?.stats.calculatedStats?.bestRating ?? null;
   // Older shared links omit All or All Time, so either filter pins the view.
   const automatic = router.query.mode == null && router.query.period == null;
   const selectedMode = automatic ? (bestRating?.type ?? 'all') : selection.mode;
@@ -145,8 +146,9 @@ export default function ProfileCard({
     error: historyError,
     retry
   } = useRecentPerformance(
-    profile,
-    isGameType(selectedMode) &&
+    { username, joined: player?.profile.joined },
+    !!player &&
+      isGameType(selectedMode) &&
       (automatic
         ? data => defaultPeriod(selectedMode, data.periods['365']) === 'all'
         : selection.period === 'all'),
@@ -160,11 +162,8 @@ export default function ProfileCard({
     if (selectedMode !== 'puzzles') lastGamePeriod.current = selectedPeriod;
   }, [selectedMode, selectedPeriod]);
 
-  const pending = automatic && !recentPerformance;
-  const canonical = overviewUrl(activeUsername, selectedMode, selectedPeriod);
-  const shareUrl = pending
-    ? overviewUrl(profile.username)
-    : overviewUrl(profile.username, selectedMode, selectedPeriod);
+  const pending = !player || (automatic && !recentPerformance);
+  const canonical = overviewUrl(username, selectedMode, selectedPeriod);
 
   useEffect(() => {
     if (
@@ -177,8 +176,15 @@ export default function ProfileCard({
     }
   }, [router, canonical, pending]);
 
+  if (!player) return <ProfileSkeleton />;
+
+  const { profile, stats, timestamp } = player;
+  const shareUrl = pending
+    ? overviewUrl(profile.username)
+    : overviewUrl(profile.username, selectedMode, selectedPeriod);
+
   function navigate(mode: OverviewMode, period: TimePeriod) {
-    const url = overviewUrl(activeUsername, mode, period);
+    const url = overviewUrl(username, mode, period);
     if (url !== router.asPath) void router.push(url, undefined, options);
   }
 

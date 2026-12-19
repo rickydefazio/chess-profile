@@ -14,6 +14,7 @@ import {
   type ApiError
 } from '@/server/api';
 import type {
+  OverviewPerformance,
   PlayerPerformance,
   RatingHistory,
   RecentPerformance
@@ -55,7 +56,11 @@ async function loadPerformance(
 async function handler(
   req: NextApiRequest,
   res: NextApiResponse<
-    RecentPerformance | PlayerPerformance | RatingHistory | ApiError
+    | RecentPerformance
+    | OverviewPerformance
+    | PlayerPerformance
+    | RatingHistory
+    | ApiError
   >
 ) {
   const username = readUsername(req, res);
@@ -72,17 +77,19 @@ async function handler(
     return sendError(res, 'INVALID_MONTH');
   }
 
+  // Overview can request saved pages before the profile supplies a join month.
+  const includeSaved = !before && !since && req.query.saved === '1';
   try {
     const [performance, pages] = await Promise.all([
       loadPerformance(username, before, req.query.recover === '1'),
-      since && since < cutoff
+      includeSaved || (since && since < cutoff)
         ? getCachedRatingPages(username).catch(error => {
             console.error('Unable to read rating history:', error);
             return null;
           })
         : null
     ]);
-    if (since) {
+    if (since || includeSaved) {
       const history = getRatingPages(performance.timestamp, since, pages ?? []);
       const archive = pages && archiveRecentYear(performance, pages);
       if (archive) {
@@ -94,18 +101,20 @@ async function handler(
           console.error('Unable to save rating history:', error)
         );
       }
-      // A partial response would hide newly saved years on the next visit.
       const maxAge = Math.max(
         0,
         Math.floor(performance.timestamp + 3600 - Date.now() / 1000)
       );
-      res.setHeader(
-        'Cache-Control',
-        history.every(page => page.ratings)
-          ? `private, max-age=${maxAge}`
-          : 'no-store'
-      );
-      res.status(200).json({ ...performance, history });
+      const cacheControl = `private, max-age=${maxAge}`;
+      const complete = since ? history.every(page => page.ratings) : !!pages;
+      res.setHeader('Cache-Control', complete ? cacheControl : 'no-store');
+      res
+        .status(200)
+        .json(
+          since
+            ? { ...performance, history }
+            : { ...performance, saved: history }
+        );
       return;
     }
     if (before)
