@@ -41,7 +41,7 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 
 ### 5. React data ownership
 
-- [ ] **M · Extract usePlayerProfile** — Move loading and retry logic out of `Search.tsx`. Use an idle/loading/success/error union, preserve cancellation and Compare lookup reuse, and test rapid player changes.
+- [x] **M · Extract usePlayerProfile** — Move loading and retry logic out of `Search.tsx`. Use an idle/loading/success/error union, preserve cancellation and Compare lookup reuse, and test rapid player changes.
 - [ ] **S · Evaluate shared fetching** — Compare existing hooks with SWR or TanStack Query for deduplication, retries and revalidation. Adopt a library only if it simplifies the remaining client logic.
 
 ### 6. Project structure

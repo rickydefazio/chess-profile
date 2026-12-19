@@ -1,11 +1,9 @@
-import type { PlayerData } from '@/types/domain';
 import { useEffect, useRef, useState } from 'react';
 import normalizeUsername from '@/utils/normalizeUsername';
 import { CircleAlert, History, SearchIcon, X } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
-import { fetchProfile, profileErrorMessage } from '@/utils/playerRequests';
 import {
   clearRecentPlayers,
   readRecentPlayers,
@@ -21,39 +19,8 @@ interface UsernameSearchProps {
   onRepeat?: () => void;
 }
 
-interface SearchProps extends UsernameSearchProps {
-  setPlayer: (player: PlayerData) => void;
-  setProfileError: (message: string) => void;
-}
-
-export default function Search({
-  selectedUsername,
-  setPlayer,
-  setProfileError,
-  ...props
-}: SearchProps) {
-  useEffect(() => {
-    if (!selectedUsername) return;
-
-    const controller = new AbortController();
-
-    const loadProfile = async () => {
-      try {
-        const data = await fetchProfile(selectedUsername, controller.signal);
-        if (controller.signal.aborted) return;
-
-        setPlayer(data);
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        setProfileError(profileErrorMessage(error));
-      }
-    };
-
-    void loadProfile();
-    return () => controller.abort();
-  }, [selectedUsername, setPlayer, setProfileError]);
-
-  return <UsernameSearch selectedUsername={selectedUsername} {...props} />;
+export default function Search(props: UsernameSearchProps) {
+  return <UsernameSearch {...props} />;
 }
 
 export function UsernameSearch({

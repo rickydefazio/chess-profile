@@ -1,16 +1,14 @@
 import Header from '@/components/Header';
 import ProfileCard from '@/components/ProfileCard';
 import Search from '@/components/Search';
+import usePlayerProfile from '@/hooks/usePlayerProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import normalizeUsername from '@/utils/normalizeUsername';
 import { pageTitle } from '@/utils/pageTitle';
-import type { PlayerData } from '@/types/domain';
 import Head from 'next/head';
-import { useState } from 'react';
 
 export default function Home() {
   const username = useRouteUsername();
-  const [attempt, setAttempt] = useState(0);
   if (username === null)
     return (
       <>
@@ -20,26 +18,15 @@ export default function Home() {
         <main className='flex-1' aria-busy='true' />
       </>
     );
-  return (
-    <Overview
-      key={`${username}:${attempt}`}
-      username={username}
-      onRepeat={() => setAttempt(n => n + 1)}
-    />
-  );
+  return <Overview key={username} username={username} />;
 }
 
-function Overview({
-  username,
-  onRepeat
-}: {
-  username: string;
-  onRepeat: () => void;
-}) {
-  const [profileError, setProfileError] = useState('');
-  const [player, setPlayer] = useState<PlayerData>();
+function Overview({ username }: { username: string }) {
+  const profile = usePlayerProfile(username);
+  const player = profile.status === 'success' ? profile.player : undefined;
+  const profileError = profile.status === 'error' ? profile.message : '';
 
-  const showDashboard = !!username && !profileError;
+  const showDashboard = !!username && profile.status !== 'error';
   // Discard speculative archive data if the profile resolves to a different player.
   const resolvedUsername = player
     ? normalizeUsername(player.profile.username)
@@ -82,18 +69,16 @@ function Overview({
           )}
           <Search
             selectedUsername={username}
-            onRepeat={onRepeat}
+            onRepeat={profile.retry}
             compact={showDashboard}
-            isLoading={showDashboard && !player}
+            isLoading={showDashboard && profile.status !== 'success'}
             error={profileError}
-            setPlayer={setPlayer}
-            setProfileError={setProfileError}
           />
         </div>
 
         {showDashboard && (
           <ProfileCard
-            key={resolvedUsername}
+            key={`${resolvedUsername}:${profile.attempt}`}
             username={resolvedUsername}
             player={player}
           />
