@@ -107,13 +107,14 @@ test('archive fetches are serial, cover the year boundary, and accept empty mont
   const calls = [];
   let inFlight = false;
   const fetchArchive = async (url) => {
+    if (url.endsWith('/games/archives')) return Response.json({ archives: [] });
     assert.equal(inFlight, false);
     inFlight = true;
     calls.push(url);
     await Promise.resolve();
     inFlight = false;
     return calls.length === 2
-      ? { status: 404, ok: false }
+      ? new Response(null, { status: 404 })
       : {
           status: 200,
           ok: true,
@@ -293,11 +294,12 @@ test('win streaks count each mode independently within the last 90 days', async 
   const calls = [];
   const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
     './fetchWithRetry': async (url) => {
+      if (url.endsWith('/games/archives')) return Response.json({ archives: [] });
       const month = url.slice(-7);
       calls.push(month);
       return months[month]
         ? { ok: true, json: async () => ({ games: months[month] }) }
-        : { ok: false, status: 404 };
+        : new Response(null, { status: 404 });
     }
   }).default;
 
@@ -393,7 +395,7 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks
   }
   assert.equal(streakLookups, 1);
 
-  for (const oldCacheField of ['winStreakDays', 'winStreakRatedOnly']) {
+  for (const oldCacheField of ['winStreakDays', 'winStreakRatedOnly', 'archiveVersion']) {
     delete cached[oldCacheField];
     const response = responseRecorder();
     await handler({ query: { username: 'example' } }, response);
@@ -402,7 +404,7 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks
     assert.equal(cached.winStreakDays, 90);
     assert.equal(cached.winStreakRatedOnly, true);
   }
-  assert.equal(streakLookups, 3);
+  assert.equal(streakLookups, 4);
 });
 
 test('profile API keeps the profile available when streak archives fail', async (t) => {
@@ -919,7 +921,7 @@ test('profile preloading and retries share saved pages across mode changes', asy
     return result;
   };
   await render(false);
-  assert.deepEqual(requests, ['/api/performance?username=example&since=2023-06']);
+  assert.deepEqual(requests, ['/api/performance?username=example&since=2023-06&v=2']);
   assert.equal((await render(true)).loadingOlder, true);
   const failed = await render(true);
   assert.equal(failed.error, true);
@@ -930,5 +932,46 @@ test('profile preloading and retries share saved pages across mode changes', asy
   assert.ok(ready.data.history.every(page => page.ratings));
   await render(false);
   assert.equal((await render(true)).data, ready.data);
-  assert.deepEqual(requests.slice(1), Array(2).fill('/api/performance?username=example&before=2025-01'));
+  assert.deepEqual(requests.slice(1), Array(2).fill('/api/performance?username=example&before=2025-01&v=2'));
+});
+
+test('history, performance and streaks recover verified games from a listed 404', async t => {
+  const previousNow = Settings.now;
+  Settings.now = () => asOf * 1000;
+  t.after(() => { Settings.now = previousNow; });
+  const url = 'https://api.chess.com/pub/player/example/games/2025/12';
+  const pgn = ['abc-123', '42'].map(id =>
+    '[Event "Live Chess"]\n[White "Example"]\n[Black "Opponent"]\n' +
+    '[Link "https://www.chess.com/game/live/' + id + '"]\n\n1. e4 1-0'
+  ).join('\n\n');
+  const win = game(7, 'win', { uuid: 'abc-123' });
+  const unrated = game(6, 'resigned', {
+    rated: false, url: 'https://www.chess.com/game/live/42'
+  });
+  let games = [win];
+  let requests = 0;
+  const mocks = {
+    './fetchWithRetry': async path => {
+      if (path === url) return Response.json({ message: 'Internal error' }, { status: 404 });
+      if (path.endsWith('/archives')) return Response.json({ archives: [url] });
+      if (path === url + '/pgn') return new Response(pgn);
+      if (path.endsWith('/opponent/games/2025/12')) {
+        requests++;
+        return Response.json({ games });
+      }
+      return Response.json({ games: [] });
+    }
+  };
+  const history = loadTs('src/utils/gameArchive.ts', mocks).getGameArchive;
+  const recent = loadTs('src/utils/getRecentPerformance.ts', mocks).default;
+  const streaks = loadTs('src/utils/getWinStreaks.ts', mocks).default;
+  const load = () => history('EXAMPLE', '2025-12');
+  for (const fn of [load, recent, streaks]) {
+    await assert.rejects(fn('example'), /PGN recovery failed/);
+  }
+  games = [win, unrated];
+  assert.equal((await load()).length, 1);
+  assert.equal((await recent('example')).periods['90'].chess_rapid.record.win, 1);
+  assert.deepEqual((await streaks('example')).chess_rapid, { current: 1, since: win.end_time });
+  assert.equal(requests, 6);
 });

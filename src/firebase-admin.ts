@@ -1,5 +1,6 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { ARCHIVE_VERSION } from './types';
 import type { PlayerDocument, RatingHistory, RecentPerformance } from './types';
 
 if (!getApps().length) {
@@ -54,13 +55,15 @@ export async function getCachedPerformance(
   before?: string
 ): Promise<RecentPerformance | null> {
   const snapshot = await performanceDocument(username, before).get();
-  return snapshot.exists ? (snapshot.data() as RecentPerformance) : null;
+  if (snapshot.get('archiveVersion') !== ARCHIVE_VERSION) return null;
+  return snapshot.data() as RecentPerformance;
 }
 
 // Read all previously fetched years in one round trip, without their summaries.
 export async function getCachedRatingPages(username: string) {
   const snapshot = await performanceDocument(username)
     .collection('history')
+    .where('archiveVersion', '==', ARCHIVE_VERSION)
     .select('ratings')
     .get();
   return snapshot.docs.map(doc => ({
@@ -74,5 +77,8 @@ export async function cachePerformance(
   data: RecentPerformance,
   before?: string
 ) {
-  await performanceDocument(username, before).set(data);
+  await performanceDocument(username, before).set({
+    ...data,
+    archiveVersion: ARCHIVE_VERSION
+  });
 }

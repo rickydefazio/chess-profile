@@ -286,7 +286,7 @@ test('only missing UTC months are retried, and partial windows never show a comp
   await tick();
   assert.deepEqual(
     calls.map(c => c.url),
-    ['12', '11', '10', '09'].map(month => '/api/history?username=example&month=2026-' + month)
+    ['12', '11', '10', '09'].map(month => '/api/history?username=example&month=2026-' + month + '&v=2')
   );
   calls[2].resolve(Response.json({ error: 'Unavailable' }, { status: 502 }));
   calls[3].resolve(empty());

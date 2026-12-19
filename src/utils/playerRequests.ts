@@ -1,3 +1,4 @@
+import { ARCHIVE_VERSION } from '@/types';
 import type {
   HistoryResponse,
   Profile,
@@ -27,7 +28,9 @@ export async function fetchProfile(
 }
 
 export function archiveUrl(username: string, month: string) {
-  return '/api/history?' + new URLSearchParams({ username, month });
+  return (
+    '/api/history?' + new URLSearchParams({ username, month, v: ARCHIVE_VERSION })
+  );
 }
 
 export async function fetchArchive(url: string, signal: AbortSignal) {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DateTime } from 'luxon';
+import { ARCHIVE_VERSION } from '@/types';
 import type { PlayerPerformance, Profile, RatingHistory } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
 
@@ -33,6 +34,7 @@ export default function useRecentPerformance(
             DateTime.fromSeconds(joined, { zone: 'utc' }).toFormat('yyyy-MM')
           );
         }
+        query.set('v', ARCHIVE_VERSION);
         const response = await fetch(`/api/performance?${query}`, {
           headers: { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '' },
           signal: controller.signal

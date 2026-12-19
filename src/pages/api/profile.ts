@@ -1,5 +1,5 @@
 import authMiddleware from '@/middlewares/authMiddleware';
-import { WIN_STREAK_DAYS } from '@/types';
+import { ARCHIVE_VERSION, WIN_STREAK_DAYS } from '@/types';
 import calculateStats from '@/utils/calculateStats';
 import cleanUsername from '@/utils/cleanUsername';
 import fetchWithRetry from '@/utils/fetchWithRetry';
@@ -27,6 +27,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       storedPlayer &&
       storedPlayer.timestamp &&
       withinTimeFrame(storedPlayer.timestamp) &&
+      storedPlayer.archiveVersion === ARCHIVE_VERSION &&
       storedPlayer.winStreakDays === WIN_STREAK_DAYS &&
       storedPlayer.winStreakRatedOnly === true &&
       GAME_TYPES.every(mode => storedPlayer.data?.winStreaks?.[mode])
@@ -77,6 +78,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       const cacheEntry = {
         data,
         timestamp,
+        archiveVersion: ARCHIVE_VERSION,
         winStreakDays: WIN_STREAK_DAYS,
         winStreakRatedOnly: true
       };
