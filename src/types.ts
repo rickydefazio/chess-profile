@@ -105,6 +105,7 @@ export interface HistoryGame {
   moves?: number;
 }
 
+export const ARCHIVE_CACHE_LIMIT = 32;
 export type HistoryResponse = { games: HistoryGame[] } | { error: string };
 
 export interface ArchivedGame {

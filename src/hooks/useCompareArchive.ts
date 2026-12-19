@@ -1,67 +1,90 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { HistoryGame } from '@/types';
+import { useEffect, useState } from 'react';
+import {
+  ARCHIVE_CACHE_LIMIT,
+  type HistoryGame,
+  type HistoryResponse
+} from '@/types';
 import { archiveMonths, recentGames, type Period } from '@/utils/compare';
 import { archiveUrl, fetchArchive } from '@/utils/playerRequests';
 
-export default function useCompareArchive(username: string) {
-  const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const [cache] = useState(() => new Map<string, HistoryGame[]>());
+// Share successful months across matchups during one visit to Compare.
+export function createArchiveLoader() {
+  const now = Math.floor(Date.now() / 1000);
+  const cache = new Map<string, HistoryGame[]>();
+
+  return async function load(
+    username: string,
+    period: Period,
+    signal: AbortSignal
+  ): Promise<HistoryResponse | undefined> {
+    if (signal.aborted) return;
+    const months = archiveMonths(now, period);
+    const missing: string[] = [];
+    // Promote all hits first. Otherwise a miss can evict the next month
+    // we need, causing a cascade of unnecessary requests in a full cache.
+    for (const month of months) {
+      const url = archiveUrl(username, month);
+      const games = cache.get(url);
+      if (games) {
+        cache.delete(url);
+        cache.set(url, games);
+      } else {
+        missing.push(month);
+      }
+    }
+
+    // Stop on failure so an exhausted API retry budget doesn't trigger
+    // requests for every remaining month.
+    for (const month of missing) {
+      const url = archiveUrl(username, month);
+      const data = await fetchArchive(url, signal).catch(() => undefined);
+      if (signal.aborted) return;
+      if (!data || 'error' in data)
+        return { error: 'Missing game history for ' + month + '.' };
+      cache.set(url, data.games);
+      if (cache.size > ARCHIVE_CACHE_LIMIT)
+        cache.delete(cache.keys().next().value!);
+    }
+    const games = months.flatMap(
+      month => cache.get(archiveUrl(username, month))!
+    );
+    return { games: recentGames(games, now, period) };
+  };
+}
+
+export type ArchiveLoader = ReturnType<typeof createArchiveLoader>;
+
+export default function useCompareArchive(
+  username: string,
+  period: Period,
+  load: ArchiveLoader
+) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     username: string;
-    months: Map<string, HistoryGame[]>;
+    period: Period;
+    data: HistoryResponse;
   }>();
 
   useEffect(() => {
     if (!username) return;
     const controller = new AbortController();
     const { signal } = controller;
-    const queue = archiveMonths(now);
-    const months = new Map<string, HistoryGame[]>();
-    async function worker() {
-      while (!signal.aborted && queue.length) {
-        const month = queue.shift()!;
-        const url = archiveUrl(username, month);
-        try {
-          let games = cache.get(url);
-          if (!games) {
-            const data = await fetchArchive(url, signal);
-            if (signal.aborted) return;
-            if ('error' in data) continue;
-            games = data.games;
-            cache.set(url, games);
-          }
-          months.set(month, games);
-        } catch {
-          // Leave this month missing. Retry only the gaps in the archive.
-        }
-      }
-    }
-    // Defer the first requests past the Strict Mode setup/cleanup cycle.
+    // Defer the first request past the Strict Mode setup/cleanup cycle.
     void Promise.resolve().then(async () => {
-      await Promise.all([worker(), worker()]);
-      if (!signal.aborted) setResult({ username, months });
+      const data = await load(username, period, signal);
+      if (data && !signal.aborted) setResult({ username, period, data });
     });
     return () => controller.abort();
-  }, [username, now, cache, attempt]);
+  }, [username, period, load, attempt]);
 
-  const archive = useMemo(() => {
-    function windowFor(period: Period) {
-      if (!username || result?.username !== username) return {};
-      const required = archiveMonths(now, period);
-      const missing = required.filter(month => !result.months.has(month));
-      if (missing.length)
-        return {
-          error: 'Missing game history for ' + missing.join(', ') + '.'
-        };
-      const games = required.flatMap(month => result.months.get(month)!);
-      return { games: recentGames(games, now, period) };
-    }
-    return { 30: windowFor(30), 90: windowFor(90) };
-  }, [username, result, now]);
-
+  const data =
+    result?.username === username && result.period === period
+      ? result.data
+      : undefined;
   return {
-    ...archive,
+    games: data && 'games' in data ? data.games : undefined,
+    error: data && 'error' in data ? data.error : undefined,
     retry() {
       setResult(undefined);
       setAttempt(n => n + 1);

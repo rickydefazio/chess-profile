@@ -341,3 +341,81 @@ test('rate limits stop recovery without extra archive requests', async () => {
   await assert.rejects(request.load(), /429/);
   assert.equal(request.calls.length, 1);
 });
+
+test('shared archive failures release slots in order and allow a fresh retry', async t => {
+  t.mock.method(console, 'error', () => {});
+  const calls = [];
+  const request = historyApi(t, async username => {
+    const { promise, resolve, reject } = Promise.withResolvers();
+    calls.push({ username, resolve, reject });
+    return promise;
+  });
+  const load = username => request({ username, month });
+  const first = Promise.all([load('One'), load(' ONE ')]);
+  const second = load('two');
+  const third = Promise.all([load('three'), load('Three')]);
+  const fourth = load('four');
+  assert.deepEqual(calls.map(c => c.username), ['one', 'two']);
+
+  calls[0].reject(new Error('offline'));
+  for (const res of await first) {
+    assert.equal(res.statusCode, 502);
+    assert.equal(res.headers['Cache-Control'], 'no-store');
+  }
+  assert.equal(calls[2].username, 'three');
+  calls[1].resolve(null);
+  assert.equal((await second).statusCode, 404);
+  assert.equal(calls[3].username, 'four');
+  calls[2].resolve([{ id: 'shared' }]);
+  for (const res of await third) assert.equal(res.body.games[0].id, 'shared');
+  calls[3].resolve([]);
+  await fourth;
+
+  const retry = load('one');
+  assert.equal(calls.length, 5);
+  calls[4].resolve([]);
+  assert.equal((await retry).statusCode, 200);
+});
+
+for (const shared of [true, false]) {
+  const scenario = shared ? 'the same player' : 'different players';
+  test('ten Compare sessions expand to a year for ' + scenario, async t => {
+    const calls = [];
+    let active = 0;
+    let peak = 0;
+    const request = historyApi(t, async (username, month) => {
+      calls.push(username + '/' + month);
+      peak = Math.max(peak, ++active);
+      await new Promise(resolve => setImmediate(resolve));
+      active--;
+      return [];
+    });
+    const client = t.mock.method(globalThis, 'fetch', async url => {
+      const query = new URL(url, 'https://example.org').searchParams;
+      const res = await request(Object.fromEntries(query));
+      return Response.json(res.body, { status: res.statusCode });
+    });
+    const { createArchiveLoader } = loadTs('src/hooks/useCompareArchive.ts');
+    const sessions = Array.from({ length: 10 }, (_, i) => {
+      const load = createArchiveLoader();
+      const username = shared ? 'example' : 'player' + i;
+      return period => load(username, period, new AbortController().signal);
+    });
+    async function select(period) {
+      const results = await Promise.all(sessions.map(load => load(period)));
+      for (const result of results) assert.deepEqual(result, { games: [] });
+    }
+
+    await select(90);
+    assert.equal(calls.length, shared ? 4 : 40);
+    calls.length = 0;
+    peak = 0;
+    await select('1y');
+    assert.equal(calls.length, shared ? 9 : 90);
+    assert.equal(new Set(calls).size, calls.length);
+    assert.equal(peak, shared ? 1 : 2);
+    await select(30);
+    await select('1y');
+    assert.equal(client.mock.callCount(), 130);
+  });
+}

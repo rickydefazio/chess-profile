@@ -2,10 +2,14 @@ import Image from 'next/image';
 import { ChessKnight, ChessRook, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComparePlayer, Lookup } from '@/hooks/useCompareProfile';
-import type { Archive } from '@/hooks/useCompareArchive';
+import useCompareArchive, {
+  type ArchiveLoader
+} from '@/hooks/useCompareArchive';
 import {
   duplicateError,
   handle,
+  readComparePeriod,
+  rememberComparePeriod,
   usernameError,
   type Selection
 } from '@/utils/compare';
@@ -21,7 +25,7 @@ type Props = {
   first: ComparePlayer;
   second: ComparePlayer;
   lookup: Lookup;
-  archive: Archive;
+  loadArchive: ArchiveLoader;
   confirm: (players: Selection, side: Side) => void;
 };
 
@@ -60,7 +64,7 @@ export default function Matchup({
   first,
   second,
   lookup,
-  archive,
+  loadArchive,
   confirm
 }: Props) {
   const { username, opponent, mode, error } = selection;
@@ -72,6 +76,8 @@ export default function Matchup({
       : null;
   const [editing, setEditing] = useState<Side | null>(null);
   const side = editing ?? required;
+  const [period, setPeriod] = useState(readComparePeriod);
+  const archive = useCompareArchive(username, side ? 90 : period, loadArchive);
   const players = { username: first, opponent: second };
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState(error);
@@ -343,6 +349,11 @@ export default function Matchup({
             second={second}
             archive={archive}
             mode={mode}
+            period={period}
+            setPeriod={value => {
+              setPeriod(value);
+              rememberComparePeriod(value);
+            }}
           />
         </>
       )}

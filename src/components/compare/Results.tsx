@@ -2,10 +2,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Archive } from '@/hooks/useCompareArchive';
 import type { ComparePlayer } from '@/hooks/useCompareProfile';
 import type { GameType } from '@/types';
-import { forecast, headToHead, type Period } from '@/utils/compare';
+import {
+  COMPARE_PERIODS,
+  forecast,
+  headToHead,
+  type Period
+} from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
-import { ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { ArchiveError, Meetings } from './GameList';
 
 type Match = { first: ComparePlayer; second: ComparePlayer; mode: GameType };
@@ -145,10 +150,17 @@ export default function Results({
   first,
   second,
   mode,
-  archive
-}: Match & { archive: Archive }) {
-  const [period, setPeriod] = useState<Period>(90);
-  const { games, error } = archive[period];
+  archive,
+  period,
+  setPeriod
+}: Match & {
+  archive: Archive;
+  period: Period;
+  setPeriod: (period: Period) => void;
+}) {
+  const { games, error } = archive;
+  const periodSelect = useRef<HTMLSelectElement>(null);
+  const [, label] = COMPARE_PERIODS.find(([value]) => value === period)!;
   const { counts, meetings } = headToHead(games ?? [], second.name, mode);
   return (
     <>
@@ -161,13 +173,19 @@ export default function Results({
             </h2>
             <label className='relative'>
               <select
+                ref={periodSelect}
                 className='min-h-11 cursor-pointer appearance-none bg-transparent pr-5 font-medium hover:text-foreground'
                 aria-label='Head-to-Head Period'
                 value={period}
-                onChange={e => setPeriod(e.target.value === '30' ? 30 : 90)}
+                onChange={e =>
+                  setPeriod(COMPARE_PERIODS[e.target.selectedIndex][0])
+                }
               >
-                <option value={90}>Last 90 Days</option>
-                <option value={30}>Last 30 Days</option>
+                {COMPARE_PERIODS.map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
+                ))}
               </select>
               <ChevronDown className='pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2' />
             </label>
@@ -177,10 +195,24 @@ export default function Results({
           ) : !games ? (
             <ResultsSkeleton />
           ) : !meetings.length ? (
-            <p role='status' className={message}>
-              No rated {formatGameTypes(mode)} meetings in the last {period}{' '}
-              days.
-            </p>
+            <div className={message}>
+              <p role='status'>
+                No rated {formatGameTypes(mode)} meetings in the{' '}
+                {label.toLowerCase()}.
+              </p>
+              {period !== '1y' && (
+                <button
+                  type='button'
+                  className='inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-primary hover:underline'
+                  onClick={() => {
+                    setPeriod('1y');
+                    periodSelect.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Check Last Year <ArrowRight aria-hidden size={15} />
+                </button>
+              )}
+            </div>
           ) : (
             <>
               <div className={metrics}>
