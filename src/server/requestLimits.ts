@@ -84,10 +84,17 @@ export function withRequestLimits(
       return sendError(res, 'RATE_LIMITED', wait);
     }
     window.requests++;
+    // Leave room for cold starts, cache writes and sending the response.
+    const timeout =
+      route === 'profile'
+        ? 7_000
+        : route === 'performance' && req.query.recover !== '1'
+          ? 18_000
+          : 52_000;
     const current = {
       window,
       attempts: 0,
-      deadline: AbortSignal.timeout(120_000)
+      deadline: AbortSignal.timeout(timeout)
     };
     try {
       await lookup.run(current, () => handler(req, res));

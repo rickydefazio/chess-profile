@@ -1,11 +1,9 @@
-import {
-  ARCHIVE_VERSION,
-  WIN_STREAK_DAYS,
-  type PlayerDocument,
-  type GameMode,
-  type Profile,
-  type Stats,
-  type RecentPerformance
+import type {
+  PlayerDocument,
+  GameMode,
+  Profile,
+  Stats,
+  RecentPerformance
 } from '@/types';
 import withinTimeFrame from '@/utils/withinTimeFrame';
 import isGameType, { GAME_TYPES } from '@/utils/isGameType';
@@ -41,10 +39,21 @@ export function validStats(stats: Stats) {
   );
 }
 
-export function validPerformance(data: RecentPerformance) {
+function validStreaks(data: RecentPerformance) {
+  return GAME_TYPES.every(mode => {
+    const streak = data.winStreaks?.[mode];
+    if (!Number.isInteger(streak?.current) || streak.current < 0) return false;
+    return streak.current === 0
+      ? streak.since === null
+      : Number.isFinite(streak.since);
+  });
+}
+
+export function validPerformance(data: RecentPerformance, historical = false) {
   return (
     Number.isFinite(data.timestamp) &&
     hasRatings(data.ratings) &&
+    (historical || validStreaks(data)) &&
     (['7', '30', '90', '365'] as const).every(period =>
       GAME_TYPES.every(mode =>
         validRecord(data.periods?.[period]?.[mode]?.record)
@@ -60,9 +69,6 @@ export function isFreshProfile(
   if (
     timestamp === undefined ||
     !withinTimeFrame(timestamp) ||
-    stored.archiveVersion !== ARCHIVE_VERSION ||
-    stored.winStreakDays !== WIN_STREAK_DAYS ||
-    stored.winStreakRatedOnly !== true ||
     !data ||
     data.timestamp !== timestamp ||
     !validProfile(data.profile) ||
@@ -71,17 +77,8 @@ export function isFreshProfile(
     return false;
 
   const best = data.stats.calculatedStats?.bestRating;
-  if (
-    best !== null &&
-    (!best || !isGameType(best.type) || !Number.isFinite(best.rating))
-  )
-    return false;
-
-  return GAME_TYPES.every(mode => {
-    const streak = data.winStreaks?.[mode];
-    if (!Number.isInteger(streak?.current) || streak.current < 0) return false;
-    return streak.current === 0
-      ? streak.since === null
-      : Number.isFinite(streak.since);
-  });
+  return (
+    best === null ||
+    (!!best && isGameType(best.type) && Number.isFinite(best.rating))
+  );
 }

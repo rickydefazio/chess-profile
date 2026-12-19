@@ -60,8 +60,10 @@ The All option combines Rapid, Blitz, and Bullet. All time uses lifetime profile
 statistics. The other options count completed, rated standard chess games
 over the last 7, 30, 90, or 365 days.
 
-When a profile opens, the app loads recent results and saved rating history
-for all three formats together. The first time you open an all-time chart, it
+Overview shows profile details and ratings first. It then loads results,
+win streaks and saved rating history for all three formats together.
+Opening Puzzles directly skips game requests until you choose a game format.
+The first time you open an all-time chart, it
 may need to fetch missing years from Chess.com. The chart waits for the
 full range before drawing. Switching formats reuses the loaded ratings.
 
@@ -178,8 +180,10 @@ use the code for logic and the message for display.
 | 502 | `UPSTREAM_ERROR` |
 | 504 | `UPSTREAM_TIMEOUT` |
 
-If only the streak lookup fails, the profile still returns 200 with
-`winStreaks: null`. This partial profile is never written to Firestore.
+The profile route only fetches identity and lifetime stats. The performance
+route computes `winStreaks` from the same verified games as the rolling
+records. A failed month leaves the profile available. Overview shows a retry
+option if it cannot verify the full period.
 
 ### Request limits
 
@@ -188,8 +192,13 @@ Each warm server process shares the following limits across the three routes.
 - Each client IP gets 60 API requests and 360 Chess.com attempts per fixed
   one-minute window. Retries count. Shared work charges only the initiating
   request. The server keeps at most 4,096 active IP windows.
-- One lookup can make up to 80 attempts over two minutes. Each Chess.com
-  request has 15 seconds for queueing, reading the body and up to two retries.
+- One lookup can make up to 80 attempts. Profile lookups have a seven-second
+  upstream deadline, initial performance lookups have 18 seconds and History
+  or recovery lookups have 52 seconds. Next.js allows 15 seconds for the
+  profile function and 60 for archive functions. Each Firestore operation
+  waits up to 1.5 seconds before falling back.
+- Each Chess.com request has seven seconds for queueing, reading the body
+  and up to two retries.
   Network failures and 429s share exponential backoff. A 429 with a
   `Retry-After` header stops retries immediately.
 - The server permits two active Chess.com requests and 32 queued requests.
@@ -212,15 +221,17 @@ would require enforcement at the edge or a shared data store.
 
 ## Archive recovery
 
-Game History, recent performance and win streaks share a monthly archive loader.
-When Chess.com returns a 404, the loader checks the player's archive index.
-If the month is listed or the JSON request fails, it reads the monthly PGN
-export and matches live game IDs against the opponents' JSON archives to
-verify rated status, game type and results. It stops on rate limits or
-incomplete verification and leaves failed requests uncached.
+On a cache miss, performance reads the player's archive index once and
+skips closed months without games. It checks the current UTC month directly
+in case the index has not caught up. If the index is unavailable or malformed,
+it checks each month directly. A rate limit stops the lookup.
 
-Recovery queries up to 50 distinct opponents serially within 90 seconds.
-Verified games use the same cache as successful JSON archives.
+Overview retries a 502, 503 or 504 once in a separate request with
+`recover=1`. This retries the monthly JSON before attempting a PGN export.
+History can use recovery directly. Recovery matches live game IDs against
+opponent archives to verify rated status, game type and results. It checks
+up to 50 distinct opponents serially within 45 seconds. Only complete results
+enter the cache. Verified months can be reused during retries.
 
 ## Performance Optimizations
 

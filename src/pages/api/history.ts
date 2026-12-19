@@ -10,6 +10,8 @@ import {
 } from '@/server/api';
 import { getGameArchive } from '@/utils/gameArchive';
 
+export const config = { maxDuration: 60 };
+
 async function handler(
   req: NextApiRequest,
   res: NextApiResponse<{ games: HistoryGame[] } | ApiError>

@@ -23,19 +23,29 @@ import { validPerformance } from '@/server/validation';
 import getRecentPerformance from '@/utils/getRecentPerformance';
 import withinTimeFrame from '@/utils/withinTimeFrame';
 
-async function loadPerformance(username: string, before?: string) {
+export const config = { maxDuration: 60 };
+
+async function loadPerformance(
+  username: string,
+  before: string | undefined,
+  recoverMissing: boolean
+) {
   const cached = await getCachedPerformance(username, before).catch(error => {
     console.error('Unable to read performance cache:', error);
     return null;
   });
   if (
     cached &&
-    validPerformance(cached) &&
+    validPerformance(cached, !!before) &&
     (before || withinTimeFrame(cached.timestamp))
   ) {
     return cached;
   }
-  const performance = await getRecentPerformance(username, before);
+  const performance = await getRecentPerformance(
+    username,
+    before,
+    recoverMissing
+  );
   await cachePerformance(username, performance, before).catch(error => {
     console.error('Unable to cache performance:', error);
   });
@@ -64,7 +74,7 @@ async function handler(
 
   try {
     const [performance, pages] = await Promise.all([
-      loadPerformance(username, before),
+      loadPerformance(username, before, req.query.recover === '1'),
       since && since < cutoff
         ? getCachedRatingPages(username).catch(error => {
             console.error('Unable to read rating history:', error);

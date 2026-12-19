@@ -27,7 +27,7 @@ async function readGames(response: Response): Promise<ArchivedGame[]> {
 // Chess.com PGNs lack the rated flag. Look up each live game by UUID or
 // numeric link in the other player's JSON archive, never by Elo or result.
 async function recover(url: string, username: string, month: string) {
-  const deadline = AbortSignal.timeout(90000);
+  const deadline = AbortSignal.timeout(45_000);
   const pgn = await requestChess(
     url + '/pgn',
     async response => {
@@ -105,69 +105,87 @@ async function recover(url: string, username: string, month: string) {
   return verified;
 }
 
-export default function monthlyArchive(username: string, month: string) {
-  const url = monthUrl(username, month);
-  return cachedMonth(url, month, () =>
-    loadMonth(url, username.toLowerCase(), month)
+// Never treat a malformed index or an upstream outage as an empty year.
+export async function archiveIndex(username: string) {
+  const base = playerUrl(username);
+  const prefix = base + '/games/';
+  const months = await requestChess(prefix + 'archives', async response => {
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('Unable to verify archive index');
+    const data = await response.json();
+    if (!Array.isArray(data?.archives))
+      throw new Error('Invalid archive index');
+    const result = new Set<string>();
+    for (const item of data.archives) {
+      if (typeof item !== 'string' || !item.toLowerCase().startsWith(prefix))
+        throw new Error('Invalid archive index');
+      const date = item.slice(prefix.length);
+      if (!/^\d{4}\/(0[1-9]|1[0-2])$/.test(date))
+        throw new Error('Invalid archive index');
+      result.add(date.replace('/', '-'));
+    }
+    return result;
+  });
+  if (months) return months;
+  const missing = await requestChess(
+    base,
+    async response => response.status === 404
   );
+  if (missing) return null;
+  throw new Error('Unable to verify archive index');
 }
 
-async function loadMonth(url: string, username: string, month: string) {
-  try {
-    const result = await requestChess(url, async response => {
-      if (response.status !== 404) return { games: await readGames(response) };
-      const failure = await response.json().catch(() => null);
-      return { internalError: failure?.code === 0 };
-    });
-    if (result.games) return result.games;
+export default function monthlyArchive(
+  username: string,
+  month: string,
+  {
+    index,
+    recoverMissing = true
+  }: {
+    index?: ReadonlySet<string>;
+    recoverMissing?: boolean;
+  } = {}
+) {
+  const url = monthUrl(username, month);
+  const listed = index?.has(month) ?? false;
+  return cachedMonth(
+    url,
+    month,
+    async () => {
+      try {
+        const result = await requestChess(url, async response => {
+          if (response.status !== 404)
+            return { games: await readGames(response) };
+          const failure = await response.json().catch(() => null);
+          return { internalError: failure?.code === 0 };
+        });
+        if (result.games) {
+          if (!result.games.length && listed)
+            throw new Error('Listed archive returned no games');
+          return result.games;
+        }
 
-    // A 404 can be an internal error, even when the month is listed.
-    const base = playerUrl(username);
-    const prefix = base + '/games/';
-    const archives = await requestChess(prefix + 'archives', async index => {
-      if (index.status === 404) return null;
-      if (!index.ok) throw new Error('Unable to verify archive index');
-      const data = await index.json();
-      if (!Array.isArray(data?.archives))
-        throw new Error('Invalid archive index');
-      return data.archives as unknown[];
-    });
-    if (archives === null) {
-      const missing = await requestChess(
-        base,
-        async profile => profile.status === 404
-      );
-      if (missing) return null;
-      throw new Error('Unable to verify archive index');
-    }
-    if (
-      !archives.every(
-        item =>
-          typeof item === 'string' &&
-          item.toLowerCase().startsWith(prefix) &&
-          /^\d{4}\/(0[1-9]|1[0-2])$/.test(item.slice(prefix.length))
-      )
-    )
-      throw new Error('Invalid archive index');
-    if (
-      result.internalError ||
-      archives.some(
-        item => typeof item === 'string' && item.toLowerCase() === url
-      )
-    )
-      throw new Error('Monthly archive unavailable');
-    return [];
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      'code' in error &&
-      error.code === 'RATE_LIMITED'
-    )
-      throw error;
-    try {
-      return await recover(url, username, month);
-    } catch (cause) {
-      throw new Error(`${error}: PGN recovery failed`, { cause });
-    }
-  }
+        // A 404 can be an internal error even when a month is listed.
+        const months = index ?? (await archiveIndex(username));
+        if (!months) return null;
+        if (result.internalError || months.has(month))
+          throw new Error('Monthly archive unavailable');
+        return [];
+      } catch (error) {
+        if (
+          !recoverMissing ||
+          (error instanceof Error &&
+            'code' in error &&
+            error.code === 'RATE_LIMITED')
+        )
+          throw error;
+        try {
+          return await recover(url, username.toLowerCase(), month);
+        } catch (cause) {
+          throw new Error(`${error}: PGN recovery failed`, { cause });
+        }
+      }
+    },
+    listed
+  );
 }

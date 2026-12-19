@@ -6,13 +6,6 @@ const profile = {
   username: 'Example',
   url: 'https://www.chess.com/member/example'
 };
-const winStreaks = Object.fromEntries(
-  ['chess_rapid', 'chess_blitz', 'chess_bullet'].map(mode => [
-    mode,
-    { current: 0, since: null }
-  ])
-);
-
 function route(name, overrides = {}) {
   const handler = loadTs(`src/pages/api/${name}.ts`, {
     '@/firebase-admin': {},
@@ -41,7 +34,6 @@ test('every route rejects invalid methods and usernames before loading any data'
       '@/firebase-admin': { getPlayer: load, getCachedPerformance: load },
       '@/utils/gameArchive': { getGameArchive: load },
       '@/utils/fetchWithRetry': load,
-      '@/utils/getWinStreaks': load,
       '@/utils/getRecentPerformance': load
     });
     const post = await request({ username: 'Example' }, 'POST');
@@ -83,8 +75,7 @@ function profileRoute(
 ) {
   return route('profile', {
     '@/firebase-admin': firebase,
-    '@/utils/fetchWithRetry': fetch,
-    '@/utils/getWinStreaks': async () => winStreaks
+    '@/utils/fetchWithRetry': fetch
   });
 }
 
@@ -105,7 +96,7 @@ test('profile cache outages still serve fresh data and normalized cache keys', a
     assert.equal(getPlayer.mock.calls[0].arguments[0], 'example');
     assert.equal(cachePlayer.mock.calls[0].arguments[0].username, 'example');
     assert.deepEqual(res.body.profile, profile);
-    assert.deepEqual(res.body.winStreaks, winStreaks);
+    assert.equal('winStreaks' in res.body, false);
   }
 });
 
@@ -124,7 +115,7 @@ test('invalid or stale profile documents are replaced, valid documents are reuse
   await request();
   saved.data.stats.chess_blitz = { last: {} };
   await request();
-  saved.data.winStreaks = {};
+  saved.data.stats.calculatedStats = {};
   await request();
   t.mock.timers.tick(3600000);
   await request();
@@ -264,4 +255,31 @@ test('performance replaces invalid records and rating points, including historic
   const page = await request({ username: 'example', before: '2020-01' });
   assert.deepEqual(page.body, fresh.ratings);
   assert.equal(cachePerformance.mock.callCount(), 2);
+});
+
+test('a stalled Firestore read and write cannot hold the profile open', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(console, 'error', () => {});
+  const stalled = () => new Promise(() => {});
+  const db = { collection: () => db, doc: () => db, get: stalled, set: stalled };
+  const firebase = loadTs('src/firebase-admin.ts', {
+    'firebase-admin/app': { getApps: () => [{}] },
+    'firebase-admin/firestore': { getFirestore: () => db }
+  });
+  const result = profileRoute(firebase)();
+  t.mock.timers.tick(1500);
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(1500);
+  assert.deepEqual((await result).body.profile, profile);
+});
+
+test('old rating pages remain usable while recent summaries require validated streaks', () => {
+  const { validPerformance } = loadTs('src/server/validation.ts');
+  const summary = loadTs('src/utils/calculateRecentPerformance.ts').default([], 'example', Date.now() / 1000);
+  assert.equal(validPerformance(summary), true);
+  summary.winStreaks.chess_rapid.current = -1;
+  assert.equal(validPerformance(summary), false);
+  delete summary.winStreaks;
+  assert.equal(validPerformance(summary), false);
+  assert.equal(validPerformance(summary, true), true);
 });

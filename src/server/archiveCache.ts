@@ -1,5 +1,6 @@
 import { ARCHIVE_CACHE_LIMIT, type ArchivedGame } from '@/types';
 import { compactGame } from '@/utils/gameDetails';
+import { lookupDeadline } from './requestLimits';
 
 const MAX_BYTES = 12 * 1024 * 1024;
 type Month = { games: ArchivedGame[]; expires: number };
@@ -24,18 +25,41 @@ function remove(key: string) {
   }
 }
 
+// A short Overview request may join a longer History recovery. Stop
+// waiting at the caller's deadline without cancelling the owner's work.
+function waitForMonth(pending: Promise<Month | null>) {
+  const signal = lookupDeadline();
+  if (!signal) return pending;
+  signal.throwIfAborted();
+  return new Promise<Month | null>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    pending
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
 export async function cachedMonth(
   key: string,
   month: string,
-  load: () => Promise<ArchivedGame[] | null>
+  load: () => Promise<ArchivedGame[] | null>,
+  listed = false
 ): Promise<Month | null> {
   const hit = cache.entries.get(key);
-  if (hit && hit.expires > Date.now())
-    return { games: JSON.parse(hit.data.toString()), expires: hit.expires };
+  if (hit && hit.expires > Date.now()) {
+    const games: ArchivedGame[] = JSON.parse(hit.data.toString());
+    // A first game may have appeared since History cached an empty month.
+    if (!listed || games.length) return { games, expires: hit.expires };
+  }
   if (hit) remove(key);
 
   const pending = cache.pending.get(key);
-  if (pending) return pending;
+  if (pending) {
+    const result = await waitForMonth(pending);
+    if (!listed || !result || result.games.length) return result;
+    return cachedMonth(key, month, load, listed);
+  }
 
   // A request crossing midnight on the last day may still be incomplete.
   const current = new Date().toISOString().slice(0, 7);

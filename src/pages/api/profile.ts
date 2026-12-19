@@ -1,19 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { withRequestLimits } from '@/server/requestLimits';
 import { readUsername, sendUpstreamError, type ApiError } from '@/server/api';
-import {
-  ARCHIVE_VERSION,
-  WIN_STREAK_DAYS,
-  type Profile,
-  type Stats
-} from '@/types';
+import type { Profile, Stats } from '@/types';
 import type { ProfileResponse } from '@/utils/playerRequests';
 import calculateStats from '@/utils/calculateStats';
 import { playerUrl, requestChess } from '@/server/chessClient';
-import getWinStreaks from '@/utils/getWinStreaks';
 import { getPlayer, cachePlayer } from '@/firebase-admin';
 import { isFreshProfile, validProfile, validStats } from '@/server/validation';
 import { UpstreamError } from '@/server/upstream';
+
+export const config = { maxDuration: 15 };
 
 async function loadPlayerData(username: string) {
   const base = playerUrl(username);
@@ -56,30 +52,18 @@ async function handler(
     return null;
   });
   if (stored && isFreshProfile(stored)) {
-    return res.status(200).json(stored.data);
+    const { profile, stats, timestamp } = stored.data;
+    return res.status(200).json({ profile, stats, timestamp });
   }
 
   try {
     const player = await loadPlayerData(username);
-    const winStreaks = await getWinStreaks(username).catch(error => {
-      console.error('Unable to load win streaks', error);
-      return null;
-    });
     const timestamp = Date.now() / 1000;
     const playerData = { ...player, timestamp };
-
-    if (winStreaks) {
-      await cachePlayer({
-        username,
-        data: { ...playerData, winStreaks },
-        timestamp,
-        archiveVersion: ARCHIVE_VERSION,
-        winStreakDays: WIN_STREAK_DAYS,
-        winStreakRatedOnly: true
-      }).catch(error => console.error('Unable to cache profile', error));
-    }
-
-    res.status(200).json({ ...playerData, winStreaks });
+    await cachePlayer({ username, data: playerData, timestamp }).catch(error =>
+      console.error('Unable to cache profile', error)
+    );
+    res.status(200).json(playerData);
   } catch (error) {
     sendUpstreamError(res, error);
   }

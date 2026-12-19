@@ -1,11 +1,12 @@
 import { DateTime } from 'luxon';
 import { createPerformanceSummary } from './calculateRecentPerformance';
 import { UpstreamError } from '@/server/upstream';
-import monthlyArchive from './monthlyArchive';
+import monthlyArchive, { archiveIndex } from './monthlyArchive';
 
 export default async function getRecentPerformance(
   username: string,
-  before?: string
+  before?: string,
+  recoverMissing = false
 ) {
   const now = DateTime.utc();
   const end = before
@@ -16,13 +17,32 @@ export default async function getRecentPerformance(
     : now.minus({ days: 365 }).startOf('month');
   const summary = createPerformanceSummary(username, now.toSeconds());
 
-  // Serial requests respect Chess.com's rate limits. At most thirteen months are needed.
+  const index = await archiveIndex(username).catch(error => {
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 'RATE_LIMITED'
+    )
+      throw error;
+    // The index is an optimization. If it fails, check every month directly.
+    return undefined;
+  });
+  if (index === null)
+    throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
+
+  // The index can lag the first game of the current UTC month.
+  const current = now.toFormat('yyyy-MM');
   for (
     let month = end.minus({ months: 1 });
     month >= firstMonth;
     month = month.minus({ months: 1 })
   ) {
-    const archive = await monthlyArchive(username, month.toFormat('yyyy-MM'));
+    const key = month.toFormat('yyyy-MM');
+    if (index && key !== current && !index.has(key)) continue;
+    const archive = await monthlyArchive(username, key, {
+      index,
+      recoverMissing
+    });
     if (!archive)
       throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
     summary.add(archive.games);
