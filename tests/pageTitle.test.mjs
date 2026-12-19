@@ -95,7 +95,7 @@ test('History sets section title by default and player title when a username is 
     const History = loadTs('src/pages/history.tsx', {
       ...headOverride,
       'next/router': { useRouter: () => ({ query, isReady }) },
-      '@/hooks/useGameArchive': () => ({ games: [] }),
+      '@/features/history/hooks/useGameArchive': () => ({ games: [] }),
       react: server ? React : clientReact()
     }).default;
     return extractTitle(renderToStaticMarkup(createElement(History)));

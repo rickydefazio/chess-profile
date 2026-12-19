@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { BookOpen, TrendingUp, Users } from 'lucide-react';
 import type { HistoryGame } from '@/types/domain';
 import { gameModeLabel } from '@/domain/modes';
-import { gameCount, monthlySummary } from '@/utils/history';
+import { gameCount, monthlySummary } from '../summary';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function MonthlySummary({

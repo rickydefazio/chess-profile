@@ -4,8 +4,8 @@ import { opponentColor } from '@/domain/games';
 import { gameModeLabel } from '@/domain/modes';
 import type { HistoryGame } from '@/types/domain';
 import { ChessPawn, ChevronDown } from 'lucide-react';
-import { modeIcons } from '../ModeSelector';
-import { Skeleton } from '../ui/skeleton';
+import { modeIcons } from '@/components/ModeSelector';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const paceColors = {
   chess_rapid: 'text-secondary',

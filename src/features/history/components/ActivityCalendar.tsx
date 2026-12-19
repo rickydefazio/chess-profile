@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DateTime } from 'luxon';
 import { useRef } from 'react';
 import type { HistoryGame } from '@/types/domain';
-import { breakdown, gameCount, labels } from '@/utils/history';
+import { breakdown, gameCount, labels } from '../summary';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const levels = [
@@ -96,7 +96,7 @@ interface ActivityProps {
   selectDay: (day: number | null) => void;
 }
 
-export default function Activity({
+export default function ActivityCalendar({
   status,
   month,
   current,
