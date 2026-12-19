@@ -2,30 +2,25 @@ import { parsePlayerInput } from '@/domain/username';
 import Image from 'next/image';
 import { ChessKnight, ChessRook, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ComparePlayer, Lookup } from '@/hooks/useCompareProfile';
+import type { ComparePlayer, ProfileLoader } from '@/features/compare/hooks/useCompareProfile';
 import useCompareArchive, {
   type ArchiveLoader
-} from '@/hooks/useCompareArchive';
-import {
-  duplicateError,
-  readComparePeriod,
-  rememberComparePeriod,
-  usernameError,
-  type Selection
-} from '@/utils/compare';
+} from '@/features/compare/hooks/useCompareArchive';
+import { duplicateError, usernameError, type Selection } from '../routing';
+import { readComparePeriod, rememberComparePeriod } from '../periods';
 import { gameModeLabel } from '@/domain/modes';
 import { profileErrorMessage } from '@/lib/api/playerRequests';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Suggestions } from './GameList';
 import PlayerStats from './PlayerStats';
-import Results from './Results';
+import HeadToHeadResults from './HeadToHeadResults';
 
 type Side = 'username' | 'opponent';
 type Props = {
   selection: Selection & { error: string };
   first: ComparePlayer;
   second: ComparePlayer;
-  lookup: Lookup;
+  lookup: ProfileLoader;
   loadArchive: ArchiveLoader;
   confirm: (players: Selection, side: Side) => void;
 };
@@ -342,7 +337,7 @@ export default function Matchup({
       ) : (
         <>
           <PlayerStats first={first} second={second} mode={mode} />
-          <Results
+          <HeadToHeadResults
             key={mode}
             first={first}
             second={second}

@@ -45,16 +45,16 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 
 ### 6. Project structure
 
-- [ ] **M · Group by feature** — Move Overview, History and Compare components, hooks, filters and routing into `src/features/<feature>` incrementally. Keep Next.js pages thin and update test imports.
+- [x] **M · Group by feature** — Move Overview, History and Compare components, hooks, filters and routing into `src/features/<feature>` incrementally. Keep Next.js pages thin and update test imports.
 - [x] **M · Separate shared code** — Move pure chess rules to `src/domain`, external clients and persistence to `src/server`, and browser requests and storage to `src/lib`. Share game eligibility rules across all three archive consumers.
 - [x] **S · Remove cross-feature UI imports** — Extract `GameScorecard`, time-control formatting and outcome colors from History for Compare. Keep the scorecard usable in both features.
 
 ### 7. Component responsibilities
 
 - [ ] **M · Split ProfileCard** — Extract Overview URL/filter state, game metrics, puzzle metrics and rating history states. Move chart series and marker preparation out of `RatingChart`.
-- [ ] **M · Simplify History** — Extract archive view, filters and calendar controls from `history.tsx` and `Activity.tsx`. Preserve pagination resets, date selection and keyboard focus.
+- [ ] **M · Simplify History** — Extract archive view, filters and calendar controls from `HistoryPage.tsx` and `ActivityCalendar.tsx`. Preserve pagination resets, date selection and keyboard focus.
 - [ ] **M · Simplify Compare** — Extract the player editor and selection logic from `Matchup.tsx`. Preserve duplicate detection, retry, focus restoration and period preferences.
-- [ ] **S · Name UI by purpose** — Rename generic components such as `Performance`, `Activity` and `Results` to `PerformanceBreakdown`, `ActivityCalendar` and `HeadToHeadResults` as they move.
+- [x] **S · Name UI by purpose** — Rename generic components such as `Performance`, `Activity` and `Results` to `PerformanceBreakdown`, `ActivityCalendar` and `HeadToHeadResults` as they move.
 
 ### 8. Tests
 

@@ -410,7 +410,7 @@ for (const shared of [true, false]) {
       const res = await request(Object.fromEntries(query), 'GET', '192.0.2.' + (client.mock.callCount() % 10));
       return Response.json(res.body, { status: res.statusCode });
     });
-    const { createArchiveLoader } = loadTs('src/hooks/useCompareArchive.ts');
+    const { createArchiveLoader } = loadTs('src/features/compare/hooks/useCompareArchive.ts');
     const sessions = Array.from({ length: 10 }, (_, i) => {
       const load = createArchiveLoader();
       const username = shared ? 'example' : 'player' + i;

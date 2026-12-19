@@ -6,7 +6,7 @@ import type {
 } from '@/types/domain';
 import { GAME_MODES, createModeMap } from './modes';
 import { createStreakCounter } from './streaks';
-import { DAY } from './ratings';
+import { DAY, validRating } from './ratings';
 import { classifyGame } from './games';
 
 const emptyRecords = () =>
@@ -33,11 +33,7 @@ export function createPerformanceSummary(username: string, timestamp: number) {
       if (!match?.outcome) continue;
       const { mode, player, outcome } = match;
 
-      if (
-        typeof player.rating === 'number' &&
-        Number.isFinite(player.rating) &&
-        player.rating > 0
-      ) {
+      if (validRating(player.rating)) {
         const point = { time: game.endTime, rating: player.rating };
         if (point.time >= cutoff) {
           ratings[mode].push(point);

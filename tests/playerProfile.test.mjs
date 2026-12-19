@@ -180,14 +180,14 @@ test('Compare reuses one lookup and drops a profile after the player changes', a
     });
     return pending.promise;
   });
-  let createLookup;
+  let createProfileLoader;
   const mounted = mount(react => {
-    const compare = loadTs('src/hooks/useCompareProfile.ts', { react });
-    createLookup = compare.createLookup;
+    const compare = loadTs('src/features/compare/hooks/useCompareProfile.ts', { react });
+    createProfileLoader = compare.createProfileLoader;
     return compare.default;
   });
   t.after(() => mounted.cleanup());
-  const lookup = createLookup();
+  const lookup = createProfileLoader();
   const render = (id, username) =>
     mounted.render(id, username, 'chess_rapid', lookup);
 
@@ -230,14 +230,14 @@ test('a retried Compare lookup is shared with the other player', async t => {
     requests.push(pending);
     return pending.promise;
   });
-  let createLookup;
+  let createProfileLoader;
   const mounted = mount(react => {
-    const compare = loadTs('src/hooks/useCompareProfile.ts', { react });
-    createLookup = compare.createLookup;
+    const compare = loadTs('src/features/compare/hooks/useCompareProfile.ts', { react });
+    createProfileLoader = compare.createProfileLoader;
     return compare.default;
   });
   t.after(() => mounted.cleanup());
-  const lookup = createLookup();
+  const lookup = createProfileLoader();
   const render = (id, username = 'example') =>
     mounted.render(id, username, 'chess_rapid', lookup);
 

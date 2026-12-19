@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { ARCHIVE_CACHE_LIMIT } from '@/lib/api/archivePolicy';
 import type { HistoryGame } from '@/types/domain';
 import type { HistoryResult } from '@/types/api';
-import { archiveMonths, recentGames, type Period } from '@/utils/compare';
+import type { Period } from '../periods';
+import { archiveMonths, recentGames } from '@/features/compare/games';
 import { buildArchiveUrl, fetchArchive } from '@/lib/api/playerRequests';
 
 // Share successful months across matchups during one visit to Compare.

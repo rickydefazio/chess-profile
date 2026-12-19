@@ -1,9 +1,9 @@
 import { modeIcons } from '@/components/ModeSelector';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { ComparePlayer } from '@/hooks/useCompareProfile';
+import type { ComparePlayer } from '@/features/compare/hooks/useCompareProfile';
 import type { GameMode } from '@/types/domain';
 import { calculatePerformance } from '@/domain/statistics';
-import { validRating } from '@/utils/compare';
+import { validRating } from '@/domain/ratings';
 import { gameModeLabel, GAME_MODES } from '@/domain/modes';
 
 type Props = { first: ComparePlayer; second: ComparePlayer; mode: GameMode };

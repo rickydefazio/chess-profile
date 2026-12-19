@@ -1,12 +1,12 @@
 import { parsePlayerInput } from '@/domain/username';
 import type { GameMode, PlayerData } from '@/types/domain';
 import usePlayerProfile from '@/hooks/usePlayerProfile';
-import { validRating } from '@/utils/compare';
+import { validRating } from '@/domain/ratings';
 import { fetchProfile } from '@/lib/api/playerRequests';
 
 // Share in-flight and resolved requests between the editor and both identities.
 // The cache belongs to one Compare page visit.
-export function createLookup() {
+export function createProfileLoader() {
   const profiles = new Map<string, Promise<PlayerData>>();
   return (username: string) => {
     const existing = profiles.get(username);
@@ -26,12 +26,12 @@ export function createLookup() {
     return request;
   };
 }
-export type Lookup = ReturnType<typeof createLookup>;
+export type ProfileLoader = ReturnType<typeof createProfileLoader>;
 
 export default function useCompareProfile(
   username: string,
   mode: GameMode,
-  lookup: Lookup
+  lookup: ProfileLoader
 ) {
   const profile = usePlayerProfile(username, lookup);
   const data = profile.status === 'success' ? profile.player : undefined;

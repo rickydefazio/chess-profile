@@ -6,7 +6,7 @@ const modes = loadTs('src/domain/modes.ts');
 const { overviewSelection, overviewUrl } = loadTs('src/features/overview/routing.ts');
 const { historyQuery, historySelection } = loadTs('src/features/history/routing.ts');
 const { compareUrl } = loadTs('src/lib/compareUrl.ts');
-const { parseCompareSelection } = loadTs('src/utils/compare.ts');
+const { parseCompareSelection } = loadTs('src/features/compare/routing.ts');
 const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
 const { fetchProfile, fetchArchive } = loadTs('src/lib/api/playerRequests.ts');
 

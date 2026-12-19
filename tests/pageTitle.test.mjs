@@ -121,7 +121,7 @@ test('Compare sets section title, single-player title, and matchup title', () =>
           replace() {}
         })
       },
-      '@/components/compare/Matchup': () => null,
+      '@/features/compare/components/Matchup': () => null,
       react: server ? React : clientReact()
     }).default;
     return extractTitle(renderToStaticMarkup(createElement(Compare)));

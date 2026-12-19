@@ -2,57 +2,8 @@ import type { GameMode, HistoryGame } from '@/types/domain';
 import { DateTime } from 'luxon';
 import { parsePlayerInput } from '@/domain/username';
 import { opponentColor } from '@/domain/games';
-import { DEFAULT_COMPARE_MODE } from '@/lib/compareUrl';
-import { parseGameMode } from '@/domain/modes';
 import { DAY } from '@/domain/ratings';
-
-export const COMPARE_PERIODS = [
-  [30, 'Last 30 Days'],
-  [90, 'Last 90 Days'],
-  ['6m', 'Last 6 Months'],
-  ['1y', 'Last Year']
-] as const;
-export type Period = (typeof COMPARE_PERIODS)[number][0];
-export type Selection = { username: string; opponent: string; mode: GameMode };
-export const duplicateError = 'Choose two different players.';
-export const usernameError =
-  'Enter a Chess.com username using letters, numbers, underscores or hyphens.';
-
-const periodKey = 'chess-profile:compare-period';
-
-export function readComparePeriod(): Period {
-  try {
-    const saved = window.sessionStorage.getItem(periodKey);
-    return (
-      COMPARE_PERIODS.find(([value]) => String(value) === saved)?.[0] ?? 90
-    );
-  } catch {
-    return 90;
-  }
-}
-
-export function rememberComparePeriod(period: Period) {
-  try {
-    window.sessionStorage.setItem(periodKey, String(period));
-  } catch {
-    // The current comparison still works when storage is blocked.
-  }
-}
-
-export function parseCompareSelection(query: Record<string, unknown>) {
-  const username = parsePlayerInput(query.username);
-  const opponent = parsePlayerInput(query.opponent);
-  const mode = parseGameMode(query.mode) ?? DEFAULT_COMPARE_MODE;
-  const duplicate = !!username && username === opponent;
-  const error =
-    (query.username != null && !username) ||
-    (query.opponent != null && !opponent)
-      ? usernameError
-      : duplicate
-        ? duplicateError
-        : '';
-  return { username, opponent: duplicate ? '' : opponent, mode, error };
-}
+import type { Period } from './periods';
 
 function windowStart(now: number, period: Period) {
   if (typeof period === 'number') return now - period * DAY;
@@ -118,14 +69,4 @@ export function headToHead(
     return true;
   });
   return { meetings, counts };
-}
-
-export function validRating(value?: number): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0;
-}
-
-export function forecast(a?: number, b?: number) {
-  if (!validRating(a) || !validRating(b)) return null;
-  const tenths = Math.round(100 / (1 + 10 ** ((b - a) / 400)));
-  return [tenths / 10, (100 - tenths) / 10] as const;
 }

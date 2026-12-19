@@ -222,8 +222,9 @@ would require enforcement at the edge or a shared data store.
 
 ## Code Structure
 
-- `/src/components`: UI components
-- `/src/pages`: Next.js pages and API routes
+- `/src/pages` exposes the Next.js page and API routes.
+- `/src/features/{overview,history,compare}` owns each page's components, hooks, filters and routing.
+- `/src/components` and `/src/hooks` hold UI and hooks used across pages.
 - `/src/domain` holds game eligibility, ratings, statistics, streaks and username rules.
 - `/src/server` contains request policy, Chess.com access, caches and services for the three APIs.
 - `/src/lib` holds browser requests, storage, shared response validation and link helpers.

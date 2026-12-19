@@ -26,10 +26,7 @@ export function ratingTimeline(
   );
   const games = period === '7' ? selected : dailyRatings(selected);
   const prior = history.findLast(point => point.time < start)?.rating;
-  const current =
-    currentRating && Number.isFinite(currentRating) && currentRating > 0
-      ? currentRating
-      : undefined;
+  const current = validRating(currentRating) ? currentRating : undefined;
 
   // The profile is authoritative for the rating held since the last game.
   if (games.length && current !== undefined) {
@@ -61,4 +58,8 @@ export function ratingTimeline(
   }
   points.push({ time: now, rating });
   return points;
+}
+
+export function validRating(value?: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }

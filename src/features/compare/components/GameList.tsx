@@ -1,9 +1,9 @@
 import GameScorecard from '@/components/GameScorecard';
 import { formatTimeControl, moveCount, outcomeColors } from '@/components/gamePresentation';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Archive } from '@/hooks/useCompareArchive';
+import type { Archive } from '@/features/compare/hooks/useCompareArchive';
 import type { HistoryGame } from '@/types/domain';
-import { recentOpponents } from '@/utils/compare';
+import { recentOpponents } from '@/features/compare/games';
 import { gameModeLabel } from '@/domain/modes';
 import { opponentColor } from '@/domain/games';
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';

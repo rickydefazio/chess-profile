@@ -1,13 +1,10 @@
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Archive } from '@/hooks/useCompareArchive';
-import type { ComparePlayer } from '@/hooks/useCompareProfile';
+import type { Archive } from '@/features/compare/hooks/useCompareArchive';
+import type { ComparePlayer } from '@/features/compare/hooks/useCompareProfile';
 import type { GameMode } from '@/types/domain';
-import {
-  COMPARE_PERIODS,
-  forecast,
-  headToHead,
-  type Period
-} from '@/utils/compare';
+import { calculateMatchForecast } from '../forecast';
+import { headToHead } from '../games';
+import { COMPARE_PERIODS, type Period } from '../periods';
 import { gameModeLabel } from '@/domain/modes';
 import { ArrowRight, ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -81,7 +78,7 @@ function Metric({
 
 export function Forecast({ first, second, mode }: Match) {
   const [explain, setExplain] = useState(false);
-  const points = forecast(first.rating, second.rating);
+  const points = calculateMatchForecast(first.rating, second.rating);
   const label = gameModeLabel(mode);
   return (
     <section className={panel}>
@@ -146,7 +143,7 @@ export function Forecast({ first, second, mode }: Match) {
   );
 }
 
-export default function Results({
+export default function HeadToHeadResults({
   first,
   second,
   mode,
