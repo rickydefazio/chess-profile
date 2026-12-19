@@ -1,19 +1,19 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Archive } from '@/hooks/useCompareArchive';
 import type { ComparePlayer } from '@/hooks/useCompareProfile';
-import type { GameType } from '@/types';
+import type { GameMode } from '@/types/domain';
 import {
   COMPARE_PERIODS,
   forecast,
   headToHead,
   type Period
 } from '@/utils/compare';
-import formatGameTypes from '@/utils/formatGameTypes';
+import { gameModeLabel } from '@/utils/gameModes';
 import { ArrowRight, ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ArchiveError, Meetings } from './GameList';
 
-type Match = { first: ComparePlayer; second: ComparePlayer; mode: GameType };
+type Match = { first: ComparePlayer; second: ComparePlayer; mode: GameMode };
 const panel =
   'min-w-0 rounded-2xl border bg-panel px-3 pt-1.5 pb-4 sm:px-5 sm:pt-2 sm:pb-5';
 const header =
@@ -82,7 +82,7 @@ function Metric({
 export function Forecast({ first, second, mode }: Match) {
   const [explain, setExplain] = useState(false);
   const points = forecast(first.rating, second.rating);
-  const label = formatGameTypes(mode);
+  const label = gameModeLabel(mode);
   return (
     <section className={panel}>
       <div className={header}>
@@ -197,7 +197,7 @@ export default function Results({
           ) : !meetings.length ? (
             <div className={message}>
               <p role='status'>
-                No rated {formatGameTypes(mode)} meetings in the{' '}
+                No rated {gameModeLabel(mode)} meetings in the{' '}
                 {label.toLowerCase()}.
               </p>
               {period !== '1y' && (

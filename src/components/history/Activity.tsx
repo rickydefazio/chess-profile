@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DateTime } from 'luxon';
 import { useRef } from 'react';
-import type { HistoryGame } from '@/types';
+import type { HistoryGame } from '@/types/domain';
 import { breakdown, gameCount, labels } from '@/utils/history';
 import { Skeleton } from '@/components/ui/skeleton';
 

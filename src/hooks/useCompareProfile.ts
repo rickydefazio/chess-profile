@@ -1,18 +1,19 @@
+import type { PlayerData } from '@/types/domain';
 import { useEffect, useState } from 'react';
-import type { GameType } from '@/types';
-import { handle, validRating } from '@/utils/compare';
-import { fetchProfile, type ProfileResponse } from '@/utils/playerRequests';
+import type { GameMode } from '@/types/domain';
+import { parsePlayerInput, validRating } from '@/utils/compare';
+import { fetchProfile } from '@/utils/playerRequests';
 
 // Share in-flight and resolved requests between the editor and both identities.
 // The cache belongs to one Compare page visit.
 export function createLookup() {
-  const profiles = new Map<string, Promise<ProfileResponse>>();
+  const profiles = new Map<string, Promise<PlayerData>>();
   return (username: string) => {
     const existing = profiles.get(username);
     if (existing) return existing;
     const request = fetchProfile(username)
       .then(data => {
-        const resolved = handle(data?.profile?.username);
+        const resolved = parsePlayerInput(data?.profile?.username);
         if (!resolved) throw new Error('Invalid profile');
         if (!profiles.has(resolved)) profiles.set(resolved, request);
         return data;
@@ -29,12 +30,12 @@ export type Lookup = ReturnType<typeof createLookup>;
 
 export default function useCompareProfile(
   username: string,
-  mode: GameType,
+  mode: GameMode,
   lookup: Lookup
 ) {
   const [result, setResult] = useState<{
     username: string;
-    data?: ProfileResponse;
+    data?: PlayerData;
   }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {

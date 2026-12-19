@@ -160,6 +160,8 @@ failures are logged and fresh Chess.com data can still be returned.
 - `npm run lint` runs ESLint 10 with the Next.js flat config.
 - `npm run typecheck` runs TypeScript 7. The test loader and ESLint still use
   the TypeScript 6 compiler API through the `typescript` package alias.
+  On a fresh checkout, run `npx next typegen` once before typechecking to
+  generate Next.js declarations for static image imports.
 
 ## API behavior
 
@@ -224,7 +226,14 @@ would require enforcement at the edge or a shared data store.
 - `/src/pages`: Next.js pages and API routes
 - `/src/utils`: Utility functions for data processing
 - `/src/server`: Request validation, rate limits, Chess.com client, archive cache and error handling
-- `/src/types.ts`: TypeScript type definitions
+- `/src/types` separates Chess.com payloads, domain models, API responses and Firestore documents.
+- `/src/utils/gameModes.ts` defines the supported formats, labels and URL slugs.
+  Mode IDs and their order also determine how rating ties are resolved.
+
+The profile API and Firestore keep their existing field names. The browser
+maps profile and puzzle fields to camelCase after validating the response.
+The server converts Chess.com game fields when it compacts each verified
+month, before History, ratings and streaks read the games.
 
 ## Archive recovery
 

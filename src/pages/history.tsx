@@ -3,7 +3,7 @@ import ModeSelector from '@/components/ModeSelector';
 import { UsernameSearch } from '@/components/Search';
 import Activity, { Arrows, colors } from '@/components/history/Activity';
 import GameRow, { GameRowsSkeleton } from '@/components/history/GameRow';
-import type { HistoryGame } from '@/types';
+import type { HistoryGame } from '@/types/domain';
 import useGameArchive from '@/hooks/useGameArchive';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import {

@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
 const {
-  handle,
-  selection,
+  parsePlayerInput,
+  parseCompareSelection,
   compareUrl,
   readComparePeriod,
   rememberComparePeriod,
@@ -19,6 +19,7 @@ const {
   forecast
 } = loadTs('src/utils/compare.ts');
 const { archiveGames } = loadTs('src/utils/gameArchive.ts');
+const { compactGame } = loadTs('src/utils/gameDetails.ts');
 const { default: Results } = loadTs('src/components/compare/Results.tsx');
 const now = Date.UTC(2026, 11, 12, 14) / 1000;
 const rapid = 'chess_rapid';
@@ -26,12 +27,12 @@ const day = 86400;
 
 test('Compare starts empty and shared links restore both players and mode', () => {
   assert.equal(compareUrl(), '/compare');
-  assert.deepEqual(selection({}), { username: '', opponent: '', mode: rapid, error: '' });
-  assert.equal(selection({ opponent: 'Rival' }).username, '');
+  assert.deepEqual(parseCompareSelection({}), { username: '', opponent: '', mode: rapid, error: '' });
+  assert.equal(parseCompareSelection({ opponent: 'Rival' }).username, '');
   for (const mode of ['rapid', 'blitz', 'bullet']) {
     const url = compareUrl('@Example', 'Rival', 'chess_' + mode);
     assert.equal(url, '/compare?username=example&opponent=rival&mode=' + mode);
-    const pair = selection(
+    const pair = parseCompareSelection(
       Object.fromEntries(new URL(url, 'https://example.org').searchParams)
     );
     assert.deepEqual(pair, {
@@ -41,7 +42,7 @@ test('Compare starts empty and shared links restore both players and mode', () =
       error: ''
     });
   }
-  assert.equal(selection({ mode: 'all' }).mode, rapid);
+  assert.equal(parseCompareSelection({ mode: 'all' }).mode, rapid);
 });
 
 test('Compare carries over the viewed player and starts fresh when reselected', () => {
@@ -63,10 +64,10 @@ test('Compare carries over the viewed player and starts fresh when reselected', 
 });
 
 test('invalid and duplicate handles never replace the other side', () => {
-  assert.equal(handle('  @First Player_1 '), 'first-player_1');
+  assert.equal(parsePlayerInput('  @First Player_1 '), 'first-player_1');
   for (const invalid of ['@', 'a/b', 'a'.repeat(101), 'https://other.org/member/test', ['test']]) {
-    assert.equal(handle(invalid), '');
-    const pair = selection({ username: invalid, opponent: 'Valid' });
+    assert.equal(parsePlayerInput(invalid), '');
+    const pair = parseCompareSelection({ username: invalid, opponent: 'Valid' });
     assert.equal(pair.error, usernameError);
     assert.equal(pair.username, '');
     assert.equal(pair.opponent, 'valid');
@@ -76,7 +77,7 @@ test('invalid and duplicate handles never replace the other side', () => {
     '@Example',
     'https://www.chess.com/member/Example/?ref=share'
   ]) {
-    const pair = selection({ username: 'example', opponent });
+    const pair = parseCompareSelection({ username: 'example', opponent });
     assert.equal(pair.error, duplicateError);
     assert.equal(pair.username, 'example');
     assert.equal(pair.opponent, '');
@@ -150,7 +151,7 @@ const win = {
   white: { ...opponent, result: 'resigned' },
   black: { ...player, result: 'win' }
 };
-const games = archiveGames([win, loss, { ...win, rated: false }], player.username, '2026-11', now);
+const games = archiveGames([win, loss, { ...win, rated: false }].map(compactGame), player.username, '2026-11', now);
 
 test('November Rapid fixture records one win each from opposite colors and no Blitz meetings', () => {
   assert.equal(games.length, 2);
@@ -298,7 +299,11 @@ test('in-flight and resolved profiles are reused, failed lookups can retry', asy
   t.mock.method(globalThis, 'fetch', async url => {
     assert.equal(url, '/api/profile?username=example');
     if (++attempts === 1) return Response.json({}, { status: 400 });
-    return Response.json({ profile: { username: 'Example' } });
+    return Response.json({
+      profile: { username: 'Example', url: 'https://www.chess.com/member/example' },
+      stats: { calculatedStats: { bestRating: null, records: { wins: 0, losses: 0, draws: 0 } } },
+      timestamp: now
+    });
   });
   const lookup = loadTs('src/hooks/useCompareProfile.ts').createLookup();
   await assert.rejects(lookup('example'));

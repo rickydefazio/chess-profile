@@ -2,9 +2,9 @@ import Header from '@/components/Header';
 import ProfileCard from '@/components/ProfileCard';
 import Search from '@/components/Search';
 import useRouteUsername from '@/hooks/useRouteUsername';
-import cleanUsername from '@/utils/cleanUsername';
+import normalizeUsername from '@/utils/normalizeUsername';
 import { pageTitle } from '@/utils/pageTitle';
-import type { ProfileResponse } from '@/utils/playerRequests';
+import type { PlayerData } from '@/types/domain';
 import Head from 'next/head';
 import { useState } from 'react';
 
@@ -37,12 +37,12 @@ function Overview({
   onRepeat: () => void;
 }) {
   const [profileError, setProfileError] = useState('');
-  const [player, setPlayer] = useState<ProfileResponse>();
+  const [player, setPlayer] = useState<PlayerData>();
 
   const showDashboard = !!username && !profileError;
   // Discard speculative archive data if the profile resolves to a different player.
   const resolvedUsername = player
-    ? cleanUsername(player.profile.username)
+    ? normalizeUsername(player.profile.username)
     : username;
   const title = showDashboard
     ? pageTitle('Overview', player?.profile.username || username)

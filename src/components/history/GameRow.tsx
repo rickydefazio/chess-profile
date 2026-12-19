@@ -1,6 +1,6 @@
-import type { HistoryGame } from '@/types';
+import type { HistoryGame } from '@/types/domain';
 import { compareUrl } from '@/utils/compare';
-import formatGameTypes from '@/utils/formatGameTypes';
+import { gameModeLabel } from '@/utils/gameModes';
 import { moveCount, opponentColor } from '@/utils/history';
 import {
   ArrowLeftRight,
@@ -257,7 +257,7 @@ export default function GameRow({
             className={`hidden size-4 shrink-0 min-[541px]:block ${paceColors[game.mode]}`}
           />
           <span>
-            {formatGameTypes(game.mode)}
+            {gameModeLabel(game.mode)}
             <span className={`block ${secondary}`}>
               {timeControl(game.timeControl)}
             </span>

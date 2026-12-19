@@ -34,10 +34,10 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 
 ### 4. Types and naming
 
-- [ ] **S · Centralize game modes** — Derive the mode union, labels, URL slugs and guards from one definition. Keep icons in the UI and test all supported formats.
-- [ ] **M · Separate data models** — Split `types.ts` into Chess.com payloads, domain types, API responses and Firestore documents. Validate external data at runtime and map snake_case fields at the boundary.
-- [ ] **S · Clarify type names** — Use `PlayerProfile`, `PlayerStats`, `GameModeStats`, `GameMode`, `GameRecord` and `WinStreak` to distinguish data from identifiers and avoid shadowing TypeScript's `Record`.
-- [ ] **S · Clarify function names** — Distinguish current and peak ratings, normalization and parsing, fetching and calculation. Start with `getBestRating`, `getPeakRating`, `cleanUsername`, `handle`, `selection`, `formatGameTypes` and `withinTimeFrame`.
+- [x] **S · Centralize game modes** — Derive the mode union, labels, URL slugs and guards from one definition. Keep icons in the UI and test all supported formats.
+- [x] **M · Separate data models** — Split `types.ts` into Chess.com payloads, domain types, API responses and Firestore documents. Validate external data at runtime and map snake_case fields at the boundary.
+- [x] **S · Clarify type names** — Use `PlayerProfile`, `PlayerStats`, `GameModeStats`, `GameMode`, `GameRecord` and `WinStreak` to distinguish data from identifiers and avoid shadowing TypeScript's `Record`.
+- [x] **S · Clarify function names** — Distinguish current and peak ratings, normalization and parsing, fetching and calculation. Start with `getBestRating`, `getPeakRating`, `cleanUsername`, `handle`, `selection`, `formatGameTypes` and `withinTimeFrame`.
 
 ### 5. React data ownership
 

@@ -1,11 +1,10 @@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import type { OverviewMode } from '@/types';
-import { GAME_TYPES } from '@/utils/isGameType';
-import formatGameTypes from '@/utils/formatGameTypes';
+import type { OverviewMode } from '@/types/domain';
+import { GAME_MODES, gameModeLabel } from '@/utils/gameModes';
 import { cn } from 'cn';
 import { Clock, Gauge, LayoutGrid, Puzzle, Zap } from 'lucide-react';
 
-const GAME_MODES = ['all', ...GAME_TYPES] as const;
+const SELECTOR_MODES = ['all', ...GAME_MODES] as const;
 export const modeIcons = {
   all: LayoutGrid,
   chess_rapid: Clock,
@@ -13,7 +12,7 @@ export const modeIcons = {
   chess_bullet: Gauge
 };
 
-type Mode = (typeof GAME_MODES)[number];
+type Mode = (typeof SELECTOR_MODES)[number];
 export type { OverviewMode };
 
 type ModeSelectorProps<T extends OverviewMode> = {
@@ -42,13 +41,13 @@ export default function ModeSelector(
     : props.includePuzzles
       ? 'size-4 max-[480px]:hidden'
       : 'size-4 max-[380px]:hidden';
-  const games = GAME_MODES.map(mode => {
+  const games = SELECTOR_MODES.map(mode => {
     if (props.hideAll && mode === 'all') return null;
     const Icon = modeIcons[mode];
     return (
       <ToggleGroupItem key={mode} value={mode} className={item}>
         <Icon className={icon} />
-        {mode === 'all' ? 'All' : formatGameTypes(mode)}
+        {mode === 'all' ? 'All' : gameModeLabel(mode)}
       </ToggleGroupItem>
     );
   });
@@ -69,7 +68,7 @@ export default function ModeSelector(
           props.onValueChange(value);
           return;
         }
-        const mode = GAME_MODES.find(mode => mode === value);
+        const mode = SELECTOR_MODES.find(mode => mode === value);
         if (mode) props.onValueChange(mode);
       }}
     >

@@ -1,24 +1,17 @@
-import type { ArchivedGame } from '@/types';
+import type { ChessGame } from '@/types/chessCom';
+import { isChessGame } from '@/server/validation';
+import { isObject } from './validation';
 import { monthUrl, playerUrl, requestChess } from '@/server/chessClient';
 import { cachedMonth } from '@/server/archiveCache';
 
-async function readGames(response: Response): Promise<ArchivedGame[]> {
+async function readGames(response: Response): Promise<ChessGame[]> {
   if (!response.ok)
     throw new Error(`Game archive request failed: ${response.status}`);
-  const archive = await response.json();
+  const archive: unknown = await response.json();
   if (
-    !Array.isArray(archive?.games) ||
-    !archive.games.every(
-      (game: ArchivedGame) =>
-        typeof game?.white?.username === 'string' &&
-        typeof game.black?.username === 'string' &&
-        typeof game.white.result === 'string' &&
-        typeof game.black.result === 'string' &&
-        typeof game.rated === 'boolean' &&
-        typeof game.time_class === 'string' &&
-        typeof game.rules === 'string' &&
-        Number.isFinite(game.end_time)
-    )
+    !isObject(archive) ||
+    !Array.isArray(archive.games) ||
+    !archive.games.every(isChessGame)
   )
     throw new Error('Invalid game archive response');
   return archive.games;
@@ -68,7 +61,7 @@ async function recover(url: string, username: string, month: string) {
 
   // Bound fan-out and keep requests serial. Never publish a partial month.
   if (opponents.size > 50) throw new Error('Too many archives to verify');
-  const verified: ArchivedGame[] = [];
+  const verified: ChessGame[] = [];
   for (const [opponent, pending] of opponents) {
     const games = await requestChess(
       monthUrl(opponent, month),
@@ -112,8 +105,8 @@ export async function archiveIndex(username: string) {
   const months = await requestChess(prefix + 'archives', async response => {
     if (response.status === 404) return null;
     if (!response.ok) throw new Error('Unable to verify archive index');
-    const data = await response.json();
-    if (!Array.isArray(data?.archives))
+    const data: unknown = await response.json();
+    if (!isObject(data) || !Array.isArray(data.archives))
       throw new Error('Invalid archive index');
     const result = new Set<string>();
     for (const item of data.archives) {

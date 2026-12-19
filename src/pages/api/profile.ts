@@ -1,26 +1,26 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { withRequestLimits } from '@/server/requestLimits';
 import { readUsername, sendUpstreamError, type ApiError } from '@/server/api';
-import type { Profile, Stats } from '@/types';
-import type { ProfileResponse } from '@/utils/playerRequests';
+import type { ProfileResponse } from '@/types/api';
 import calculateStats from '@/utils/calculateStats';
 import { playerUrl, requestChess } from '@/server/chessClient';
 import { getPlayer, cachePlayer } from '@/firebase-admin';
-import { isFreshProfile, validProfile, validStats } from '@/server/validation';
+import { validProfile, validStats } from '@/utils/profileData';
+import { isFreshProfile } from '@/server/validation';
 import { UpstreamError } from '@/server/upstream';
 
 export const config = { maxDuration: 15 };
 
-async function loadPlayerData(username: string) {
+async function fetchPlayerData(username: string) {
   const base = playerUrl(username);
   const [identity, statistics] = await Promise.allSettled([
-    requestChess<Profile>(base, async response => {
+    requestChess<unknown>(base, async response => {
       if (response.status === 404)
         throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
       if (!response.ok) throw new Error('Profile request failed');
       return response.json();
     }),
-    requestChess<Stats>(base + '/stats', async response => {
+    requestChess<unknown>(base + '/stats', async response => {
       if (!response.ok) throw new Error('Stats request failed');
       return response.json();
     })
@@ -51,13 +51,13 @@ async function handler(
     console.error('Unable to read profile cache', error);
     return null;
   });
-  if (stored && isFreshProfile(stored)) {
+  if (stored && isFreshProfile(stored, username)) {
     const { profile, stats, timestamp } = stored.data;
     return res.status(200).json({ profile, stats, timestamp });
   }
 
   try {
-    const player = await loadPlayerData(username);
+    const player = await fetchPlayerData(username);
     const timestamp = Date.now() / 1000;
     const playerData = { ...player, timestamp };
     await cachePlayer({ username, data: playerData, timestamp }).catch(error =>

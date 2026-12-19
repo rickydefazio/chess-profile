@@ -13,17 +13,15 @@ import {
   sendUpstreamError,
   type ApiError
 } from '@/server/api';
-import type {
-  OverviewPerformance,
-  PlayerPerformance,
-  RatingHistory,
-  RatingPage,
-  RecentPerformance
-} from '@/types';
+import type { PerformanceResponse } from '@/types/api';
+import type { RatingPage } from '@/types/domain';
 import getRatingPages, { archiveRecentYear } from '@/utils/getRatingPages';
-import { validPerformance } from '@/server/validation';
-import getRecentPerformance from '@/utils/getRecentPerformance';
-import withinTimeFrame from '@/utils/withinTimeFrame';
+import {
+  validHistoricalPerformance,
+  validPerformance
+} from '@/utils/performanceData';
+import fetchRecentPerformance from '@/utils/fetchRecentPerformance';
+import isCacheFresh from '@/utils/isCacheFresh';
 
 export const config = { maxDuration: 60 };
 
@@ -37,15 +35,13 @@ async function loadPerformance(
     console.error('Unable to read performance cache:', error);
     return null;
   });
-  if (
-    cached &&
-    validPerformance(cached, !!before) &&
-    (before || withinTimeFrame(cached.timestamp))
-  ) {
+  if (before && validHistoricalPerformance(cached))
+    return { ratings: cached.ratings };
+  if (!before && validPerformance(cached) && isCacheFresh(cached.timestamp)) {
     if (cached.hasOlderArchives !== false) onOlderArchives?.();
-    return cached;
+    return { summary: cached };
   }
-  const performance = await getRecentPerformance(
+  const performance = await fetchRecentPerformance(
     username,
     before,
     recoverMissing,
@@ -54,18 +50,12 @@ async function loadPerformance(
   await cachePerformance(username, performance, before).catch(error => {
     console.error('Unable to cache performance:', error);
   });
-  return performance;
+  return before ? { ratings: performance.ratings } : { summary: performance };
 }
 
 async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<
-    | RecentPerformance
-    | OverviewPerformance
-    | PlayerPerformance
-    | RatingHistory
-    | ApiError
-  >
+  res: NextApiResponse<PerformanceResponse | ApiError>
 ) {
   const username = readUsername(req, res);
   if (!username) return;
@@ -94,12 +84,17 @@ async function handler(
       });
     };
     if (since && since < cutoff) preloadPages();
-    const performance = await loadPerformance(
+    const result = await loadPerformance(
       username,
       before,
       req.query.recover === '1',
       includeSaved ? preloadPages : undefined
     );
+    if (result.ratings) {
+      res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+      return res.status(200).json(result.ratings);
+    }
+    const performance = result.summary;
     if (since || includeSaved) {
       const pages = await pendingPages;
       const history = getRatingPages(performance.timestamp, since, pages ?? []);
@@ -132,9 +127,7 @@ async function handler(
         );
       return;
     }
-    if (before)
-      res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
-    res.status(200).json(before ? performance.ratings : performance);
+    res.status(200).json(performance);
   } catch (error) {
     sendUpstreamError(res, error);
   }

@@ -1,7 +1,9 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { ARCHIVE_VERSION } from './types';
-import type { PlayerDocument, RatingHistory, RecentPerformance } from './types';
+import { ARCHIVE_VERSION } from './utils/archivePolicy';
+import { hasRatings } from './utils/getRatingPages';
+import type { PlayerDocument, PerformanceDocument } from './types/firestore';
+import type { RecentPerformance } from './types/domain';
 
 // Firestore retries can outlast the API invocation. Bound how long a
 // request waits for the optional cache, including writes after a good read.
@@ -62,12 +64,12 @@ function performanceDocument(username: string, before?: string) {
 export async function getCachedPerformance(
   username: string,
   before?: string
-): Promise<RecentPerformance | null> {
+): Promise<unknown> {
   const snapshot = await waitForCache(
     performanceDocument(username, before).get()
   );
   if (snapshot.get('archiveVersion') !== ARCHIVE_VERSION) return null;
-  return snapshot.data() as RecentPerformance;
+  return snapshot.data();
 }
 
 // Read all previously fetched years in one round trip, without their summaries.
@@ -79,10 +81,10 @@ export async function getCachedRatingPages(username: string) {
       .select('ratings')
       .get()
   );
-  return snapshot.docs.map(doc => ({
-    before: doc.id,
-    ratings: doc.get('ratings') as RatingHistory | undefined
-  }));
+  return snapshot.docs.flatMap(doc => {
+    const ratings: unknown = doc.get('ratings');
+    return hasRatings(ratings) ? [{ before: doc.id, ratings }] : [];
+  });
 }
 
 export async function cachePerformance(
@@ -94,6 +96,6 @@ export async function cachePerformance(
     performanceDocument(username, before).set({
       ...data,
       archiveVersion: ARCHIVE_VERSION
-    })
+    } satisfies PerformanceDocument)
   );
 }

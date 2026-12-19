@@ -32,9 +32,9 @@ test('every route rejects invalid methods and usernames before loading any data'
   for (const name of ['profile', 'performance', 'history']) {
     const request = route(name, {
       '@/firebase-admin': { getPlayer: load, getCachedPerformance: load },
-      '@/utils/gameArchive': { getGameArchive: load },
+      '@/utils/gameArchive': { fetchGameArchive: load },
       '@/utils/fetchWithRetry': load,
-      '@/utils/getRecentPerformance': load
+      '@/utils/fetchRecentPerformance': load
     });
     const post = await request({ username: 'Example' }, 'POST');
     expectError(post, 405, 'METHOD_NOT_ALLOWED');
@@ -247,7 +247,7 @@ test('performance replaces invalid records and rating points, including historic
       getCachedPerformance: async () => broken,
       cachePerformance
     },
-    '@/utils/getRecentPerformance': async () => fresh
+    '@/utils/fetchRecentPerformance': async () => fresh
   });
   assert.deepEqual((await request()).body, fresh);
   broken.periods = fresh.periods;
@@ -274,12 +274,12 @@ test('a stalled Firestore read and write cannot hold the profile open', async t 
 });
 
 test('old rating pages remain usable while recent summaries require validated streaks', () => {
-  const { validPerformance } = loadTs('src/server/validation.ts');
+  const { validPerformance, validHistoricalPerformance } = loadTs('src/utils/performanceData.ts');
   const summary = loadTs('src/utils/calculateRecentPerformance.ts').default([], 'example', Date.now() / 1000);
   assert.equal(validPerformance(summary), true);
   summary.winStreaks.chess_rapid.current = -1;
   assert.equal(validPerformance(summary), false);
   delete summary.winStreaks;
   assert.equal(validPerformance(summary), false);
-  assert.equal(validPerformance(summary, true), true);
+  assert.equal(validHistoricalPerformance(summary), true);
 });

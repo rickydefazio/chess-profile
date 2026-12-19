@@ -3,7 +3,12 @@ import Matchup from '@/components/compare/Matchup';
 import { createArchiveLoader } from '@/hooks/useCompareArchive';
 import useCompareProfile, { createLookup } from '@/hooks/useCompareProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
-import { compareUrl, handle, selection, type Selection } from '@/utils/compare';
+import {
+  compareUrl,
+  parsePlayerInput,
+  parseCompareSelection,
+  type Selection
+} from '@/utils/compare';
 import { pageTitle } from '@/utils/pageTitle';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -27,7 +32,7 @@ const options = { shallow: true, scroll: false };
 
 function Comparison() {
   const router = useRouter();
-  const current = selection(router.query);
+  const current = parseCompareSelection(router.query);
   const { username, opponent, mode, error } = current;
   const [lookup] = useState(createLookup);
   const first = useCompareProfile(username, mode, lookup);
@@ -66,7 +71,9 @@ function Comparison() {
     if (url !== router.asPath) void router.push(url, undefined, options);
   }
 
-  const duplicate = !!first.name && handle(first.name) === handle(second.name);
+  const duplicate =
+    !!first.name &&
+    parsePlayerInput(first.name) === parsePlayerInput(second.name);
   const subject =
     first.name && second.name && !duplicate
       ? `${first.name} vs ${second.name}`
@@ -87,7 +94,8 @@ function Comparison() {
             aria-label='Game Format'
             value={mode}
             onValueChange={value => {
-              if (value !== 'all') navigate({ username, opponent, mode: value });
+              if (value !== 'all')
+                navigate({ username, opponent, mode: value });
             }}
           />
         </div>

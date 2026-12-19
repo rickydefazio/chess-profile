@@ -3,11 +3,10 @@ import type {
   RatingHistory,
   RatingPoint,
   RecentPerformance,
-  RecentPeriod,
-  RecordStats
-} from '@/types';
-import isGameType, { GAME_TYPES } from './isGameType';
-import { createStreakCounter } from './getWinStreaks';
+  GameRecord
+} from '@/types/domain';
+import { GAME_MODES, createModeMap } from './gameModes';
+import { createStreakCounter } from './createStreakCounter';
 import { DAY } from './ratingHistory';
 
 const DRAW_RESULTS = new Set([
@@ -31,15 +30,15 @@ export function classifyGame(
   normalizedUsername: string,
   timestamp: number
 ) {
-  const mode = `chess_${game.time_class}`;
-  if (!isGameType(mode) || game.rules !== 'chess' || !game.rated) return null;
-  if (!Number.isFinite(game.end_time) || game.end_time > timestamp) return null;
+  const { mode } = game;
+  if (!mode || game.rules !== 'chess' || !game.rated) return null;
+  if (!Number.isFinite(game.endTime) || game.endTime > timestamp) return null;
 
   const player = [game.white, game.black].find(
     player => player.username.toLowerCase() === normalizedUsername
   );
   if (!player) return null;
-  const outcome: 'win' | 'draw' | 'loss' | null =
+  const outcome: keyof GameRecord | null =
     player.result === 'win'
       ? 'win'
       : DRAW_RESULTS.has(player.result)
@@ -50,23 +49,12 @@ export function classifyGame(
   return outcome ? { mode, player, outcome } : null;
 }
 
-const emptyRecords = (): RecordStats => ({
-  chess_rapid: { record: { win: 0, loss: 0, draw: 0 } },
-  chess_blitz: { record: { win: 0, loss: 0, draw: 0 } },
-  chess_bullet: { record: { win: 0, loss: 0, draw: 0 } }
-});
+const emptyRecords = () =>
+  createModeMap(() => ({ record: { win: 0, loss: 0, draw: 0 } }));
 
 export function createPerformanceSummary(username: string, timestamp: number) {
-  const ratings: RatingHistory = {
-    chess_rapid: [],
-    chess_blitz: [],
-    chess_bullet: []
-  };
-  const daily = {
-    chess_rapid: new Map<number, RatingPoint>(),
-    chess_blitz: new Map<number, RatingPoint>(),
-    chess_bullet: new Map<number, RatingPoint>()
-  };
+  const ratings: RatingHistory = createModeMap(() => []);
+  const daily = createModeMap(() => new Map<number, RatingPoint>());
   const cutoff = timestamp - 7 * DAY;
   const periods = {
     '7': emptyRecords(),
@@ -90,7 +78,7 @@ export function createPerformanceSummary(username: string, timestamp: number) {
         Number.isFinite(player.rating) &&
         player.rating > 0
       ) {
-        const point = { time: game.end_time, rating: player.rating };
+        const point = { time: game.endTime, rating: player.rating };
         if (point.time >= cutoff) {
           ratings[mode].push(point);
         } else {
@@ -103,17 +91,17 @@ export function createPerformanceSummary(username: string, timestamp: number) {
         }
       }
 
-      for (const period of ['7', '30', '90', '365'] as RecentPeriod[]) {
+      for (const period of ['7', '30', '90', '365'] as const) {
         // Rolling periods use completed games, inclusive of the exact cutoff.
-        if (game.end_time >= timestamp - Number(period) * DAY) {
-          periods[period][mode]!.record[outcome]++;
+        if (game.endTime >= timestamp - Number(period) * DAY) {
+          periods[period][mode].record[outcome]++;
         }
       }
     }
   }
 
   function finish(): RecentPerformance {
-    for (const mode of GAME_TYPES) {
+    for (const mode of GAME_MODES) {
       ratings[mode] = [...daily[mode].values(), ...ratings[mode]].sort(
         (a, b) => a.time - b.time
       );

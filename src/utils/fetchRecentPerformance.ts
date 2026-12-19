@@ -3,7 +3,7 @@ import { createPerformanceSummary } from './calculateRecentPerformance';
 import { UpstreamError } from '@/server/upstream';
 import monthlyArchive, { archiveIndex } from './monthlyArchive';
 
-export default async function getRecentPerformance(
+export default async function fetchRecentPerformance(
   username: string,
   before?: string,
   recoverMissing = false,

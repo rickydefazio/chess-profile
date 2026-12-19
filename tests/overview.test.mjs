@@ -273,9 +273,9 @@ test('Puzzles shows the peak rating and best Rush run independently of game hist
       highest: { rating: 1937, date: Date.UTC(2026, 11, 9) / 1000 },
       lowest: { rating: 1486 }
     },
-    puzzle_rush: {
-      best: { score: 28, total_attempts: 31 },
-      daily: { score: 20, total_attempts: 22 }
+    puzzleRush: {
+      best: { score: 28, totalAttempts: 31 },
+      daily: { score: 20, totalAttempts: 22 }
     }
   });
   assert.match(html, />Puzzles<.*Highest Rated.*>1,937<.*Dec 9, 2026/);
@@ -286,7 +286,7 @@ test('Puzzles shows the peak rating and best Rush run independently of game hist
 test('Puzzles distinguishes missing records from a zero score', () => {
   const empty = renderPuzzles({});
   assert.equal(empty.match(/>—</g)?.length, 2);
-  const partial = renderPuzzles({ puzzle_rush: { best: { score: 0 } } });
+  const partial = renderPuzzles({ puzzleRush: { best: { score: 0 } } });
   assert.match(partial, /Highest Rated.*>—<.*Best Puzzle Rush.*>0</);
   assert.doesNotMatch(partial, /Attempts|Invalid Date/);
 });
@@ -522,8 +522,8 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
 
 test('CopyProfileLinkButton copies the full URL including mode and period query params', async () => {
   const copied = [];
-  const prevWindow = globalThis.window;
-  const prevNavigator = globalThis.navigator;
+  const prevWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const prevNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
     value: { location: { origin: 'https://chess.example' } }
@@ -560,14 +560,10 @@ test('CopyProfileLinkButton copies the full URL including mode and period query 
       'https://chess.example/?username=example&mode=blitz&period=30'
     ]);
   } finally {
-    Object.defineProperty(globalThis, 'window', {
-      configurable: true,
-      value: prevWindow
-    });
-    Object.defineProperty(globalThis, 'navigator', {
-      configurable: true,
-      value: prevNavigator
-    });
+    if (prevWindow) Object.defineProperty(globalThis, 'window', prevWindow);
+    else delete globalThis.window;
+    if (prevNavigator) Object.defineProperty(globalThis, 'navigator', prevNavigator);
+    else delete globalThis.navigator;
   }
 });
 
@@ -585,7 +581,7 @@ test('ProfileHeader shows Member Since next to Last Online when joined is presen
     name: 'Hikaru Nakamura',
     url: 'https://www.chess.com/member/hikaru',
     location: 'Sunrise, Florida',
-    last_online: Date.UTC(2026, 11, 14, 12, 0, 0) / 1000,
+    lastOnline: Date.UTC(2026, 11, 14, 12, 0, 0) / 1000,
     joined: Date.UTC(2014, 0, 15, 12, 0, 0) / 1000
   });
   assert.match(html, /<time[^>]*capitalize[^>]*>.*Last Online .*Member Since Jan 2014/);

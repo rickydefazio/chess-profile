@@ -1,14 +1,11 @@
+import type { PlayerData } from '@/types/domain';
 import { useEffect, useRef, useState } from 'react';
-import cleanUsername from '@/utils/cleanUsername';
+import normalizeUsername from '@/utils/normalizeUsername';
 import { CircleAlert, History, SearchIcon, X } from 'lucide-react';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/router';
-import {
-  fetchProfile,
-  profileErrorMessage,
-  type ProfileResponse
-} from '@/utils/playerRequests';
+import { fetchProfile, profileErrorMessage } from '@/utils/playerRequests';
 import {
   clearRecentPlayers,
   readRecentPlayers,
@@ -25,7 +22,7 @@ interface UsernameSearchProps {
 }
 
 interface SearchProps extends UsernameSearchProps {
-  setPlayer: (player: ProfileResponse) => void;
+  setPlayer: (player: PlayerData) => void;
   setProfileError: (message: string) => void;
 }
 
@@ -68,7 +65,7 @@ export function UsernameSearch({
 }: UsernameSearchProps) {
   const router = useRouter();
   const [username, setUsername] = useState(selectedUsername);
-  const showError = !!error && cleanUsername(username) === selectedUsername;
+  const showError = !!error && normalizeUsername(username) === selectedUsername;
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -82,7 +79,7 @@ export function UsernameSearch({
   };
 
   const search = async (value: string) => {
-    const cleanedUsername = cleanUsername(value);
+    const cleanedUsername = normalizeUsername(value);
     if (!cleanedUsername || isLoading || !router.isReady) return;
 
     rememberPlayer(cleanedUsername);

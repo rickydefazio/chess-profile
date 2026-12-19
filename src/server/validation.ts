@@ -1,84 +1,50 @@
-import type {
-  PlayerDocument,
-  GameMode,
-  Profile,
-  Stats,
-  RecentPerformance
-} from '@/types';
-import withinTimeFrame from '@/utils/withinTimeFrame';
-import isGameType, { GAME_TYPES } from '@/utils/isGameType';
-import { hasRatings } from '@/utils/getRatingPages';
+import type { ChessGame } from '@/types/chessCom';
+import type { PlayerDocument } from '@/types/firestore';
+import isCacheFresh from '@/utils/isCacheFresh';
+import { validProfileResponse } from '@/utils/profileData';
+import {
+  isCount,
+  isObject,
+  isTimestamp,
+  optionalString,
+  validPlayer
+} from '@/utils/validation';
 
-export function validProfile(profile: Profile) {
+function isGamePlayer(side: unknown) {
   return (
-    typeof profile?.username === 'string' &&
-    !!profile.username.trim() &&
-    typeof profile.url === 'string' &&
-    !!profile.url
+    validPlayer(side) && 'result' in side && typeof side.result === 'string'
   );
 }
 
-function validRecord(record?: GameMode['record']) {
-  return [record?.win, record?.loss, record?.draw].every(
-    count => typeof count === 'number' && Number.isInteger(count) && count >= 0
-  );
-}
-
-export function validStats(stats: Stats) {
+export function isChessGame(game: unknown): game is ChessGame {
   return (
-    !!stats &&
-    typeof stats === 'object' &&
-    !Array.isArray(stats) &&
-    GAME_TYPES.every(mode => {
-      const entry = stats[mode];
-      return (
-        entry === undefined ||
-        (Number.isFinite(entry?.last?.rating) && validRecord(entry?.record))
-      );
-    })
-  );
-}
-
-function validStreaks(data: RecentPerformance) {
-  return GAME_TYPES.every(mode => {
-    const streak = data.winStreaks?.[mode];
-    if (!Number.isInteger(streak?.current) || streak.current < 0) return false;
-    return streak.current === 0
-      ? streak.since === null
-      : Number.isFinite(streak.since);
-  });
-}
-
-export function validPerformance(data: RecentPerformance, historical = false) {
-  return (
-    Number.isFinite(data.timestamp) &&
-    hasRatings(data.ratings) &&
-    (historical || validStreaks(data)) &&
-    (['7', '30', '90', '365'] as const).every(period =>
-      GAME_TYPES.every(mode =>
-        validRecord(data.periods?.[period]?.[mode]?.record)
-      )
-    )
+    isObject(game) &&
+    isGamePlayer(game.white) &&
+    isGamePlayer(game.black) &&
+    typeof game.rated === 'boolean' &&
+    typeof game.rules === 'string' &&
+    typeof game.time_class === 'string' &&
+    isTimestamp(game.end_time) &&
+    optionalString(game.uuid) &&
+    optionalString(game.url) &&
+    optionalString(game.time_control) &&
+    optionalString(game.pgn) &&
+    optionalString(game.eco) &&
+    optionalString(game.opening) &&
+    (game.moves === undefined || isCount(game.moves))
   );
 }
 
 export function isFreshProfile(
-  stored: Partial<PlayerDocument>
+  stored: unknown,
+  username: string
 ): stored is PlayerDocument {
-  const { timestamp, data } = stored;
-  if (
-    timestamp === undefined ||
-    !withinTimeFrame(timestamp) ||
-    !data ||
-    data.timestamp !== timestamp ||
-    !validProfile(data.profile) ||
-    !validStats(data.stats)
-  )
-    return false;
-
-  const best = data.stats.calculatedStats?.bestRating;
   return (
-    best === null ||
-    (!!best && isGameType(best.type) && Number.isFinite(best.rating))
+    isObject(stored) &&
+    stored.username === username &&
+    typeof stored.timestamp === 'number' &&
+    isCacheFresh(stored.timestamp) &&
+    validProfileResponse(stored.data) &&
+    stored.data.timestamp === stored.timestamp
   );
 }

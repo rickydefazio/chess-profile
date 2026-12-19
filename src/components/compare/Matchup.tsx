@@ -7,13 +7,13 @@ import useCompareArchive, {
 } from '@/hooks/useCompareArchive';
 import {
   duplicateError,
-  handle,
+  parsePlayerInput,
   readComparePeriod,
   rememberComparePeriod,
   usernameError,
   type Selection
 } from '@/utils/compare';
-import formatGameTypes from '@/utils/formatGameTypes';
+import { gameModeLabel } from '@/utils/gameModes';
 import { profileErrorMessage } from '@/utils/playerRequests';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Suggestions } from './GameList';
@@ -69,7 +69,9 @@ export default function Matchup({
   confirm
 }: Props) {
   const { username, opponent, mode, error } = selection;
-  const duplicate = !!first.name && handle(first.name) === handle(second.name);
+  const duplicate =
+    !!first.name &&
+    parsePlayerInput(first.name) === parsePlayerInput(second.name);
   const required = !username
     ? 'username'
     : !opponent || duplicate
@@ -121,11 +123,11 @@ export default function Matchup({
   const other = side === 'username' ? 'opponent' : 'username';
   async function choose(value: string) {
     if (!side || busy) return;
-    const name = handle(value);
+    const name = parsePlayerInput(value);
     setDraft(value);
     if (
       !name ||
-      name === handle(players[other].name) ||
+      name === parsePlayerInput(players[other].name) ||
       name === selection[other]
     ) {
       setProblem(!name ? usernameError : duplicateError);
@@ -145,8 +147,8 @@ export default function Matchup({
           : undefined
       ]);
       if (controller.signal.aborted) return;
-      const resolved = handle(profile.profile.username);
-      if (peer && resolved === handle(peer.profile.username)) {
+      const resolved = parsePlayerInput(profile.profile.username);
+      if (peer && resolved === parsePlayerInput(peer.profile.username)) {
         setProblem(duplicateError);
         input.current?.focus();
         return;
@@ -297,9 +299,7 @@ export default function Matchup({
                 >
                   {player.rating ?? 'Unrated'}
                 </strong>
-                <span className='hidden sm:inline'>
-                  {formatGameTypes(mode)}
-                </span>
+                <span className='hidden sm:inline'>{gameModeLabel(mode)}</span>
               </>
             )}
           </div>

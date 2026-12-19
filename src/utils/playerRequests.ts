@@ -1,5 +1,16 @@
-import { ARCHIVE_VERSION } from '@/types';
-import type { HistoryResponse, Profile, StatsWithCalculated } from '@/types';
+import { ARCHIVE_VERSION } from './archivePolicy';
+import type { HistoryResult } from '@/types/api';
+import type { HistoryGame, PlayerData } from '@/types/domain';
+import { parseProfileResponse } from './profileData';
+import { isGameMode } from './gameModes';
+import {
+  isCount,
+  isLiveGameUrl,
+  isObject,
+  isTimestamp,
+  optionalString,
+  validPlayer
+} from './validation';
 
 class ProfileRequestError extends Error {}
 
@@ -9,16 +20,10 @@ export function profileErrorMessage(error: unknown) {
     : 'Profile unavailable. Please try again.';
 }
 
-export interface ProfileResponse {
-  profile: Profile;
-  stats: StatsWithCalculated;
-  timestamp: number;
-}
-
 export async function fetchProfile(
   username: string,
   signal?: AbortSignal
-): Promise<ProfileResponse> {
+): Promise<PlayerData> {
   const response = await fetch(
     '/api/profile?' + new URLSearchParams({ username }),
     { signal }
@@ -31,7 +36,7 @@ export async function fetchProfile(
         : 'Profile unavailable. Please try again.'
     );
   }
-  return response.json();
+  return parseProfileResponse(await response.json());
 }
 
 export function archiveUrl(username: string, month: string) {
@@ -41,16 +46,41 @@ export function archiveUrl(username: string, month: string) {
   );
 }
 
+function isHistoryGame(game: unknown): game is HistoryGame {
+  return (
+    isObject(game) &&
+    typeof game.id === 'string' &&
+    isTimestamp(game.timestamp) &&
+    isCount(game.day) &&
+    game.day >= 1 &&
+    game.day <= 31 &&
+    isGameMode(game.mode) &&
+    (game.color === 'white' || game.color === 'black') &&
+    (game.outcome === 'win' ||
+      game.outcome === 'loss' ||
+      game.outcome === 'draw') &&
+    validPlayer(game.white) &&
+    validPlayer(game.black) &&
+    (game.url === undefined || isLiveGameUrl(game.url)) &&
+    optionalString(game.timeControl) &&
+    optionalString(game.opening) &&
+    optionalString(game.finish) &&
+    (game.moves === undefined || isCount(game.moves))
+  );
+}
+
 export async function fetchArchive(
   url: string,
   signal: AbortSignal
-): Promise<HistoryResponse> {
+): Promise<HistoryResult> {
   const res = await fetch(url, { signal });
-  const data = await res.json();
-  if (!res.ok && typeof data?.message === 'string' && data.message)
+  const data: unknown = await res.json();
+  if (!isObject(data)) throw new Error('Invalid game history response');
+  if (!res.ok && typeof data.message === 'string' && data.message)
     return { error: data.message };
   if ('error' in data && typeof data.error === 'string' && data.error)
-    return data;
-  if (res.ok && 'games' in data && Array.isArray(data.games)) return data;
+    return { error: data.error };
+  if (res.ok && Array.isArray(data.games) && data.games.every(isHistoryGame))
+    return { games: data.games };
   throw new Error('Invalid game history response');
 }

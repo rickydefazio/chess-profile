@@ -3,15 +3,18 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import useRecentPerformance from '@/hooks/useRecentPerformance';
 import type {
+  PlayerData,
+  GameModeStats,
   GameMode,
-  GameType,
-  IWinStreak,
+  WinStreak,
   RecordStats,
   TimePeriod
-} from '@/types';
-import { calculatePerformance, getPeakRating } from '@/utils/calculateStats';
-import formatGameTypes from '@/utils/formatGameTypes';
-import isGameType, { GAME_TYPES } from '@/utils/isGameType';
+} from '@/types/domain';
+import {
+  calculatePerformance,
+  highestPeakRating
+} from '@/utils/calculateStats';
+import { gameModeLabel, isGameMode, GAME_MODES } from '@/utils/gameModes';
 import {
   defaultPeriod,
   FORMAT_NOTE,
@@ -19,7 +22,6 @@ import {
   overviewSelection,
   overviewUrl
 } from '@/utils/overview';
-import type { ProfileResponse } from '@/utils/playerRequests';
 import { DAY } from '@/utils/ratingHistory';
 import {
   CalendarDays,
@@ -42,10 +44,10 @@ import ProfileHeader from './ProfileHeader';
 import ProfileSkeleton, { ChartSkeleton } from './ProfileSkeleton';
 import { Skeleton } from './ui/skeleton';
 
-function formatPeak(best: GameMode['best'] | null, mode?: GameType) {
+function formatPeak(best: GameModeStats['best'] | null, mode?: GameMode) {
   if (best?.rating == null) return 'No Peak Recorded';
   const peak = mode
-    ? formatGameTypes(mode)
+    ? gameModeLabel(mode)
     : `Peak ${best.rating.toLocaleString('en-US')}`;
   if (!best.date) return peak;
   const date = new Date(best.date * 1000);
@@ -61,7 +63,7 @@ function formatPeak(best: GameMode['best'] | null, mode?: GameType) {
 const ordinals = new Intl.PluralRules('en-US', { type: 'ordinal' });
 const suffixes: Record<string, string> = { one: 'st', two: 'nd', few: 'rd' };
 
-function formatStreakStart(streak?: IWinStreak | null) {
+function formatStreakStart(streak?: WinStreak | null) {
   if (!streak) return 'Unavailable';
   if (streak.current === 0) return 'No Active Streak';
   if (!streak.since) return;
@@ -131,7 +133,7 @@ export default function ProfileCard({
   player
 }: {
   username: string;
-  player?: ProfileResponse;
+  player?: PlayerData;
 }) {
   const router = useRouter();
   const selection = overviewSelection(router.query);
@@ -149,7 +151,7 @@ export default function ProfileCard({
   } = useRecentPerformance(
     { username, joined: player?.profile.joined },
     !!player &&
-      isGameType(selectedMode) &&
+      isGameMode(selectedMode) &&
       (automatic
         ? data => defaultPeriod(selectedMode, data.periods['365']) === 'all'
         : selection.period === 'all'),
@@ -235,8 +237,8 @@ export default function ProfileCard({
 
   if (selectedMode === 'puzzles') {
     const highest = stats.tactics?.highest;
-    const best = stats.puzzle_rush?.best;
-    const attempts = best?.total_attempts;
+    const best = stats.puzzleRush?.best;
+    const attempts = best?.totalAttempts;
     return (
       <div className='space-y-3 sm:space-y-5'>
         {header}
@@ -289,7 +291,7 @@ export default function ProfileCard({
     : null;
   const modeStats = selectedMode === 'all' ? undefined : stats[selectedMode];
   const rating = modeStats?.last.rating;
-  const peak = selectedMode === 'all' ? getPeakRating(stats) : null;
+  const peak = selectedMode === 'all' ? highestPeakRating(stats) : null;
   const loadingStreak = !recentPerformance && !historyError;
   const winStreak =
     selectedMode === 'all'
@@ -314,9 +316,7 @@ export default function ProfileCard({
             />
             <Metric
               label='Top Format'
-              value={
-                bestRating ? (formatGameTypes(bestRating.type) ?? '—') : '—'
-              }
+              value={bestRating ? gameModeLabel(bestRating.type) : '—'}
               detail={
                 bestRating
                   ? `Current Rating ${bestRating.rating.toLocaleString('en-US')}`
@@ -414,7 +414,7 @@ export default function ProfileCard({
                 Choose a format to see your rating journey.
               </p>
               <div className='flex flex-wrap justify-center gap-2'>
-                {GAME_TYPES.map(mode => {
+                {GAME_MODES.map(mode => {
                   const Icon = modeIcons[mode];
                   return (
                     <Button
@@ -426,7 +426,7 @@ export default function ProfileCard({
                       onClick={() => navigate(mode, selectedPeriod)}
                     >
                       <Icon className='max-[380px]:hidden' />
-                      {formatGameTypes(mode)}
+                      {gameModeLabel(mode)}
                     </Button>
                   );
                 })}

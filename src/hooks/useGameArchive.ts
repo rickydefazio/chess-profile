@@ -1,12 +1,12 @@
 import { archiveUrl, fetchArchive } from '@/utils/playerRequests';
 import { useState, useEffect } from 'react';
-import type { HistoryResponse } from '@/types';
+import type { HistoryResult } from '@/types/api';
 
 export default function useGameArchive(username: string, month: string | null) {
   const url = month ? archiveUrl(username, month) : null;
   const [response, setResponse] = useState<{
     url: string;
-    data: HistoryResponse;
+    data: HistoryResult;
   }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {

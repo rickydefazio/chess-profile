@@ -1,6 +1,8 @@
-import type { ArchivedGame } from '@/types';
+import { parseGameMode } from './gameModes';
+import type { ChessGame } from '@/types/chessCom';
+import type { ArchivedGame } from '@/types/domain';
 
-export function gameDetails(game: ArchivedGame) {
+function gameDetails(game: ChessGame) {
   if (!game.pgn && !game.eco)
     return { opening: game.opening, moves: game.moves };
   const pgn = game.pgn ?? '';
@@ -22,13 +24,13 @@ function side({ username, rating, result }: ArchivedGame['white']) {
 }
 
 // Keep only what the three archive consumers use, including History's PGN fields.
-export function compactGame(game: ArchivedGame): ArchivedGame {
+export function compactGame(game: ChessGame): ArchivedGame {
   return {
     uuid: game.uuid,
     url: game.url,
-    time_control: game.time_control,
-    end_time: game.end_time,
-    time_class: game.time_class,
+    timeControl: game.time_control,
+    endTime: game.end_time,
+    mode: parseGameMode(game.time_class) ?? null,
     rules: game.rules,
     rated: game.rated,
     white: side(game.white),

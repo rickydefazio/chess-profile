@@ -1,17 +1,23 @@
 import { DateTime } from 'luxon';
-import type { RatingHistory, RatingPage, RecentPerformance } from '@/types';
-import { GAME_TYPES } from './isGameType';
+import type {
+  RatingHistory,
+  RatingPage,
+  RecentPerformance
+} from '@/types/domain';
+import { isObject, isTimestamp } from './validation';
+import { GAME_MODES } from './gameModes';
 import { dailyRatings } from './ratingHistory';
 
 export const ARCHIVE_MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
-export function hasRatings(ratings?: RatingHistory): ratings is RatingHistory {
-  return GAME_TYPES.every(mode => {
-    const points = ratings?.[mode];
+export function hasRatings(ratings: unknown): ratings is RatingHistory {
+  if (!isObject(ratings)) return false;
+  return GAME_MODES.every(mode => {
+    const points = ratings[mode];
     return (
       Array.isArray(points) &&
       points.every(
-        point => Number.isFinite(point?.time) && Number.isFinite(point?.rating)
+        point => isTimestamp(point?.time) && Number.isFinite(point?.rating)
       )
     );
   });
@@ -42,7 +48,7 @@ export function archiveRecentYear(
     return;
 
   const ratings = { ...recent.ratings };
-  for (const mode of GAME_TYPES) {
+  for (const mode of GAME_MODES) {
     ratings[mode] = dailyRatings(
       ratings[mode].filter(point => point.time < end.toSeconds())
     );
@@ -88,7 +94,7 @@ export default function getRatingPages(
 
     const ratings = { ...page.ratings };
     const end = cursor.toSeconds();
-    for (const mode of GAME_TYPES) {
+    for (const mode of GAME_MODES) {
       ratings[mode] = ratings[mode].filter(point => point.time < end);
     }
     history.push({ before: page.before, ratings });

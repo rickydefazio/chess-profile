@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { Profile } from '@/types';
+import type { PlayerProfile } from '@/types/domain';
 import { overviewUrl } from '@/utils/overview';
 import { ArrowUpRight, CalendarDays, Clock3, MapPin } from 'lucide-react';
 import { DateTime } from 'luxon';
@@ -12,12 +12,12 @@ export default function ProfileHeader({
   profile,
   shareUrl
 }: {
-  profile: Profile;
+  profile: PlayerProfile;
   shareUrl?: string;
 }) {
-  const { avatar, name, username, title, location, last_online, joined, url } =
+  const { avatar, name, username, title, location, lastOnline, joined, url } =
     profile;
-  const lastSeen = last_online ? DateTime.fromSeconds(last_online) : null;
+  const lastSeen = lastOnline ? DateTime.fromSeconds(lastOnline) : null;
   const memberSince = joined ? DateTime.fromSeconds(joined) : null;
 
   return (

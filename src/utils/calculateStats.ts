@@ -1,12 +1,12 @@
-import type { BestRating, Stats, RecordStats } from '@/types';
-import { GAME_TYPES } from './isGameType';
+import type { ModeRating, StatsByMode, RecordStats } from '@/types/domain';
+import { GAME_MODES } from './gameModes';
 
 export function calculateRecords(stats: RecordStats) {
   let wins = 0;
   let losses = 0;
   let draws = 0;
 
-  for (const key of GAME_TYPES) {
+  for (const key of GAME_MODES) {
     wins += stats[key]?.record.win ?? 0;
     losses += stats[key]?.record.loss ?? 0;
     draws += stats[key]?.record.draw ?? 0;
@@ -23,10 +23,10 @@ export function calculatePerformance(stats: RecordStats) {
   return { ...records, totalGames, winPercentage };
 }
 
-export function getBestRating(stats: Stats): BestRating | null {
-  let bestRating: BestRating | null = null;
+export function highestCurrentRating(stats: StatsByMode): ModeRating | null {
+  let bestRating: ModeRating | null = null;
 
-  for (const type of GAME_TYPES) {
+  for (const type of GAME_MODES) {
     const rating = stats[type]?.last.rating;
     if (rating == null) continue;
     if (bestRating === null || rating > bestRating.rating) {
@@ -37,9 +37,9 @@ export function getBestRating(stats: Stats): BestRating | null {
   return bestRating;
 }
 
-export function getPeakRating(stats: Stats) {
-  let peak: (BestRating & { date?: number }) | null = null;
-  for (const type of GAME_TYPES) {
+export function highestPeakRating(stats: StatsByMode) {
+  let peak: (ModeRating & { date?: number }) | null = null;
+  for (const type of GAME_MODES) {
     const best = stats[type]?.best;
     if (best?.rating == null || !Number.isFinite(best.rating)) continue;
     if (!peak || best.rating > peak.rating) {
@@ -49,9 +49,9 @@ export function getPeakRating(stats: Stats) {
   return peak;
 }
 
-export default function calculateStats(stats: Stats) {
+export default function calculateStats(stats: StatsByMode) {
   const records = calculateRecords(stats);
-  const bestRating = getBestRating(stats);
+  const bestRating = highestCurrentRating(stats);
 
   return { records, bestRating };
 }
