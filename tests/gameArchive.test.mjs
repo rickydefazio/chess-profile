@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { loadTs, responseRecorder } from './helpers.mjs';
 
 const { archiveGames } = loadTs('src/utils/gameArchive.ts');
+const { compactGame } = loadTs('src/utils/gameDetails.ts');
 const month = '2026-11';
 const start = Date.UTC(2026, 10, 1) / 1000;
 const end = Date.UTC(2026, 11, 1) / 1000;
@@ -15,7 +16,7 @@ const game = {
   white: { username: 'Example', rating: 1510, result: 'win' },
   black: { username: 'Rival', rating: 1540, result: 'resigned' }
 };
-const parse = overrides => archiveGames([{ ...game, ...overrides }], 'EXample', month, end)[0];
+const parse = overrides => archiveGames([compactGame({ ...game, ...overrides })], 'EXample', month, end)[0];
 
 test('archive keeps both colors and UTC boundary days, newest first', () => {
   const records = archiveGames(
@@ -25,7 +26,7 @@ test('archive keeps both colors and UTC boundary days, newest first', () => {
       { ...game, end_time: end },
       { ...game, end_time: end - 1, time_class: 'rapid', white: game.black, black: game.white },
       { ...game, end_time: start + 86400, time_class: 'bullet' }
-    ],
+    ].map(compactGame),
     'eXample',
     month,
     end
@@ -56,7 +57,7 @@ test('archive omits ineligible, incomplete, unknown and unrelated games', () => 
   ];
   assert.deepEqual(
     archiveGames(
-      invalid.map(fields => ({ ...game, ...fields })),
+      invalid.map(fields => compactGame({ ...game, ...fields })),
       'example',
       month,
       start
@@ -147,13 +148,13 @@ test('IDs prefer UUID, then a Chess.com live game URL, then a stable composite',
 
 function archiveRequest(...responses) {
   const calls = [];
-  const { getGameArchive } = loadTs('src/utils/gameArchive.ts', {
+  const { fetchGameArchive } = loadTs('src/utils/gameArchive.ts', {
     '@/utils/fetchWithRetry': async url => {
       calls.push(url);
       return responses.shift() ?? new Response(null, { status: 503 });
     }
   });
-  return { calls, load: async () => (await getGameArchive('example', month))?.games ?? null };
+  return { calls, load: async () => (await fetchGameArchive('example', month))?.games ?? null };
 }
 
 test('only a verified absent month is empty, and missing players stay distinct', async () => {
@@ -217,7 +218,7 @@ test('retry returns a successful response after a transient rate limit', async t
   assert.equal(fetch.mock.callCount(), 2);
 });
 
-function historyApi(t, getGameArchive) {
+function historyApi(t, fetchGameArchive) {
   t.mock.timers.enable({ apis: ['Date'], now: start * 1000 });
   const handler = loadTs('src/pages/api/history.ts', {
     '@/utils/fetchWithRetry': async url => {
@@ -225,7 +226,7 @@ function historyApi(t, getGameArchive) {
       const match = url.match(/player\/([^/]+)\/games\/(\d{4})\/(\d{2})$/);
       if (!match) return new Response(null, { status: 404 });
       const [, username, year, number] = match;
-      const games = await getGameArchive(username, year + '-' + number);
+      const games = await fetchGameArchive(username, year + '-' + number);
       if (!games) return new Response(null, { status: 404 });
       return Response.json({ games: games.map(({ id }) => ({
         ...game,
@@ -294,7 +295,7 @@ test('history API normalizes names and expires each player and month independent
   const calls = [];
   const request = historyApi(t, async (username, month) => {
     calls.push([username, month]);
-    return [{ id: calls.length }];
+    return [{ id: String(calls.length) }];
   });
   const past = { ...query, month: '2026-10' };
   const current = await request({ ...query, username: ' EXAMPLE ' });
@@ -306,10 +307,10 @@ test('history API normalizes names and expires each player and month independent
   assert.deepEqual(hit.body, current.body);
   assert.equal(hit.headers['Cache-Control'], 'private, max-age=1');
   t.mock.timers.tick(1000);
-  assert.equal((await request(query)).body.games[0].id, 4);
+  assert.equal((await request(query)).body.games[0].id, '4');
   assert.equal((await request(past)).headers['Cache-Control'], 'private, max-age=86100');
   t.mock.timers.tick(86100000);
-  assert.equal((await request(past)).body.games[0].id, 5);
+  assert.equal((await request(past)).body.games[0].id, '5');
   assert.deepEqual(calls, [
     ['example', month],
     ['example', past.month],

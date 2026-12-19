@@ -1,4 +1,4 @@
-import cleanUsername from '@/utils/cleanUsername';
+import normalizeUsername from '@/utils/normalizeUsername';
 import { useRouter } from 'next/router';
 import { useSyncExternalStore } from 'react';
 
@@ -14,5 +14,5 @@ export default function useRouteUsername() {
     () => false
   );
   if (!ready) return null;
-  return typeof query.username === 'string' ? cleanUsername(query.username) : '';
+  return typeof query.username === 'string' ? normalizeUsername(query.username) : '';
 }

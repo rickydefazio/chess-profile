@@ -3,10 +3,10 @@ import type {
   RecentPeriod,
   RecordStats,
   TimePeriod
-} from '@/types';
-import cleanUsername from './cleanUsername';
+} from '@/types/domain';
+import normalizeUsername from './normalizeUsername';
 import { calculatePerformance } from './calculateStats';
-import { GAME_TYPES } from './isGameType';
+import { parseGameMode, isGameMode, gameModeSlug } from './gameModes';
 
 export const FORMAT_NOTE =
   'Ratings and win streak are independent of the date filter.';
@@ -27,13 +27,11 @@ export function overviewSelection(query: Record<string, unknown>): {
   period: TimePeriod;
 } {
   const username =
-    typeof query.username === 'string' ? cleanUsername(query.username) : '';
+    typeof query.username === 'string' ? normalizeUsername(query.username) : '';
   const rawMode =
     typeof query.mode === 'string' ? query.mode.toLowerCase() : '';
   const mode: OverviewMode =
-    rawMode === 'puzzles'
-      ? 'puzzles'
-      : (GAME_TYPES.find(type => type.slice(6) === rawMode) ?? 'all');
+    rawMode === 'puzzles' ? 'puzzles' : (parseGameMode(rawMode) ?? 'all');
   const rawPeriod = typeof query.period === 'string' ? query.period : '';
   const period: TimePeriod =
     mode === 'puzzles'
@@ -56,12 +54,12 @@ export function overviewUrl(
   mode?: OverviewMode,
   period: TimePeriod = 'all'
 ) {
-  const name = cleanUsername(username);
+  const name = normalizeUsername(username);
   if (!name) return '/';
   const params = new URLSearchParams({ username: name });
   // A username alone requests automatic filters. Keep explicit All + All Time distinct.
   if (mode && (mode !== 'all' || period === 'all'))
-    params.set('mode', mode.startsWith('chess_') ? mode.slice(6) : mode);
+    params.set('mode', isGameMode(mode) ? gameModeSlug(mode) : mode);
   if (mode !== 'puzzles' && period !== 'all') params.set('period', period);
   return '/?' + params;
 }

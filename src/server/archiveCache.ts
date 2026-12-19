@@ -1,4 +1,6 @@
-import { ARCHIVE_CACHE_LIMIT, type ArchivedGame } from '@/types';
+import { ARCHIVE_CACHE_LIMIT } from '@/utils/archivePolicy';
+import type { ChessGame } from '@/types/chessCom';
+import type { ArchivedGame } from '@/types/domain';
 import { compactGame } from '@/utils/gameDetails';
 import { lookupDeadline } from './requestLimits';
 
@@ -43,7 +45,7 @@ function waitForMonth(pending: Promise<Month | null>) {
 export async function cachedMonth(
   key: string,
   month: string,
-  load: () => Promise<ArchivedGame[] | null>,
+  load: () => Promise<ChessGame[] | null>,
   listed = false
 ): Promise<Month | null> {
   const hit = cache.entries.get(key);

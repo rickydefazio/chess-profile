@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DateTime } from 'luxon';
-import { ARCHIVE_VERSION, PERFORMANCE_VERSION } from '@/types';
-import type { OverviewPerformance, PlayerPerformance, Profile } from '@/types';
-import cleanUsername from '@/utils/cleanUsername';
+import { ARCHIVE_VERSION, PERFORMANCE_VERSION } from '@/utils/archivePolicy';
+import { parseOverviewPerformance } from '@/utils/performanceData';
+import type { OverviewPerformance } from '@/types/api';
+import type { PlayerPerformance, PlayerProfile } from '@/types/domain';
+import normalizeUsername from '@/utils/normalizeUsername';
 import getRatingPages, { hasRatings } from '@/utils/getRatingPages';
 
 export default function useRecentPerformance(
-  profile: Pick<Profile, 'username' | 'joined'>,
+  profile: Pick<PlayerProfile, 'username' | 'joined'>,
   loadOlder: boolean | ((data: PlayerPerformance) => boolean),
   enabled = true
 ) {
-  const username = cleanUsername(profile.username);
+  const username = normalizeUsername(profile.username);
   const { joined } = profile;
   const [result, setResult] = useState<OverviewPerformance>();
   const [error, setError] = useState(false);
@@ -55,7 +57,7 @@ export default function useRecentPerformance(
           response = await fetch(`/api/performance?${query}`, { signal });
         }
         if (!response.ok) throw new Error('Unable to load game history');
-        const body = await response.json();
+        const body: unknown = await response.json();
         if (controller.signal.aborted) return;
 
         if (result && before) {
@@ -66,7 +68,7 @@ export default function useRecentPerformance(
             saved: [...result.saved, { before, ratings: body }]
           });
         } else {
-          setResult({ saved: [], ...body });
+          setResult(parseOverviewPerformance(body));
         }
       } catch (error) {
         if (!controller.signal.aborted) {

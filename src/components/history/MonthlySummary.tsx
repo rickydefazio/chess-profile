@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { BookOpen, TrendingUp, Users } from 'lucide-react';
-import type { HistoryGame } from '@/types';
-import formatGameTypes from '@/utils/formatGameTypes';
+import type { HistoryGame } from '@/types/domain';
+import { gameModeLabel } from '@/utils/gameModes';
 import { gameCount, monthlySummary } from '@/utils/history';
 import { Skeleton } from '@/components/ui/skeleton';
 import { colors } from './Activity';
@@ -48,7 +48,7 @@ export default function MonthlySummary({
           )}
           {ratings.map(({ mode, change, pending }) => (
             <span key={mode} className='md:flex md:justify-between'>
-              {formatGameTypes(mode)}{' '}
+              {gameModeLabel(mode)}{' '}
               {pending ? (
                 <Skeleton className='inline-block h-4 w-7 align-middle' />
               ) : (

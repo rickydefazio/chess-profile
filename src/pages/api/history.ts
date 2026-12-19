@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import type { HistoryGame } from '@/types';
+import type { HistoryResponse } from '@/types/api';
 import { withRequestLimits } from '@/server/requestLimits';
 import {
   isArchiveMonth,
@@ -8,13 +8,13 @@ import {
   sendUpstreamError,
   type ApiError
 } from '@/server/api';
-import { getGameArchive } from '@/utils/gameArchive';
+import { fetchGameArchive } from '@/utils/gameArchive';
 
 export const config = { maxDuration: 60 };
 
 async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<{ games: HistoryGame[] } | ApiError>
+  res: NextApiResponse<HistoryResponse | ApiError>
 ) {
   const username = readUsername(req, res);
   if (!username) return;
@@ -23,7 +23,7 @@ async function handler(
   if (!isArchiveMonth(month, current)) return sendError(res, 'INVALID_MONTH');
 
   try {
-    const entry = await getGameArchive(username, month);
+    const entry = await fetchGameArchive(username, month);
     if (!entry) return sendError(res, 'PLAYER_NOT_FOUND');
     const ttl = Math.max(0, Math.floor((entry.expires - Date.now()) / 1000));
     res.setHeader('Cache-Control', `private, max-age=${ttl}`);

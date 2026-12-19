@@ -1,4 +1,4 @@
-import cleanUsername from './cleanUsername';
+import normalizeUsername from './normalizeUsername';
 
 const key = 'chess-profile:recent-players';
 const limit = 5;
@@ -11,7 +11,7 @@ export function readRecentPlayers(): string[] {
     const players = new Set<string>();
     for (const value of stored) {
       if (typeof value !== 'string') continue;
-      const username = cleanUsername(value);
+      const username = normalizeUsername(value);
       if (username) players.add(username);
       if (players.size === limit) break;
     }

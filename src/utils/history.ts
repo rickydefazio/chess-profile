@@ -1,10 +1,10 @@
-import type { HistoryGame, GameType } from '@/types';
+import type { HistoryGame, GameMode } from '@/types/domain';
 import type { ParsedUrlQuery } from 'node:querystring';
 import { ARCHIVE_MONTH } from './getRatingPages';
-import { GAME_TYPES } from './isGameType';
+import { GAME_MODES, parseGameMode, gameModeSlug } from './gameModes';
 
 export type Filters = {
-  mode: GameType | 'all';
+  mode: GameMode | 'all';
   color: HistoryGame['color'] | 'all';
   term: string;
   result: HistoryGame['outcome'] | 'all';
@@ -27,7 +27,7 @@ export function historySelection(query: ParsedUrlQuery, current: string) {
       typeof month === 'string' && ARCHIVE_MONTH.test(month) && month <= current
         ? month
         : current,
-    mode: GAME_TYPES.find(type => type.slice(6) === slug) ?? defaults.mode
+    mode: parseGameMode(slug) ?? defaults.mode
   };
 }
 
@@ -38,7 +38,7 @@ export function historyQuery(
 ) {
   const next: ParsedUrlQuery = { ...query, month };
   if (mode === 'all') delete next.mode;
-  else next.mode = mode.slice(6);
+  else next.mode = gameModeSlug(mode);
   return next;
 }
 
@@ -142,7 +142,7 @@ function playerRating(game: HistoryGame) {
 }
 
 // Archives are newest first, so the first finite rating is the latest one.
-function latestRating(games: HistoryGame[], mode: GameType) {
+function latestRating(games: HistoryGame[], mode: GameMode) {
   for (const game of games) {
     if (game.mode !== mode) continue;
     const rating = playerRating(game);
@@ -153,7 +153,7 @@ function latestRating(games: HistoryGame[], mode: GameType) {
 export function needsPriorMonth(games: HistoryGame[], day: number | null) {
   // The full month always needs the previous month when any format has a rating.
   if (day === null) return games.some(game => playerRating(game) !== undefined);
-  const modes = new Set<GameType>();
+  const modes = new Set<GameMode>();
   for (const game of games) {
     if (game.day === day && playerRating(game) !== undefined) modes.add(game.mode);
   }
@@ -170,7 +170,7 @@ export function monthlySummary(
   games: HistoryGame[],
   baseline?: { games: HistoryGame[]; pending: boolean }
 ) {
-  const ratings = GAME_TYPES.map(mode => {
+  const ratings = GAME_MODES.map(mode => {
     // Archives are newest first, so the first finite rating is the last one
     // held in this period. The change runs from the rating still held at the
     // end of the previous period. For a day, that baseline is earlier games

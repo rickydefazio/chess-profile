@@ -1,15 +1,14 @@
 import { modeIcons } from '@/components/ModeSelector';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ComparePlayer } from '@/hooks/useCompareProfile';
-import type { GameType } from '@/types';
+import type { GameMode } from '@/types/domain';
 import { calculatePerformance } from '@/utils/calculateStats';
 import { validRating } from '@/utils/compare';
-import formatGameTypes from '@/utils/formatGameTypes';
-import { GAME_TYPES } from '@/utils/isGameType';
+import { gameModeLabel, GAME_MODES } from '@/utils/gameModes';
 
-type Props = { first: ComparePlayer; second: ComparePlayer; mode: GameType };
+type Props = { first: ComparePlayer; second: ComparePlayer; mode: GameMode };
 
-function lifetime({ stats }: ComparePlayer, mode: GameType) {
+function lifetime({ stats }: ComparePlayer, mode: GameMode) {
   if (!stats) return;
   const { wins, losses, draws, winPercentage } = calculatePerformance({
     [mode]: stats[mode]
@@ -22,7 +21,7 @@ function lifetime({ stats }: ComparePlayer, mode: GameType) {
   };
 }
 
-function rating({ stats }: ComparePlayer, mode: GameType) {
+function rating({ stats }: ComparePlayer, mode: GameMode) {
   const value = stats?.[mode]?.last?.rating;
   return validRating(value) ? value : stats ? 'Unrated' : undefined;
 }
@@ -77,7 +76,7 @@ export default function PlayerStats({ first, second, mode }: Props) {
         </thead>
         <tbody>
           {group('Current Ratings')}
-          {GAME_TYPES.map(type => {
+          {GAME_MODES.map(type => {
             const Icon = modeIcons[type];
             return (
               <tr
@@ -89,7 +88,7 @@ export default function PlayerStats({ first, second, mode }: Props) {
                 <th scope='row' className='font-normal text-[#cdcfde]'>
                   <span className='flex items-center justify-center gap-1.5'>
                     <Icon aria-hidden className='size-4' />
-                    {formatGameTypes(type)}
+                    {gameModeLabel(type)}
                   </span>
                 </th>
                 {cell(second, rating(second, type))}
@@ -98,7 +97,7 @@ export default function PlayerStats({ first, second, mode }: Props) {
           })}
         </tbody>
         <tbody>
-          {group(`Lifetime · ${formatGameTypes(mode)}`)}
+          {group(`Lifetime · ${gameModeLabel(mode)}`)}
           {(['Wins', 'Losses', 'Draws', 'Win Rate'] as const).map(label => (
             <tr key={label} className='[&+tr>*]:border-t'>
               {cell(first, left?.[label])}

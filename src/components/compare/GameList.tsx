@@ -2,9 +2,9 @@ import { colors } from '@/components/history/Activity';
 import { Scorecard, timeControl } from '@/components/history/GameRow';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Archive } from '@/hooks/useCompareArchive';
-import type { HistoryGame } from '@/types';
+import type { HistoryGame } from '@/types/domain';
 import { recentOpponents } from '@/utils/compare';
-import formatGameTypes from '@/utils/formatGameTypes';
+import { gameModeLabel } from '@/utils/gameModes';
 import { moveCount, opponentColor } from '@/utils/history';
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
@@ -102,7 +102,7 @@ export function Suggestions({
                 </span>
                 <span className='block text-[11px] text-[#c0c0ce] sm:text-xs'>
                   {date.format(game.timestamp * 1000)} ·{' '}
-                  {formatGameTypes(game.mode)}
+                  {gameModeLabel(game.mode)}
                 </span>
               </span>
               <span className='flex items-center gap-1 font-semibold text-primary'>

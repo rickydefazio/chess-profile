@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import cleanUsername from '@/utils/cleanUsername';
+import normalizeUsername from '@/utils/normalizeUsername';
 import { ARCHIVE_MONTH } from '@/utils/getRatingPages';
 
 const errors = {
@@ -39,7 +39,7 @@ export function readUsername(
 ) {
   if (req.method !== 'GET') return sendError(res, 'METHOD_NOT_ALLOWED');
   const value = req.query.username;
-  const username = typeof value === 'string' ? cleanUsername(value) : '';
+  const username = typeof value === 'string' ? normalizeUsername(value) : '';
   if (!/^[a-z0-9_-]{1,100}$/.test(username))
     return sendError(res, 'INVALID_USERNAME');
   return username;

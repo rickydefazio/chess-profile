@@ -1,4 +1,4 @@
-import type { RatingPoint, TimePeriod } from '@/types';
+import type { RatingPoint, TimePeriod } from '@/types/domain';
 
 export const DAY = 86400;
 

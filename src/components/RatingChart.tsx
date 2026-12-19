@@ -14,8 +14,13 @@ import {
   ChartTooltipContent,
   type ChartConfig
 } from '@/components/ui/chart';
-import type { GameType, PlayerPerformance, Profile, TimePeriod } from '@/types';
-import formatGameTypes from '@/utils/formatGameTypes';
+import type {
+  GameMode,
+  PlayerPerformance,
+  PlayerProfile,
+  TimePeriod
+} from '@/types/domain';
+import { gameModeLabel } from '@/utils/gameModes';
 import { DAY, ratingTimeline } from '@/utils/ratingHistory';
 
 const config = {
@@ -23,10 +28,10 @@ const config = {
 } satisfies ChartConfig;
 
 interface RatingChartProps {
-  profile: Profile;
+  profile: PlayerProfile;
   recent: PlayerPerformance;
   currentRating?: number;
-  mode: GameType;
+  mode: GameMode;
   period: TimePeriod;
 }
 
@@ -110,7 +115,7 @@ export default function RatingChart({
             Rating History
           </h2>
           <p className='text-sm text-muted-foreground'>
-            {formatGameTypes(mode)} ·{' '}
+            {gameModeLabel(mode)} ·{' '}
             {period === '7' ? 'Rating Over Time (UTC)' : 'Daily Rating (UTC)'}
           </p>
         </div>
@@ -202,7 +207,8 @@ export default function RatingChart({
                 strokeWidth={2}
                 label={{
                   value: point.rating.toLocaleString('en-US'),
-                  position: point.time < first.time + span / 2 ? 'right' : 'left',
+                  position:
+                    point.time < first.time + span / 2 ? 'right' : 'left',
                   dy: point === high ? -6 : 6,
                   fill: color,
                   fontWeight: 600,

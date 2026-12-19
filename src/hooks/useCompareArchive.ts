@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  ARCHIVE_CACHE_LIMIT,
-  type HistoryGame,
-  type HistoryResponse
-} from '@/types';
+import { ARCHIVE_CACHE_LIMIT } from '@/utils/archivePolicy';
+import type { HistoryGame } from '@/types/domain';
+import type { HistoryResult } from '@/types/api';
 import { archiveMonths, recentGames, type Period } from '@/utils/compare';
 import { archiveUrl, fetchArchive } from '@/utils/playerRequests';
 
@@ -16,7 +14,7 @@ export function createArchiveLoader() {
     username: string,
     period: Period,
     signal: AbortSignal
-  ): Promise<HistoryResponse | undefined> {
+  ): Promise<HistoryResult | undefined> {
     if (signal.aborted) return;
     const months = archiveMonths(now, period);
     const missing: string[] = [];
@@ -63,7 +61,7 @@ export default function useCompareArchive(
   const [result, setResult] = useState<{
     username: string;
     period: Period;
-    data: HistoryResponse;
+    data: HistoryResult;
   }>();
 
   useEffect(() => {

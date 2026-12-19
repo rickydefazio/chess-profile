@@ -1,8 +1,8 @@
-import type { GameType, HistoryGame } from '@/types';
+import type { GameMode, HistoryGame } from '@/types/domain';
 import { DateTime } from 'luxon';
-import cleanUsername from './cleanUsername';
+import normalizeUsername from './normalizeUsername';
 import { opponentColor } from './history';
-import { GAME_TYPES } from './isGameType';
+import { parseGameMode, gameModeSlug } from './gameModes';
 import { DAY } from './ratingHistory';
 
 export const COMPARE_PERIODS = [
@@ -12,11 +12,12 @@ export const COMPARE_PERIODS = [
   ['1y', 'Last Year']
 ] as const;
 export type Period = (typeof COMPARE_PERIODS)[number][0];
-export type Selection = { username: string; opponent: string; mode: GameType };
+export type Selection = { username: string; opponent: string; mode: GameMode };
 export const duplicateError = 'Choose two different players.';
 export const usernameError =
   'Enter a Chess.com username using letters, numbers, underscores or hyphens.';
 
+const DEFAULT_MODE: GameMode = 'chess_rapid';
 const periodKey = 'chess-profile:compare-period';
 
 export function readComparePeriod(): Period {
@@ -38,21 +39,20 @@ export function rememberComparePeriod(period: Period) {
   }
 }
 
-export function handle(value: unknown) {
+export function parsePlayerInput(value: unknown) {
   if (typeof value !== 'string') return '';
   const input = value.trim().replace(/^@/, '');
   const member = input.match(
     /^(?:https?:\/\/)?(?:www\.)?chess\.com\/(?:member|player)\/([^/?#]+)\/?(?:[?#].*)?$/i
   );
-  const name = cleanUsername(member?.[1] ?? input);
+  const name = normalizeUsername(member?.[1] ?? input);
   return /^[a-z0-9_-]{1,100}$/.test(name) ? name : '';
 }
 
-export function selection(query: Record<string, unknown>) {
-  const username = handle(query.username);
-  const opponent = handle(query.opponent);
-  const mode =
-    GAME_TYPES.find(type => type.slice(6) === query.mode) ?? 'chess_rapid';
+export function parseCompareSelection(query: Record<string, unknown>) {
+  const username = parsePlayerInput(query.username);
+  const opponent = parsePlayerInput(query.opponent);
+  const mode = parseGameMode(query.mode) ?? DEFAULT_MODE;
   const duplicate = !!username && username === opponent;
   const error =
     (query.username != null && !username) ||
@@ -67,12 +67,12 @@ export function selection(query: Record<string, unknown>) {
 export function compareUrl(
   username = '',
   opponent = '',
-  mode: GameType = 'chess_rapid'
+  mode: GameMode = DEFAULT_MODE
 ) {
   const params = new URLSearchParams();
-  if (username) params.set('username', handle(username));
-  if (opponent) params.set('opponent', handle(opponent));
-  if (opponent || mode !== 'chess_rapid') params.set('mode', mode.slice(6));
+  if (username) params.set('username', parsePlayerInput(username));
+  if (opponent) params.set('opponent', parsePlayerInput(opponent));
+  if (opponent || mode !== DEFAULT_MODE) params.set('mode', gameModeSlug(mode));
   return params.size ? '/compare?' + params : '/compare';
 }
 
@@ -111,10 +111,10 @@ export function recentGames(games: HistoryGame[], now: number, period: Period) {
 }
 
 export function recentOpponents(games: HistoryGame[], exclude = '') {
-  const seen = new Set([handle(exclude)]);
+  const seen = new Set([parsePlayerInput(exclude)]);
   const opponents = [];
   for (const game of games) {
-    const name = handle(game[opponentColor(game)].username);
+    const name = parsePlayerInput(game[opponentColor(game)].username);
     if (!name || seen.has(name)) continue;
     seen.add(name);
     opponents.push(game);
@@ -126,14 +126,14 @@ export function recentOpponents(games: HistoryGame[], exclude = '') {
 export function headToHead(
   games: HistoryGame[],
   opponent: string,
-  mode: GameType
+  mode: GameMode
 ) {
-  const name = handle(opponent);
+  const name = parsePlayerInput(opponent);
   const counts = { win: 0, draw: 0, loss: 0 };
   const meetings = games.filter(game => {
     if (
       game.mode !== mode ||
-      handle(game[opponentColor(game)].username) !== name
+      parsePlayerInput(game[opponentColor(game)].username) !== name
     )
       return false;
     counts[game.outcome]++;

@@ -1,6 +1,6 @@
-import type { ArchivedGame, HistoryGame } from '@/types';
+import type { ArchivedGame, HistoryGame } from '@/types/domain';
 import { classifyGame } from './calculateRecentPerformance';
-import { gameDetails } from './gameDetails';
+import { isLiveGameUrl } from './validation';
 import monthlyArchive from './monthlyArchive';
 
 const finishes: Record<string, string> = {
@@ -27,38 +27,35 @@ export function archiveGames(
   for (const game of games) {
     const match = classifyGame(game, normalizedUsername, now);
     if (!match) continue;
-    const date = new Date(game.end_time * 1000).toISOString();
+    const date = new Date(game.endTime * 1000).toISOString();
     if (!date.startsWith(month)) continue;
     const { mode, player, outcome } = match;
     const color = player === game.white ? 'white' : 'black';
     const opponent = color === 'white' ? game.black : game.white;
-    const url = /^https:\/\/(www\.)?chess\.com\/game\/live\/\d+$/.test(
-      game.url ?? ''
-    )
-      ? game.url
-      : undefined;
+    const url = isLiveGameUrl(game.url) ? game.url : undefined;
     records.push({
       id:
         game.uuid ||
         url ||
-        `${game.end_time}-${game.white.username}-${game.black.username}-${mode}`,
+        `${game.endTime}-${game.white.username}-${game.black.username}-${mode}`,
       url,
-      timestamp: game.end_time,
+      timestamp: game.endTime,
       day: Number(date.slice(8, 10)),
       mode,
-      timeControl: game.time_control,
+      timeControl: game.timeControl,
       color,
       outcome,
       white: { username: game.white.username, rating: game.white.rating },
       black: { username: game.black.username, rating: game.black.rating },
       finish: finishes[player.result] ?? finishes[opponent.result],
-      ...gameDetails(game)
+      opening: game.opening,
+      moves: game.moves
     });
   }
   return records.sort((a, b) => b.timestamp - a.timestamp);
 }
 
-export async function getGameArchive(username: string, month: string) {
+export async function fetchGameArchive(username: string, month: string) {
   const entry = await monthlyArchive(username, month);
   return entry && {
     games: archiveGames(entry.games, username, month, Date.now() / 1000),

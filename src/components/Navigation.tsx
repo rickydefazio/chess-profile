@@ -1,4 +1,4 @@
-import { compareUrl, handle } from '@/utils/compare';
+import { compareUrl, parsePlayerInput } from '@/utils/compare';
 import {
   ArrowLeftRight,
   ChessKnight,
@@ -20,7 +20,7 @@ export default function Navigation() {
     typeof query.username === 'string' ? query.username : undefined;
   const destination = (path: string) => {
     if (path === '/compare')
-      return compareUrl(pathname === '/compare' ? '' : handle(username));
+      return compareUrl(pathname === '/compare' ? '' : parsePlayerInput(username));
     return username ? { pathname: path, query: { username } } : path;
   };
 
