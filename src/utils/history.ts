@@ -150,7 +150,9 @@ function latestRating(games: HistoryGame[], mode: GameType) {
   }
 }
 
-export function needsPriorMonth(games: HistoryGame[], day: number) {
+export function needsPriorMonth(games: HistoryGame[], day: number | null) {
+  // The full month always needs the previous month when any format has a rating.
+  if (day === null) return games.some(game => playerRating(game) !== undefined);
   const modes = new Set<GameType>();
   for (const game of games) {
     if (game.day === day && playerRating(game) !== undefined) modes.add(game.mode);
@@ -169,22 +171,16 @@ export function monthlySummary(
   baseline?: { games: HistoryGame[]; pending: boolean }
 ) {
   const ratings = GAME_TYPES.map(mode => {
-    const values = games
-      .map(game => (game.mode === mode ? playerRating(game) : undefined))
-      .filter((rating): rating is number => rating !== undefined);
-    const end = values[0];
+    // Archives are newest first, so the first finite rating is the last one
+    // held in this period. The change runs from the rating still held at the
+    // end of the previous period. For a day, that baseline is earlier games
+    // in the month and then the previous month. For the month, it is only
+    // the previous month. A format missing from that baseline stays blank.
+    const end = latestRating(games, mode);
     if (end === undefined) return { mode, change: null, pending: false };
-    if (!baseline)
-      return {
-        mode,
-        change: values.length > 1 ? end - values[values.length - 1] : null,
-        pending: false
-      };
-    // A day's change runs from the rating still held at the end of the
-    // previous day through the last game on the selected day.
-    const start = latestRating(baseline.games, mode);
+    const start = baseline ? latestRating(baseline.games, mode) : undefined;
     if (start === undefined)
-      return { mode, change: null, pending: baseline.pending };
+      return { mode, change: null, pending: baseline?.pending ?? false };
     return { mode, change: end - start, pending: false };
   });
   return {

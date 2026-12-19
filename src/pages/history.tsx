@@ -90,11 +90,18 @@ function Archive({ username }: { username: string }) {
   const { games, error, retry } = useGameArchive(username, monthKey);
   const { day, term, color, result } = filters;
   const priorMonth =
-    day && games && needsPriorMonth(games, day)
+    games && needsPriorMonth(games, day)
       ? month.minus({ months: 1 }).toFormat('yyyy-MM')
       : null;
   const priorKey = priorMonth && priorMonth >= '2000-01' ? priorMonth : null;
   const prior = useGameArchive(username, priorKey);
+  const baseline = {
+    games: [
+      ...(day ? (games ?? []).filter(game => game.day < day) : []),
+      ...(prior.games ?? [])
+    ],
+    pending: Boolean(priorKey) && !prior.games && !prior.error
+  };
 
   useEffect(() => {
     const query = historyQuery(router.query, monthKey, mode);
@@ -265,22 +272,13 @@ function Archive({ username }: { username: string }) {
           {summaryGames.length > 0 && (
             <MonthlySummary
               games={summaryGames}
+              daily={day !== null}
               period={
                 day
                   ? month.set({ day }).toFormat('LLLL d, yyyy')
                   : month.toFormat('LLLL yyyy')
               }
-              baseline={
-                day
-                  ? {
-                      games: [
-                        ...(games ?? []).filter(game => game.day < day),
-                        ...(prior.games ?? [])
-                      ],
-                      pending: Boolean(priorKey) && !prior.games && !prior.error
-                    }
-                  : undefined
-              }
+              baseline={baseline}
             />
           )}
         </div>

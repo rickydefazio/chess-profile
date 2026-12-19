@@ -9,10 +9,12 @@ import { colors } from './Activity';
 export default function MonthlySummary({
   games,
   period,
+  daily,
   baseline
 }: {
   games: HistoryGame[];
   period: string;
+  daily: boolean;
   baseline?: { games: HistoryGame[]; pending: boolean };
 }) {
   const { ratings, opponent, opening } = useMemo(
@@ -29,9 +31,9 @@ export default function MonthlySummary({
         <h2
           className={label}
           title={
-            baseline
+            daily
               ? 'Change from the rating at the end of the previous day'
-              : 'First to last recorded rating in each mode'
+              : 'Change from the rating at the end of the previous month'
           }
         >
           <TrendingUp size={15} className='text-primary' />

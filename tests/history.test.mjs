@@ -58,7 +58,7 @@ test('a shared History URL opens the requested calendar and filtered games immed
     '@/hooks/useRouteUsername': () => query.username,
     '@/hooks/useGameArchive': (username, month) => {
       assert.equal(username, query.username);
-      if (month !== null) assert.equal(month, query.month);
+      if (month !== null) assert.ok(month === query.month || month === '2025-08');
       return { games: [baseGame, { ...baseGame, id: '2', mode: 'chess_rapid' }] };
     }
   }).default;
@@ -515,24 +515,46 @@ test('History keeps the longest win streak in both daily headers after a draw', 
   assert.match(render(), /4-game win streak/);
 });
 
-test('monthly ratings compare newest and oldest available player ratings by mode', () => {
-  const games = [
-    baseGame,
-    { ...baseGame, mode: 'chess_rapid' },
-    { ...baseGame, mode: 'chess_bullet' },
-    { ...baseGame, color: 'white', white: { username: 'Example', rating: 1550 }, black: baseGame.white },
-    { ...baseGame, mode: 'chess_rapid', black: { username: 'Example', rating: 1520 } },
-    { ...baseGame, mode: 'chess_bullet' },
-    { ...baseGame, black: { username: 'Example' } }
+test('a month compares its last rating with the rating held at the end of the previous month', () => {
+  const rated = (day, rating, mode = 'chess_rapid') => ({
+    ...baseGame,
+    day,
+    mode,
+    black: { username: 'Example', rating }
+  });
+  const byMode = (summary, mode) => summary.ratings.find(rating => rating.mode === mode);
+  // Newest first. Day endings are +5, +9, -10, -3, and -8 from October's 1279,
+  // so the month is 1272 - 1279 = -7. The oldest rating inside November is 1284.
+  const november = [
+    rated(14, 1272),
+    rated(12, 1280),
+    rated(10, 1283),
+    rated(8, 1293),
+    rated(1, 1284),
+    { ...rated(1, 1284), black: { username: 'Example' } }
   ];
-  assert.deepEqual(history.monthlySummary(games).ratings, [
-    { mode: 'chess_rapid', change: 22, pending: false },
-    { mode: 'chess_blitz', change: -8, pending: false },
-    { mode: 'chess_bullet', change: 0, pending: false }
-  ]);
-  for (const games of [[], [baseGame]]) {
-    assert.ok(history.monthlySummary(games).ratings.every(r => r.change === null));
-  }
+  const october = [rated(31, 1279), rated(31, 900, 'chess_blitz')];
+  assert.deepEqual(byMode(history.monthlySummary(november, { games: october, pending: false }), 'chess_rapid'), {
+    mode: 'chess_rapid', change: -7, pending: false
+  });
+  assert.equal(history.needsPriorMonth(november, null), true);
+  assert.equal(history.needsPriorMonth([], null), false);
+  assert.deepEqual(byMode(history.monthlySummary([rated(3, 1284)], {
+    games: october,
+    pending: false
+  }), 'chess_rapid'), { mode: 'chess_rapid', change: 5, pending: false });
+  assert.deepEqual(byMode(history.monthlySummary([rated(3, 1500, 'chess_bullet'), rated(3, 1500, 'chess_bullet')], {
+    games: [rated(28, 1500, 'chess_bullet')],
+    pending: false
+  }), 'chess_bullet'), { mode: 'chess_bullet', change: 0, pending: false });
+
+  // April has no blitz, so May does not fall back to its own first and last games.
+  const may = [rated(20, 1200, 'chess_blitz'), rated(2, 1100, 'chess_blitz')];
+  assert.equal(byMode(history.monthlySummary(may, { games: [], pending: false }), 'chess_blitz').change, null);
+  assert.equal(byMode(history.monthlySummary(may), 'chess_blitz').change, null);
+  assert.deepEqual(byMode(history.monthlySummary(november, { games: [], pending: true }), 'chess_rapid'), {
+    mode: 'chess_rapid', change: null, pending: true
+  });
 });
 
 test('a day compares its last rating with the rating held at the end of the previous day', () => {
@@ -559,6 +581,107 @@ test('a day compares its last rating with the rating held at the end of the prev
     mode: 'chess_blitz', change: null, pending: true
   });
   assert.equal(blitz(history.monthlySummary(day, { games: earlier.filter(game => game.mode !== 'chess_blitz'), pending: false })).change, null);
+});
+
+test('History applies the previous-month baseline to the month and keeps each day', () => {
+  const rated = (day, rating, mode = 'chess_rapid') => ({
+    ...baseGame,
+    id: `${mode}-${day}-${rating}`,
+    day,
+    mode,
+    black: { username: 'Example', rating }
+  });
+  const november = [
+    rated(14, 1272),
+    rated(12, 1280),
+    rated(10, 1283),
+    rated(8, 1293),
+    rated(1, 1284)
+  ];
+  const filters = { ...defaults };
+  let october = null;
+  const requested = [];
+  const History = loadTs('src/pages/history.tsx', {
+    'next/router': {
+      useRouter: () => ({ query: { username: 'rdefazio', month: '2026-11', mode: 'blitz' } })
+    },
+    '@/hooks/useRouteUsername': () => 'rdefazio',
+    '@/hooks/useGameArchive': (username, month) => {
+      assert.equal(username, 'rdefazio');
+      requested.push(month);
+      if (month === '2026-10') return october ? { games: october } : {};
+      if (month === '2026-11') return { games: november };
+      return { games: [] };
+    },
+    '@/utils/history': { ...history, defaults: filters }
+  }).default;
+  const render = () => renderToStaticMarkup(createElement(History));
+  const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  requested.length = 0;
+  const pending = render();
+  assert.deepEqual(requested, ['2026-11', '2026-10']);
+  assert.match(pending, /title="Change from the rating at the end of the previous month"/);
+  assert.match(text(pending), /Loading rating change/);
+  assert.doesNotMatch(text(pending), /Rapid -7|Rapid -12/);
+
+  october = [rated(31, 1279)];
+  filters.result = 'loss';
+  filters.color = 'white';
+  filters.term = 'nobody';
+  const month = text(render());
+  assert.match(month, /Rapid -7/);
+  assert.match(month, /No Matching Games/);
+  assert.doesNotMatch(month, /Rapid -12/);
+
+  filters.day = 1;
+  assert.match(text(render()), /November 1, 2026 Rating Change.*Rapid \+5/);
+  filters.day = 14;
+  requested.length = 0;
+  const fourteenth = render();
+  assert.deepEqual(requested, ['2026-11', null]);
+  assert.match(fourteenth, /title="Change from the rating at the end of the previous day"/);
+  assert.match(text(fourteenth), /November 14, 2026 Rating Change.*Rapid -8/);
+});
+
+test('History leaves a format blank when the previous month has none and never requests before 2000-01', () => {
+  const blitz = (id, day, rating) => ({
+    ...baseGame,
+    id,
+    day,
+    black: { username: 'Example', rating }
+  });
+  function renderMonth(monthKey, gamesFor) {
+    const requested = [];
+    const History = loadTs('src/pages/history.tsx', {
+      'next/router': { useRouter: () => ({ query: { month: monthKey, username: 'rdefazio' } }) },
+      '@/hooks/useRouteUsername': () => 'rdefazio',
+      '@/hooks/useGameArchive': (username, month) => {
+        requested.push(month);
+        return { games: gamesFor(month) };
+      }
+    }).default;
+    const html = renderToStaticMarkup(createElement(History));
+    return { requested, text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
+  }
+
+  const may = renderMonth('2026-05', month => {
+    if (month === '2026-05') return [blitz('late', 20, 1200), blitz('early', 2, 1100)];
+    if (month === '2026-04') return [];
+    throw new Error('requested ' + month);
+  });
+  assert.deepEqual(may.requested, ['2026-05', '2026-04']);
+  assert.match(may.text, /May 2026 Rating Change Rapid — Blitz — Bullet —/);
+  assert.doesNotMatch(may.text, /Blitz \+100|Blitz -100/);
+
+  const first = renderMonth('2000-01', month => {
+    if (month === '2000-01') return [blitz('late', 20, 1500), blitz('early', 2, 1400)];
+    if (month === null) return [];
+    throw new Error('requested ' + month);
+  });
+  assert.deepEqual(first.requested, ['2000-01', null]);
+  assert.match(first.text, /January 2000 Rating Change.*Blitz —/);
+  assert.doesNotMatch(first.text, /Blitz \+100|Blitz -100/);
 });
 
 test('monthly leaders combine casing, skip missing openings and favor recent ties', () => {
@@ -614,6 +737,7 @@ test('a selected date scopes the summary to that day and leaves other filters ou
 
   const dayHtml = render();
   const day = text(dayHtml);
+  assert.match(dayHtml, /title="Change from the rating at the end of the previous day"/);
   assert.match(dayHtml, /aria-label="September 4, 2025 Summary"/);
   assert.match(day, /September 4, 2025 Rating Change/);
   assert.match(day, /Loading rating change/);
@@ -637,11 +761,14 @@ test('a selected date scopes the summary to that day and leaves other filters ou
   assert.doesNotMatch(day, /September 2025 Rating Change|Other|Italian Game|-70/);
 
   filters.day = null;
-  const month = text(render());
+  const monthHtml = render();
+  const month = text(monthHtml);
+  assert.match(monthHtml, /title="Change from the rating at the end of the previous month"/);
   assert.match(month, /September 2025 Rating Change/);
-  assert.match(month, /Blitz -70/);
+  assert.match(month, /Blitz -20/);
+  assert.match(month, /Rapid —/);
   assert.match(month, /Other 3 Games Most Common Opening Italian Game 3 Games/);
-  assert.doesNotMatch(month, /September 4, 2025 Rating Change/);
+  assert.doesNotMatch(month, /September 4, 2025 Rating Change|Blitz -70/);
 });
 
 test('monthly summary includes games outside the selected mode and hides for empty months', () => {
