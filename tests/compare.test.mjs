@@ -92,6 +92,24 @@ test('archive months cross years in UTC and include a cutoff on the last day of 
   ]);
 });
 
+test('six months and one year clamp UTC month ends and include the exact cutoff', () => {
+  for (const [period, end, start, count] of [
+    ['6m', '2024-08-31', '2024-02-29', 7],
+    ['6m', '2026-03-31', '2025-09-30', 7],
+    ['1y', '2024-02-29', '2023-02-28', 13],
+    ['1y', '2025-02-28', '2024-02-28', 13]
+  ]) {
+    const timestamp = date => Date.parse(date + 'T23:59:59Z') / 1000;
+    const months = archiveMonths(timestamp(end), period);
+    assert.equal(months.length, count);
+    assert.equal(months[0], end.slice(0, 7));
+    assert.equal(months.at(-1), start.slice(0, 7));
+    const first = { id: 'first', timestamp: timestamp(start) };
+    const earlier = { id: 'earlier', timestamp: first.timestamp - 1 };
+    assert.deepEqual(recentGames([earlier, first], timestamp(end), period), [first]);
+  }
+});
+
 test('rolling windows use exact timestamps, remove duplicate IDs and sort newest first', () => {
   for (const period of [30, 90]) {
     const cutoff = now - period * day;
@@ -160,7 +178,8 @@ test('exact opponents, draws and full record totals are independent of the three
       first: { name: player.username },
       second: { name: opponent.username, rating: 1276 },
       mode: rapid,
-      archive: { 90: { games: archive } }
+      period: 90,
+      archive: { games: archive }
     })
   );
   assert.match(html, /View All 4/);
@@ -175,13 +194,35 @@ test('Compare title-cases results and game details while preserving usernames', 
     first: { name: player.username, rating: player.rating },
     second: { name: opponent.username, rating: opponent.rating },
     mode: rapid,
-    archive: { 90: { games: meetings } }
+    period: 90,
+    archive: { games: meetings }
   }));
   const text = html.replace(/<[^>]+>/g, '');
   assert.match(text, /rdefazio Wins.*Chapaev136 Wins/);
   assert.match(text, /10 Games.*4\.9 Pts.*5\.1 Pts/);
-  assert.match(text, /Englund Gambit.*Chapaev136 Won.*24 Moves/);
+  assert.match(text, /Englund Gambit.*Nov 14, 2026.*Chapaev136 Won.*24 Moves/);
   assert.match(text, /Standard Chess.*rdefazio Won.*1 Move(?!s)/);
+});
+
+test('head-to-head options and empty results describe the selected period', () => {
+  for (const [period, label] of [
+    [30, 'Last 30 Days'],
+    [90, 'Last 90 Days'],
+    ['6m', 'Last 6 Months'],
+    ['1y', 'Last Year']
+  ]) {
+    const html = renderToStaticMarkup(createElement(Results, {
+      first: { name: player.username },
+      second: { name: opponent.username },
+      mode: rapid,
+      archive: { games: [] },
+      period
+    }));
+    assert.equal(html.match(/<option /g).length, 4);
+    assert.ok(html.includes('selected="">' + label + '</option>'));
+    const text = html.replace(/<[^>]+>/g, '');
+    assert.ok(text.includes('No rated Rapid meetings in the ' + label.toLowerCase() + '.'));
+  }
 });
 
 test('Compare loads ratings and head-to-head results independently', () => {
@@ -189,7 +230,8 @@ test('Compare loads ratings and head-to-head results independently', () => {
     first: { name: player.username, rating: player.rating },
     second: { name: opponent.username, ...second },
     mode: rapid,
-    archive: { 90: archive }
+    period: 90,
+    archive
   }));
   const pendingRatings = render({ loading: true }, { games });
   assert.match(pendingRatings, /Loading ratings.*data-slot="skeleton".*Recent Meetings/);
@@ -240,7 +282,36 @@ test('in-flight and resolved profiles are reused, failed lookups can retry', asy
   assert.equal(attempts, 2);
 });
 
-test('only missing UTC months are retried, and partial windows never show a complete record', async t => {
+test('longer periods reuse prior months and evict least recently used months after 32', async t => {
+  t.mock.method(Date, 'now', () => now * 1000);
+  const calls = [];
+  const spring = { ...games[0], id: 'spring', timestamp: Date.UTC(2026, 3, 3) / 1000 };
+  t.mock.method(globalThis, 'fetch', async url => {
+    calls.push(url);
+    const month = new URL(url, 'https://example.org').searchParams.get('month');
+    return Response.json({ games: month === '2026-04' ? [spring] : [] });
+  });
+  const load = loadTs('src/hooks/useCompareArchive.ts').createArchiveLoader();
+  const { signal } = new AbortController();
+  for (const [period, total] of [[90, 4], [30, 4], ['6m', 7], ['1y', 13], ['6m', 13]]) {
+    const result = await load('example', period, signal);
+    assert.deepEqual(result.games, period === '1y' ? [spring] : []);
+    assert.equal(calls.length, total);
+  }
+  assert.deepEqual(calls, archiveMonths(now, '1y').map(month =>
+    '/api/history?username=example&month=' + month
+  ));
+  await load('other', '1y', signal);
+  await load('example', 90, signal);
+  await load('third', '6m', signal);
+  assert.equal(calls.length, 33);
+  await load('example', 90, signal);
+  assert.equal(calls.length, 33);
+  await load('example', '1y', signal);
+  assert.equal(calls.length, 34);
+});
+
+test('archive requests are serial, stop on failure and retry only missing months', async t => {
   const calls = [];
   const slots = [];
   let cursor, cleanup, deps;
@@ -250,7 +321,7 @@ test('only missing UTC months are retried, and partial windows never show a comp
     calls.push({ url, signal, resolve });
     return promise;
   });
-  const renderHook = loadTs('src/hooks/useCompareArchive.ts', {
+  const { default: renderHook, createArchiveLoader } = loadTs('src/hooks/useCompareArchive.ts', {
     react: {
       useState(initial) {
         const index = cursor++;
@@ -262,7 +333,6 @@ test('only missing UTC months are retried, and partial windows never show a comp
           }
         ];
       },
-      useMemo: fn => fn(),
       useEffect(fn, next) {
         if (deps && deps.every((item, index) => item === next[index])) return;
         cleanup?.();
@@ -270,48 +340,52 @@ test('only missing UTC months are retried, and partial windows never show a comp
         cleanup = fn();
       }
     }
-  }).default;
+  });
+  const load = createArchiveLoader();
   t.after(() => cleanup?.());
-  function render(username = 'example') {
+  function render(period = 90, username = 'example') {
     cursor = 0;
-    return renderHook(username);
+    return renderHook(username, period, load);
   }
   const tick = () => new Promise(resolve => setImmediate(resolve));
   const empty = () => Response.json({ games: [] });
   render();
   await tick();
-  assert.equal(calls.length, 2);
-  calls[1].resolve(Response.json({ games }));
-  calls[0].resolve(empty());
+  for (let i = 0; i < 4; i++) {
+    assert.equal(calls.length, i + 1);
+    calls[i].resolve(i === 1 ? Response.json({ games }) : empty());
+    await tick();
+  }
+  assert.deepEqual(render().games, games);
+  assert.equal(render('1y').games, undefined);
   await tick();
-  assert.deepEqual(
-    calls.map(c => c.url),
-    ['12', '11', '10', '09'].map(month => '/api/history?username=example&month=2026-' + month)
-  );
-  calls[2].resolve(Response.json({ error: 'Unavailable' }, { status: 502 }));
-  calls[3].resolve(empty());
-  await tick();
-  const partial = render();
-  assert.equal(partial[90].games, undefined);
-  assert.match(partial[90].error, /2026-10/);
-  assert.deepEqual(partial[30].games, [games[0]]);
-  partial.retry();
-  assert.equal(render()[90].error, undefined);
+  calls[4].resolve(Response.json({ error: 'Unavailable' }, { status: 502 }));
   await tick();
   assert.equal(calls.length, 5);
-  assert.equal(calls[4].url, calls[2].url);
-  calls[4].resolve(empty());
+  const partial = render('1y');
+  assert.equal(partial.games, undefined);
+  assert.match(partial.error, /2026-08/);
+  partial.retry();
+  assert.equal(render('1y').error, undefined);
   await tick();
-  assert.deepEqual(render()[90].games, games);
-  assert.equal(render('other')[90].games, undefined);
-  await tick();
-  render();
-  assert.ok(calls[5].signal.aborted && calls[6].signal.aborted);
+  assert.equal(calls.length, 6);
+  assert.equal(calls[5].url, calls[4].url);
   calls[5].resolve(empty());
+  await tick();
+  assert.equal(calls.length, 7);
+  render(30);
+  assert.ok(calls[6].signal.aborted);
   calls[6].resolve(empty());
   await tick();
-  assert.deepEqual(render()[90].games, games);
-  assert.equal(calls.length, 7);
+  assert.deepEqual(render(30).games, [games[0]]);
+  assert.equal(render(90, 'other').games, undefined);
+  await tick();
+  render();
+  assert.ok(calls[7].signal.aborted);
+  calls[7].resolve(empty());
+  await tick();
+  assert.deepEqual(render().games, games);
+  assert.equal(calls.length, 8);
 });
 
 const { default: PlayerStats } = loadTs('src/components/compare/PlayerStats.tsx');

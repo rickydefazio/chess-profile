@@ -14,6 +14,10 @@ const date = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   timeZone: 'UTC'
 });
+const meetingDate = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeZone: 'UTC'
+});
 const heading = 'flex min-h-12 items-center justify-between gap-2 px-3 sm:px-5';
 const row =
   'grid min-h-16 w-full items-center gap-2 border-t px-3 py-3 text-left text-[13px] enabled:hover:bg-white/5 sm:min-h-18 sm:gap-4 sm:px-5 sm:text-sm';
@@ -49,7 +53,7 @@ export function Suggestions({
   choose: (name: string) => void;
   busy: boolean;
 }) {
-  const { games, error } = archive[90];
+  const { games, error } = archive;
   const opponents = games && recentOpponents(games, exclude);
   return (
     <section className='overflow-hidden rounded-2xl border bg-panel'>
@@ -159,8 +163,13 @@ export function Meetings({ games }: { games: HistoryGame[] }) {
                     {game.opening || 'Standard Chess'}
                   </strong>
                   <span className='block text-xs text-[#c0c0ce]'>
-                    {date.format(game.timestamp * 1000)}
-                    {game.timeControl && ' · ' + timeControl(game.timeControl)}
+                    {meetingDate.format(game.timestamp * 1000)}
+                    {game.timeControl && (
+                      <span className='block whitespace-nowrap min-[400px]:inline'>
+                        <span className='hidden min-[400px]:inline'> · </span>
+                        {timeControl(game.timeControl)}
+                      </span>
+                    )}
                   </span>
                 </span>
               </span>

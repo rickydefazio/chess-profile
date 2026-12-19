@@ -1,6 +1,6 @@
 import ModeSelector from '@/components/ModeSelector';
 import Matchup from '@/components/compare/Matchup';
-import useCompareArchive from '@/hooks/useCompareArchive';
+import { createArchiveLoader } from '@/hooks/useCompareArchive';
 import useCompareProfile, { createLookup } from '@/hooks/useCompareProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import { compareUrl, handle, selection, type Selection } from '@/utils/compare';
@@ -32,7 +32,7 @@ function Comparison() {
   const [lookup] = useState(createLookup);
   const first = useCompareProfile(username, mode, lookup);
   const second = useCompareProfile(opponent, mode, lookup);
-  const archive = useCompareArchive(username);
+  const [loadArchive] = useState(createArchiveLoader);
   const focus = useRef('');
   const [reset, setReset] = useState(0);
 
@@ -96,7 +96,7 @@ function Comparison() {
           selection={current}
           first={first}
           second={second}
-          archive={archive}
+          loadArchive={loadArchive}
           lookup={lookup}
           confirm={(players, side) => {
             const player = side === 'username' ? first : second;

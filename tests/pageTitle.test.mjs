@@ -106,7 +106,6 @@ test('Compare sets section title, single-player title, and matchup title', () =>
           replace() {}
         })
       },
-      '@/hooks/useCompareArchive': () => ({ 30: {}, 90: {}, retry() {} }),
       '@/components/compare/Matchup': () => null,
       react: server ? React : clientReact()
     }).default;
