@@ -125,7 +125,7 @@ test('archive fetches are serial, cover the year boundary, and accept empty mont
   };
   try {
     const getRecent = loadTs('src/utils/getRecentPerformance.ts', {
-      './fetchWithRetry': fetchArchive
+      '@/utils/fetchWithRetry': fetchArchive
     }).default;
     const result = await getRecent('example');
     assert.deepEqual(
@@ -150,7 +150,7 @@ test('failed or malformed archives reject the entire summary', async () => {
     { status: 200, ok: true, json: async () => ({}) }
   ]) {
     const getRecent = loadTs('src/utils/getRecentPerformance.ts', {
-      './fetchWithRetry': async () => response
+      '@/utils/fetchWithRetry': async () => response
     }).default;
     await assert.rejects(() => getRecent('example'));
   }
@@ -160,7 +160,6 @@ test('performance API uses a fresh cache and validates requests before fetching'
   const cached = calculateRecent([], 'example', asOf);
   let fetched = false;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': { getCachedPerformance: async () => cached },
     '@/utils/withinTimeFrame': () => true,
     '@/utils/getRecentPerformance': async () => {
@@ -191,7 +190,6 @@ test('performance API refreshes expired summaries and caches only successful res
   const performance = calculateRecent([], 'example', asOf);
   let saved;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getCachedPerformance: async () => ({ timestamp: 1 }),
       cachePerformance: async (username, data) => {
@@ -213,7 +211,6 @@ test('performance API refreshes fresh caches that lack the yearly period', async
   delete cached.periods['365'];
   let saved;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getCachedPerformance: async () => cached,
       cachePerformance: async (_username, data) => { saved = data; }
@@ -232,7 +229,6 @@ test('performance API returns 502 without caching a failed archive lookup', asyn
   t.mock.method(console, 'error', () => {});
   let saved = false;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getCachedPerformance: async () => null,
       cachePerformance: async () => { saved = true; }
@@ -249,7 +245,6 @@ test('cache outages do not prevent fresh performance from being returned', async
   t.mock.method(console, 'error', () => {});
   const performance = calculateRecent([], 'example', asOf);
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getCachedPerformance: async () => { throw new Error('Cache read unavailable'); },
       cachePerformance: async () => { throw new Error('Cache write unavailable'); }
@@ -293,7 +288,7 @@ test('win streaks count each mode independently within the last 90 days', async 
   };
   const calls = [];
   const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
-    './fetchWithRetry': async (url) => {
+    '@/utils/fetchWithRetry': async (url) => {
       if (url.endsWith('/games/archives')) return Response.json({ archives: [] });
       const month = url.slice(-7);
       calls.push(month);
@@ -318,7 +313,7 @@ test('win streaks fetch every archive month that overlaps the 90-day window', as
   const cutoff = Date.UTC(2025, 0, 31, 12) / 1000;
   const calls = [];
   const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
-    './fetchWithRetry': async (url) => {
+    '@/utils/fetchWithRetry': async (url) => {
       const month = url.slice(-7);
       calls.push(month);
       return {
@@ -340,7 +335,7 @@ test('win streak scanning stops when all three modes reach a non-win', async (t)
   t.after(() => { Settings.now = previousNow; });
   let calls = 0;
   const getWinStreaks = loadTs('src/utils/getWinStreaks.ts', {
-    './fetchWithRetry': async () => {
+    '@/utils/fetchWithRetry': async () => {
       calls++;
       return { ok: true, json: async () => ({ games: [
         game(1, 'win', { time_class: 'blitz' }),
@@ -370,7 +365,6 @@ test('profile API refreshes a legacy cache and reuses per-mode streaks and peaks
     chess_bullet: { current: 0, since: null }
   };
   const handler = loadTs('src/pages/api/profile.ts', {
-    '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getPlayer: async () => cached,
       cachePlayer: async document => { cached = document; }
@@ -411,7 +405,6 @@ test('profile API keeps the profile available when streak archives fail', async 
   t.mock.method(console, 'error', () => {});
   const cachePlayer = t.mock.fn();
   const handler = loadTs('src/pages/api/profile.ts', {
-    '@/middlewares/authMiddleware': (handler) => handler,
     '@/firebase-admin': {
       getPlayer: async () => null,
       cachePlayer
@@ -604,7 +597,7 @@ test('rating series uses the selected player, mode and rolling window in time or
 test('historical pages cover twelve complete months before the cursor', async () => {
   const calls = [];
   const getRecent = loadTs('src/utils/getRecentPerformance.ts', {
-    './fetchWithRetry': async url => {
+    '@/utils/fetchWithRetry': async url => {
       calls.push(url.slice(-7));
       return { ok: true, json: async () => ({ games: [] }) };
     }
@@ -620,7 +613,6 @@ test('performance API refreshes pre-chart caches and separates historical pages'
   const cache = new Map([[undefined, { periods: summary.periods, timestamp: asOf }]]);
   const requests = [];
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': handler => handler,
     '@/firebase-admin': {
       getCachedPerformance: async (_, before) => cache.get(before),
       cachePerformance: async (_, data, before) => cache.set(before, data)
@@ -747,7 +739,6 @@ test('profile preload returns all saved years in one request and backfills only 
   const fetched = [];
   const reads = [];
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': handler => handler,
     '@/firebase-admin': {
       getCachedPerformance: async (username, before) => {
         assert.equal(username, 'example');
@@ -822,7 +813,6 @@ test('a failed bulk cache read still returns recent stats and requests missing p
   t.mock.method(console, 'error', () => {});
   const summary = calculateRecent([], 'example', asOf);
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/middlewares/authMiddleware': handler => handler,
     '@/firebase-admin': {
       getCachedPerformance: async () => summary,
       getCachedRatingPages: async () => { throw new Error('unavailable'); }
@@ -953,7 +943,7 @@ test('history, performance and streaks recover verified games from a listed 404'
   let games = [win];
   let requests = 0;
   const mocks = {
-    './fetchWithRetry': async path => {
+    '@/utils/fetchWithRetry': async path => {
       if (path === url) return Response.json({ message: 'Internal error' }, { status: 404 });
       if (path.endsWith('/archives')) return Response.json({ archives: [url] });
       if (path === url + '/pgn') return new Response(pgn);
@@ -972,7 +962,7 @@ test('history, performance and streaks recover verified games from a listed 404'
     await assert.rejects(fn('example'), /PGN recovery failed/);
   }
   games = [win, unrated];
-  assert.equal((await load()).length, 1);
+  assert.equal((await load()).games.length, 1);
   assert.equal((await recent('example')).periods['90'].chess_rapid.record.win, 1);
   assert.deepEqual((await streaks('example')).chess_rapid, { current: 1, since: win.end_time });
   assert.equal(requests, 6);

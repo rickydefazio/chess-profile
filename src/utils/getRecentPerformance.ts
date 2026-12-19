@@ -1,6 +1,5 @@
 import { DateTime } from 'luxon';
-import type { ArchivedGame } from '@/types';
-import calculateRecentPerformance from './calculateRecentPerformance';
+import { createPerformanceSummary } from './calculateRecentPerformance';
 import { UpstreamError } from '@/server/upstream';
 import monthlyArchive from './monthlyArchive';
 
@@ -15,7 +14,7 @@ export default async function getRecentPerformance(
   const firstMonth = before
     ? end.minus({ years: 1 })
     : now.minus({ days: 365 }).startOf('month');
-  const games: ArchivedGame[] = [];
+  const summary = createPerformanceSummary(username, now.toSeconds());
 
   // Serial requests respect Chess.com's rate limits. At most thirteen months are needed.
   for (
@@ -26,8 +25,8 @@ export default async function getRecentPerformance(
     const archive = await monthlyArchive(username, month.toFormat('yyyy-MM'));
     if (!archive)
       throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
-    games.push(...archive);
+    summary.add(archive.games);
   }
 
-  return calculateRecentPerformance(games, username, now.toSeconds());
+  return summary.finish();
 }

@@ -148,12 +148,12 @@ test('IDs prefer UUID, then a Chess.com live game URL, then a stable composite',
 function archiveRequest(...responses) {
   const calls = [];
   const { getGameArchive } = loadTs('src/utils/gameArchive.ts', {
-    './fetchWithRetry': async url => {
+    '@/utils/fetchWithRetry': async url => {
       calls.push(url);
       return responses.shift() ?? new Response(null, { status: 503 });
     }
   });
-  return { calls, load: () => getGameArchive('example', month) };
+  return { calls, load: async () => (await getGameArchive('example', month))?.games ?? null };
 }
 
 test('only a verified absent month is empty, and missing players stay distinct', async () => {
@@ -220,12 +220,24 @@ test('retry returns a successful response after a transient rate limit', async t
 function historyApi(t, getGameArchive) {
   t.mock.timers.enable({ apis: ['Date'], now: start * 1000 });
   const handler = loadTs('src/pages/api/history.ts', {
-    '@/middlewares/authMiddleware': handler => handler,
-    '@/utils/gameArchive': { getGameArchive }
+    '@/utils/fetchWithRetry': async url => {
+      if (url.endsWith('/pgn')) throw new Error('Recovery unavailable');
+      const match = url.match(/player\/([^/]+)\/games\/(\d{4})\/(\d{2})$/);
+      if (!match) return new Response(null, { status: 404 });
+      const [, username, year, number] = match;
+      const games = await getGameArchive(username, year + '-' + number);
+      if (!games) return new Response(null, { status: 404 });
+      return Response.json({ games: games.map(({ id }) => ({
+        ...game,
+        uuid: id,
+        white: { ...game.white, username },
+        end_time: Date.UTC(Number(year), Number(number) - 1, 1) / 1000
+      })) });
+    }
   }).default;
-  return async (query, method = 'GET') => {
+  return async (query, method = 'GET', remoteAddress = '127.0.0.1') => {
     const res = responseRecorder();
-    await handler({ method, query }, res);
+    await handler({ method, query, socket: { remoteAddress } }, res);
     return res;
   };
 }
@@ -359,17 +371,18 @@ test('shared archive failures release slots in order and allow a fresh retry', a
   assert.deepEqual(calls.map(c => c.username), ['one', 'two']);
 
   calls[0].reject(new Error('offline'));
+  // The 404 index check and the PGN fallback also queue behind these loads.
+  calls[1].resolve(null);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls.map(c => c.username), ['one', 'two', 'three', 'four']);
+  calls[2].resolve([{ id: 'shared' }]);
+  calls[3].resolve([]);
   for (const res of await first) {
     assert.equal(res.statusCode, 502);
     assert.equal(res.headers['Cache-Control'], 'no-store');
   }
-  assert.equal(calls[2].username, 'three');
-  calls[1].resolve(null);
   assert.equal((await second).statusCode, 404);
-  assert.equal(calls[3].username, 'four');
-  calls[2].resolve([{ id: 'shared' }]);
   for (const res of await third) assert.equal(res.body.games[0].id, 'shared');
-  calls[3].resolve([]);
   await fourth;
 
   const retry = load('one');
@@ -393,7 +406,7 @@ for (const shared of [true, false]) {
     });
     const client = t.mock.method(globalThis, 'fetch', async url => {
       const query = new URL(url, 'https://example.org').searchParams;
-      const res = await request(Object.fromEntries(query));
+      const res = await request(Object.fromEntries(query), 'GET', '192.0.2.' + (client.mock.callCount() % 10));
       return Response.json(res.body, { status: res.statusCode });
     });
     const { createArchiveLoader } = loadTs('src/hooks/useCompareArchive.ts');

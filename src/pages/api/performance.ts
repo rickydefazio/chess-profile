@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { DateTime } from 'luxon';
-import authMiddleware from '@/middlewares/authMiddleware';
+import { withRequestLimits } from '@/server/requestLimits';
 import {
   cachePerformance,
   getCachedPerformance,
@@ -106,4 +106,4 @@ async function handler(
   }
 }
 
-export default authMiddleware(handler);
+export default withRequestLimits('performance', handler);

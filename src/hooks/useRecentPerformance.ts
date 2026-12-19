@@ -36,7 +36,6 @@ export default function useRecentPerformance(
         }
         query.set('v', ARCHIVE_VERSION);
         const response = await fetch(`/api/performance?${query}`, {
-          headers: { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '' },
           signal: controller.signal
         });
         if (!response.ok) throw new Error('Unable to load game history');

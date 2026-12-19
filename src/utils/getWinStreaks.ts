@@ -25,12 +25,12 @@ export default async function getWinStreaks(
     month >= firstMonth && remainingModes.size > 0;
     month = month.minus({ months: 1 })
   ) {
-    const games = await monthlyArchive(
+    const archive = await monthlyArchive(
       normalizedUsername,
       month.toFormat('yyyy-MM')
     );
-    if (!games) throw new Error('Player not found');
-    const recentGames = games
+    if (!archive) throw new Error('Player not found');
+    const recentGames = archive.games
       .filter(
         game => game.end_time >= cutoffSeconds && game.end_time <= nowSeconds
       )

@@ -3,7 +3,6 @@ import cleanUsername from '@/utils/cleanUsername';
 import { ARCHIVE_MONTH } from '@/utils/getRatingPages';
 
 const errors = {
-  UNAUTHORIZED: [401, 'Unauthorized'],
   METHOD_NOT_ALLOWED: [405, 'Method not allowed'],
   INVALID_USERNAME: [400, 'Invalid Chess.com username.'],
   INVALID_MONTH: [400, 'Invalid archive month.'],
@@ -11,7 +10,7 @@ const errors = {
     404,
     'Player not found. Check the username and try again.'
   ],
-  RATE_LIMITED: [429, 'Chess.com is busy. Please try again later.'],
+  RATE_LIMITED: [429, 'Too many requests. Please try again later.'],
   UPSTREAM_ERROR: [502, 'Chess.com data is unavailable. Please try again.'],
   UPSTREAM_TIMEOUT: [
     504,
@@ -22,9 +21,14 @@ const errors = {
 type ErrorCode = keyof typeof errors;
 export type ApiError = { code: ErrorCode; message: string };
 
-export function sendError(res: NextApiResponse<ApiError>, code: ErrorCode) {
+export function sendError(
+  res: NextApiResponse<ApiError>,
+  code: ErrorCode,
+  retryAfter = 60
+) {
   const [status, message] = errors[code];
   res.setHeader('Cache-Control', 'no-store');
+  if (status === 429) res.setHeader('Retry-After', retryAfter);
   if (status === 405) res.setHeader('Allow', 'GET');
   res.status(status).json({ code, message });
 }
@@ -64,7 +68,13 @@ export function sendUpstreamError(
         cause.code === 'RATE_LIMITED' ||
         cause.code === 'UPSTREAM_TIMEOUT'
       )
-        return sendError(res, cause.code);
+        return sendError(
+          res,
+          cause.code,
+          'retryAfter' in cause && typeof cause.retryAfter === 'number'
+            ? cause.retryAfter
+            : undefined
+        );
     }
   }
   console.error('Chess.com request failed', error);

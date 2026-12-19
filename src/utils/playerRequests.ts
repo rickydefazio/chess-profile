@@ -6,8 +6,6 @@ import type {
   WinStreaks
 } from '@/types';
 
-const headers = { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY || '' };
-
 class ProfileRequestError extends Error {}
 
 export function profileErrorMessage(error: unknown) {
@@ -29,7 +27,7 @@ export async function fetchProfile(
 ): Promise<ProfileResponse> {
   const response = await fetch(
     '/api/profile?' + new URLSearchParams({ username }),
-    { headers, signal }
+    { signal }
   );
   if (!response.ok) {
     const body = await response.json().catch(() => null);
@@ -53,7 +51,7 @@ export async function fetchArchive(
   url: string,
   signal: AbortSignal
 ): Promise<HistoryResponse> {
-  const res = await fetch(url, { headers, signal });
+  const res = await fetch(url, { signal });
   const data = await res.json();
   if (!res.ok && typeof data?.message === 'string' && data.message)
     return { error: data.message };
