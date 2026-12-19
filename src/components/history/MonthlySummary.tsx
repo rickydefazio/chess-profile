@@ -1,10 +1,10 @@
+import { outcomeColors } from '@/components/gamePresentation';
 import { useMemo } from 'react';
 import { BookOpen, TrendingUp, Users } from 'lucide-react';
 import type { HistoryGame } from '@/types/domain';
 import { gameModeLabel } from '@/domain/modes';
 import { gameCount, monthlySummary } from '@/utils/history';
 import { Skeleton } from '@/components/ui/skeleton';
-import { colors } from './Activity';
 
 export default function MonthlySummary({
   games,
@@ -53,7 +53,7 @@ export default function MonthlySummary({
                 <Skeleton className='inline-block h-4 w-7 align-middle' />
               ) : (
                 <strong
-                  className={!change ? colors.draw : change > 0 ? colors.win : colors.loss}
+                  className={!change ? outcomeColors.draw : change > 0 ? outcomeColors.win : outcomeColors.loss}
                 >
                   {change === null ? '—' : change > 0 ? '+' + change : change}
                 </strong>

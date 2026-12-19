@@ -1,11 +1,11 @@
+import { parsePlayerInput } from '@/domain/username';
+import { compareUrl } from '@/lib/compareUrl';
 import ModeSelector from '@/components/ModeSelector';
 import Matchup from '@/components/compare/Matchup';
 import { createArchiveLoader } from '@/hooks/useCompareArchive';
 import useCompareProfile, { createLookup } from '@/hooks/useCompareProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import {
-  compareUrl,
-  parsePlayerInput,
   parseCompareSelection,
   type Selection
 } from '@/utils/compare';

@@ -1,12 +1,11 @@
-import { colors } from '@/components/history/Activity';
-import { Scorecard, timeControl } from '@/components/history/GameRow';
+import GameScorecard from '@/components/GameScorecard';
+import { formatTimeControl, moveCount, outcomeColors } from '@/components/gamePresentation';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Archive } from '@/hooks/useCompareArchive';
 import type { HistoryGame } from '@/types/domain';
 import { recentOpponents } from '@/utils/compare';
 import { gameModeLabel } from '@/domain/modes';
 import { opponentColor } from '@/domain/games';
-import { moveCount } from '@/utils/history';
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
@@ -97,7 +96,7 @@ export function Suggestions({
               </span>
               <span>
                 <span
-                  className={'font-semibold capitalize ' + colors[game.outcome]}
+                  className={'font-semibold capitalize ' + outcomeColors[game.outcome]}
                 >
                   {game.outcome}
                 </span>
@@ -168,7 +167,7 @@ export function Meetings({ games }: { games: HistoryGame[] }) {
                     {game.timeControl && (
                       <span className='block whitespace-nowrap min-[400px]:inline'>
                         <span className='hidden min-[400px]:inline'> · </span>
-                        {timeControl(game.timeControl)}
+                        {formatTimeControl(game.timeControl)}
                       </span>
                     )}
                   </span>
@@ -193,7 +192,7 @@ export function Meetings({ games }: { games: HistoryGame[] }) {
               </span>
               <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
             </button>
-            {open && <Scorecard game={game} showCompare={false} />}
+            {open && <GameScorecard game={game} showCompare={false} />}
           </div>
         );
       })}

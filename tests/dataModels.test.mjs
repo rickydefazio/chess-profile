@@ -5,7 +5,8 @@ import { loadTs, responseRecorder } from './helpers.mjs';
 const modes = loadTs('src/domain/modes.ts');
 const { overviewSelection, overviewUrl } = loadTs('src/utils/overview.ts');
 const { historyQuery, historySelection } = loadTs('src/utils/history.ts');
-const { compareUrl, parseCompareSelection } = loadTs('src/utils/compare.ts');
+const { compareUrl } = loadTs('src/lib/compareUrl.ts');
+const { parseCompareSelection } = loadTs('src/utils/compare.ts');
 const { compactGame } = loadTs('src/utils/gameDetails.ts');
 const { fetchProfile, fetchArchive } = loadTs('src/utils/playerRequests.ts');
 

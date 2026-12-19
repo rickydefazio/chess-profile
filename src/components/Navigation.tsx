@@ -1,4 +1,5 @@
-import { compareUrl, parsePlayerInput } from '@/utils/compare';
+import { parsePlayerInput } from '@/domain/username';
+import { compareUrl } from '@/lib/compareUrl';
 import {
   ArrowLeftRight,
   ChessKnight,

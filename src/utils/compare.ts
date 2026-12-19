@@ -1,8 +1,9 @@
 import type { GameMode, HistoryGame } from '@/types/domain';
 import { DateTime } from 'luxon';
-import normalizeUsername from '@/domain/username';
+import { parsePlayerInput } from '@/domain/username';
 import { opponentColor } from '@/domain/games';
-import { parseGameMode, gameModeSlug } from '@/domain/modes';
+import { DEFAULT_COMPARE_MODE } from '@/lib/compareUrl';
+import { parseGameMode } from '@/domain/modes';
 import { DAY } from '@/domain/ratings';
 
 export const COMPARE_PERIODS = [
@@ -17,7 +18,6 @@ export const duplicateError = 'Choose two different players.';
 export const usernameError =
   'Enter a Chess.com username using letters, numbers, underscores or hyphens.';
 
-const DEFAULT_MODE: GameMode = 'chess_rapid';
 const periodKey = 'chess-profile:compare-period';
 
 export function readComparePeriod(): Period {
@@ -39,20 +39,10 @@ export function rememberComparePeriod(period: Period) {
   }
 }
 
-export function parsePlayerInput(value: unknown) {
-  if (typeof value !== 'string') return '';
-  const input = value.trim().replace(/^@/, '');
-  const member = input.match(
-    /^(?:https?:\/\/)?(?:www\.)?chess\.com\/(?:member|player)\/([^/?#]+)\/?(?:[?#].*)?$/i
-  );
-  const name = normalizeUsername(member?.[1] ?? input);
-  return /^[a-z0-9_-]{1,100}$/.test(name) ? name : '';
-}
-
 export function parseCompareSelection(query: Record<string, unknown>) {
   const username = parsePlayerInput(query.username);
   const opponent = parsePlayerInput(query.opponent);
-  const mode = parseGameMode(query.mode) ?? DEFAULT_MODE;
+  const mode = parseGameMode(query.mode) ?? DEFAULT_COMPARE_MODE;
   const duplicate = !!username && username === opponent;
   const error =
     (query.username != null && !username) ||
@@ -62,18 +52,6 @@ export function parseCompareSelection(query: Record<string, unknown>) {
         ? duplicateError
         : '';
   return { username, opponent: duplicate ? '' : opponent, mode, error };
-}
-
-export function compareUrl(
-  username = '',
-  opponent = '',
-  mode: GameMode = DEFAULT_MODE
-) {
-  const params = new URLSearchParams();
-  if (username) params.set('username', parsePlayerInput(username));
-  if (opponent) params.set('opponent', parsePlayerInput(opponent));
-  if (opponent || mode !== DEFAULT_MODE) params.set('mode', gameModeSlug(mode));
-  return params.size ? '/compare?' + params : '/compare';
 }
 
 function windowStart(now: number, period: Period) {

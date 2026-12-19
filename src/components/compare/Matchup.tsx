@@ -1,3 +1,4 @@
+import { parsePlayerInput } from '@/domain/username';
 import Image from 'next/image';
 import { ChessKnight, ChessRook, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +8,6 @@ import useCompareArchive, {
 } from '@/hooks/useCompareArchive';
 import {
   duplicateError,
-  parsePlayerInput,
   readComparePeriod,
   rememberComparePeriod,
   usernameError,

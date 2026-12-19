@@ -4,10 +4,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
+const { parsePlayerInput } = loadTs('src/domain/username.ts');
+const { compareUrl } = loadTs('src/lib/compareUrl.ts');
 const {
-  parsePlayerInput,
   parseCompareSelection,
-  compareUrl,
   readComparePeriod,
   rememberComparePeriod,
   duplicateError,

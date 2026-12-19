@@ -1,7 +1,8 @@
+import { outcomeColors } from '@/components/gamePresentation';
 import MonthlySummary from '@/components/history/MonthlySummary';
 import ModeSelector from '@/components/ModeSelector';
 import { UsernameSearch } from '@/components/Search';
-import Activity, { Arrows, colors } from '@/components/history/Activity';
+import Activity, { Arrows } from '@/components/history/Activity';
 import GameRow, { GameRowsSkeleton } from '@/components/history/GameRow';
 import type { HistoryGame } from '@/types/domain';
 import useGameArchive from '@/hooks/useGameArchive';
@@ -61,7 +62,7 @@ function StreakMarker({ games }: { games: HistoryGame[] }) {
   const Icon = outcome === 'win' ? TrendingUp : TrendingDown;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full bg-current/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${colors[outcome]}`}
+      className={`inline-flex items-center gap-1 rounded-full bg-current/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${outcomeColors[outcome]}`}
     >
       <Icon aria-hidden size={14} />
       {count}-game {outcome} streak
@@ -320,7 +321,7 @@ function Archive({ username }: { username: string }) {
                   <div className='flex shrink-0 gap-3'>
                     {breakdown(daily.get(game.day)!).map(
                       ({ outcome, count }) => (
-                        <span key={outcome} className={colors[outcome]}>
+                        <span key={outcome} className={outcomeColors[outcome]}>
                           {count} {outcome[0].toUpperCase()}
                         </span>
                       )

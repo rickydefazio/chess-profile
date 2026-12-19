@@ -95,10 +95,6 @@ export function gameCount(n: number) {
   return n + (n === 1 ? ' Game' : ' Games');
 }
 
-export function moveCount(n: number) {
-  return n + (n === 1 ? ' Move' : ' Moves');
-}
-
 export const outcomes = ['win', 'draw', 'loss'] as const;
 export const labels = { win: 'Wins', draw: 'Draws', loss: 'Losses' };
 export function breakdown(games: HistoryGame[]) {

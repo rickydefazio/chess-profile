@@ -7,7 +7,9 @@ import { loadTs } from './helpers.mjs';
 
 const history = loadTs('src/utils/history.ts');
 const { breakdown, defaults, historyQuery, historySelection, selectGames } = history;
-const { default: GameRow, Scorecard, timeControl } = loadTs('src/components/history/GameRow.tsx');
+const GameScorecard = loadTs('src/components/GameScorecard.tsx').default;
+const { formatTimeControl } = loadTs('src/components/gamePresentation.ts');
+const { default: GameRow } = loadTs('src/components/history/GameRow.tsx');
 const Activity = loadTs('src/components/history/Activity.tsx').default;
 
 const baseGame = {
@@ -141,10 +143,10 @@ test('History shows placeholders only while the month is pending, without announ
 });
 
 test('time controls keep min and sec lowercase', () => {
-  assert.equal(timeControl('600'), '10 min');
-  assert.equal(timeControl('30'), '30 sec');
-  assert.equal(timeControl('90+1'), '90 sec | 1');
-  assert.equal(timeControl('180+2'), '3 | 2');
+  assert.equal(formatTimeControl('600'), '10 min');
+  assert.equal(formatTimeControl('30'), '30 sec');
+  assert.equal(formatTimeControl('90+1'), '90 sec | 1');
+  assert.equal(formatTimeControl('180+2'), '3 | 2');
 });
 
 test('GameRow displays the player rating instead of a UTC timestamp', () => {
@@ -172,7 +174,7 @@ test('GameRow identifies the profile player’s side and the opposing player’s
 
 test('Scorecard links to Chess.com review only when a game URL is available', () => {
   const withUrl = renderToStaticMarkup(
-    createElement(Scorecard, {
+    createElement(GameScorecard, {
       game: { ...baseGame, url: 'https://www.chess.com/game/live/123456789' }
     })
   );
@@ -181,7 +183,7 @@ test('Scorecard links to Chess.com review only when a game URL is available', ()
     /<a[^>]*href="https:\/\/www\.chess\.com\/game\/live\/123456789"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*aria-label="Review Game on Chess\.com"[^>]*><span[^>]*>Review Game on Chess\.com/
   );
 
-  const withoutUrl = renderToStaticMarkup(createElement(Scorecard, { game: baseGame }));
+  const withoutUrl = renderToStaticMarkup(createElement(GameScorecard, { game: baseGame }));
   assert.doesNotMatch(withoutUrl, /Review Game on Chess\.com/);
 });
 
@@ -195,7 +197,7 @@ test('scorecard always shows White, the White–Black score, then Black', () => 
     ['white', 'draw', '½–½']
   ]) {
     const game = { ...baseGame, color, outcome };
-    const html = renderToStaticMarkup(createElement(Scorecard, { game }));
+    const html = renderToStaticMarkup(createElement(GameScorecard, { game }));
     const text = html.replace(/<[^>]+>/g, '');
     assert.match(text, new RegExp('Opponent.*' + score + '.*Example'));
     assert.match(text, /Sicilian Defense.*38 Moves/);
@@ -466,10 +468,10 @@ test('History actions preserve the viewed color and mode, with accessible mobile
 });
 
 test('missing review URL leaves Compare alone and meetings never link back to Compare', () => {
-  const html = renderToStaticMarkup(createElement(Scorecard, { game: baseGame }));
+  const html = renderToStaticMarkup(createElement(GameScorecard, { game: baseGame }));
   assert.equal(html.match(/<a /g).length, 1);
   assert.match(html, /href="\/compare\?username=example/);
-  const review = renderToStaticMarkup(createElement(Scorecard, {
+  const review = renderToStaticMarkup(createElement(GameScorecard, {
     game: { ...baseGame, url: 'https://www.chess.com/game/live/456' }, showCompare: false
   }));
   assert.match(review, /Review Game on Chess.com/);

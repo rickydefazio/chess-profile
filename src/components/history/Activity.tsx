@@ -1,3 +1,4 @@
+import { outcomeColors } from '@/components/gamePresentation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DateTime } from 'luxon';
 import { useRef } from 'react';
@@ -12,11 +13,6 @@ const levels = [
   'bg-[#a17dcc] text-navigation',
   'bg-secondary text-navigation'
 ];
-export const colors = {
-  win: 'text-[#65ee98]',
-  draw: 'text-[#cdcfde]',
-  loss: 'text-[#ff8587]'
-};
 
 export function Arrows({
   label,
@@ -66,7 +62,7 @@ function RecordBar({ games }: { games: HistoryGame[] }) {
             count > 0 && (
               <span
                 key={outcome}
-                className={`bg-current ${colors[outcome]}`}
+                className={`bg-current ${outcomeColors[outcome]}`}
                 style={{ flex: count }}
               />
             )
@@ -76,7 +72,7 @@ function RecordBar({ games }: { games: HistoryGame[] }) {
         {stats.map(({ outcome, count, rate }) => (
           <div key={outcome}>
             <span
-              className={`block text-lg font-semibold tracking-tight ${colors[outcome]}`}
+              className={`block text-lg font-semibold tracking-tight ${outcomeColors[outcome]}`}
             >
               {rate}
             </span>

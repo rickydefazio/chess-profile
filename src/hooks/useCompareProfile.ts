@@ -1,6 +1,7 @@
+import { parsePlayerInput } from '@/domain/username';
 import type { GameMode, PlayerData } from '@/types/domain';
 import usePlayerProfile from '@/hooks/usePlayerProfile';
-import { parsePlayerInput, validRating } from '@/utils/compare';
+import { validRating } from '@/utils/compare';
 import { fetchProfile } from '@/utils/playerRequests';
 
 // Share in-flight and resolved requests between the editor and both identities.

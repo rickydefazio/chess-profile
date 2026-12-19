@@ -47,7 +47,7 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 
 - [ ] **M · Group by feature** — Move Overview, History and Compare components, hooks, filters and routing into `src/features/<feature>` incrementally. Keep Next.js pages thin and update test imports.
 - [ ] **M · Separate shared code** — Move pure chess rules to `src/domain`, external clients and persistence to `src/server`, and browser requests and storage to `src/lib`. Share game eligibility rules across all three archive consumers.
-- [ ] **S · Remove cross-feature UI imports** — Extract `GameScorecard`, time-control formatting and outcome colors from History for Compare. Keep the scorecard usable in both features.
+- [x] **S · Remove cross-feature UI imports** — Extract `GameScorecard`, time-control formatting and outcome colors from History for Compare. Keep the scorecard usable in both features.
 
 ### 7. Component responsibilities
 
