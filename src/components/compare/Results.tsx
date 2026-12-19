@@ -2,7 +2,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Archive } from '@/hooks/useCompareArchive';
 import type { ComparePlayer } from '@/hooks/useCompareProfile';
 import type { GameType } from '@/types';
-import { forecast, headToHead, type Period } from '@/utils/compare';
+import {
+  COMPARE_PERIODS,
+  forecast,
+  headToHead,
+  type Period
+} from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
 import { ChevronDown, Info, Sparkles, Swords } from 'lucide-react';
 import { useState } from 'react';
@@ -145,10 +150,16 @@ export default function Results({
   first,
   second,
   mode,
-  archive
-}: Match & { archive: Archive }) {
-  const [period, setPeriod] = useState<Period>(90);
-  const { games, error } = archive[period];
+  archive,
+  period,
+  setPeriod
+}: Match & {
+  archive: Archive;
+  period: Period;
+  setPeriod: (period: Period) => void;
+}) {
+  const { games, error } = archive;
+  const [, label] = COMPARE_PERIODS.find(([value]) => value === period)!;
   const { counts, meetings } = headToHead(games ?? [], second.name, mode);
   return (
     <>
@@ -164,10 +175,15 @@ export default function Results({
                 className='min-h-11 cursor-pointer appearance-none bg-transparent pr-5 font-medium hover:text-foreground'
                 aria-label='Head-to-Head Period'
                 value={period}
-                onChange={e => setPeriod(e.target.value === '30' ? 30 : 90)}
+                onChange={e =>
+                  setPeriod(COMPARE_PERIODS[e.target.selectedIndex][0])
+                }
               >
-                <option value={90}>Last 90 Days</option>
-                <option value={30}>Last 30 Days</option>
+                {COMPARE_PERIODS.map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
+                ))}
               </select>
               <ChevronDown className='pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2' />
             </label>
@@ -178,8 +194,8 @@ export default function Results({
             <ResultsSkeleton />
           ) : !meetings.length ? (
             <p role='status' className={message}>
-              No rated {formatGameTypes(mode)} meetings in the last {period}{' '}
-              days.
+              No rated {formatGameTypes(mode)} meetings in the{' '}
+              {label.toLowerCase()}.
             </p>
           ) : (
             <>

@@ -1,10 +1,17 @@
 import type { GameType, HistoryGame } from '@/types';
+import { DateTime } from 'luxon';
 import cleanUsername from './cleanUsername';
 import { opponentColor } from './history';
 import { GAME_TYPES } from './isGameType';
 import { DAY } from './ratingHistory';
 
-export type Period = 30 | 90;
+export const COMPARE_PERIODS = [
+  [30, 'Last 30 Days'],
+  [90, 'Last 90 Days'],
+  ['6m', 'Last 6 Months'],
+  ['1y', 'Last Year']
+] as const;
+export type Period = (typeof COMPARE_PERIODS)[number][0];
 export type Selection = { username: string; opponent: string; mode: GameType };
 export const duplicateError = 'Choose two different players.';
 export const usernameError =
@@ -48,8 +55,16 @@ export function compareUrl(
   return params.size ? '/compare?' + params : '/compare';
 }
 
+function windowStart(now: number, period: Period) {
+  if (typeof period === 'number') return now - period * DAY;
+  // Calendar arithmetic clamps month ends and leap days in UTC.
+  return DateTime.fromSeconds(now, { zone: 'utc' })
+    .minus({ months: period === '6m' ? 6 : 12 })
+    .toSeconds();
+}
+
 export function archiveMonths(now: number, period: Period = 90) {
-  const cutoff = new Date((now - period * DAY) * 1000)
+  const cutoff = new Date(windowStart(now, period) * 1000)
     .toISOString()
     .slice(0, 7);
   const cursor = new Date(now * 1000);
@@ -66,7 +81,7 @@ export function archiveMonths(now: number, period: Period = 90) {
 // /api/history already restricts these records to rated, completed standard games.
 export function recentGames(games: HistoryGame[], now: number, period: Period) {
   const byId = new Map<string, HistoryGame>();
-  const cutoff = now - period * DAY;
+  const cutoff = windowStart(now, period);
   for (const game of games) {
     if (game.timestamp >= cutoff && game.timestamp <= now)
       byId.set(game.id, game);

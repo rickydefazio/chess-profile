@@ -126,9 +126,11 @@ and format, for example
   the left. Choose **New comparison** or select the **Compare** tab again
   to clear both players and return to Rapid.
 - Choose Rapid, Blitz, or Bullet. **Head-to-head** and **Recent meetings**
-  count completed, rated standard games in the last 90 or 30 days. Dates
-  are in UTC. An older game opened from History can fall outside this range.
-  Expand a meeting for the White–Black score and ratings at the time.
+  count completed, rated standard games in the last 90 days by default.
+  Choose 30 days, 6 months, or a year to change the window. Months and
+  years count back from the same time in UTC, using the last day of the
+  month when needed. Expand a meeting for the White–Black score and ratings
+  at the time.
 - **Match forecast** estimates points over ten games from current ratings
   in the selected format. Each win earns one point and each draw earns half.
   This Elo-style approximation uses a different model from Chess.com's
@@ -165,6 +167,11 @@ build with Webpack.
 - History caches up to 32 player-month archives in memory per server
   instance. Successful responses last five minutes for the current UTC
   month and 24 hours for earlier months. Failed lookups are never cached.
+  The history API loads at most two archives at a time per instance.
+  Requests for the same player and month share queued and active work.
+- Compare loads the first player's archives one month at a time, newest
+  first. It reuses up to 32 months per page visit and loads older months
+  on demand. A full year spans 13 monthly archives.
 - **Retry Mechanism**: API calls use exponential backoff for reliability
 - **Minimal Dependencies**: Lightweight dependency footprint
 
