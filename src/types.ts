@@ -75,6 +75,8 @@ export interface RatingPoint {
 export type RatingHistory = { [K in GameType]: RatingPoint[] };
 
 export interface RecentPerformance {
+  // Absent for older cache entries and when the archive index was unavailable.
+  hasOlderArchives?: boolean;
   winStreaks: WinStreaks;
   ratings: RatingHistory;
   timestamp: number;
@@ -88,6 +90,10 @@ export interface RatingPage {
 
 export interface PlayerPerformance extends RecentPerformance {
   history: RatingPage[];
+}
+
+export interface OverviewPerformance extends RecentPerformance {
+  saved: RatingPage[];
 }
 
 export interface HistoryGame {

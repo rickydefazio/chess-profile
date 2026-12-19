@@ -4,14 +4,18 @@ import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
-function renderOverview(query, { isReady = true, server = false } = {}) {
+function renderOverview(query, { isReady = true, server = false, effects } = {}) {
   const Home = loadTs('src/pages/index.tsx', {
     'next/router': { useRouter: () => ({ query, isReady }) },
-    '@/components/ProfileCard': { default: () => null },
+    './ProfileHeader': () => null,
     // Read the client snapshot without running effects or fetching a profile.
     react: server
       ? React
-      : { ...React, useSyncExternalStore: (_, getSnapshot) => getSnapshot() }
+      : {
+          ...React,
+          useSyncExternalStore: (_, getSnapshot) => getSnapshot(),
+          useEffect: effects ? effect => effects.push(effect) : React.useEffect
+        }
   }).default;
   return renderToStaticMarkup(createElement(Home));
 }
@@ -37,6 +41,74 @@ test('a ready route without a username shows the landing search', () => {
   assert.match(html, /Explore any/);
   assert.match(html, /role="search"/);
   assert.doesNotMatch(html, /Player Overview|Loading profile|data-slot="skeleton"/);
+});
+
+test('Overview starts both requests before either resolves and cancels them on unmount', t => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
+    requests.push({ url, signal });
+    return new Promise(() => {});
+  });
+  for (const [query, urls] of [
+    [{}, []],
+    [{ username: 'Example', mode: 'puzzles' }, ['/api/profile?username=example']],
+    [{ username: 'Example' }, [
+      '/api/profile?username=example', '/api/performance?username=example&saved=1&v=3'
+    ]]
+  ]) {
+    requests.length = 0;
+    const effects = [];
+    renderOverview(query, { effects });
+    const cleanups = effects.map(effect => effect());
+    assert.deepEqual(requests.map(request => request.url), urls);
+    assert.ok(requests.every(request => !request.signal.aborted));
+    for (const cleanup of cleanups) cleanup?.();
+    assert.ok(requests.every(request => request.signal.aborted));
+  }
+});
+
+test('Overview discards speculative games only when the resolved player changes', () => {
+  const query = { username: 'Example', mode: 'blitz', period: '30' };
+  let player;
+  const Home = loadTs('src/pages/index.tsx', {
+    '@/hooks/useRouteUsername': () => 'example',
+    '@/components/ProfileCard': () => null,
+    react: {
+      ...React,
+      useState: initial => [initial === undefined ? player : initial, () => {}]
+    }
+  }).default;
+  const card = username => {
+    player = username ? { profile: { username }, stats: {} } : undefined;
+    const overview = Home();
+    const main = overview.type(overview.props).props.children[1];
+    return main.props.children[1];
+  };
+  const pending = card();
+  const same = card('EXAMPLE');
+  assert.equal(same.key, pending.key);
+  const renamed = card('NewName');
+  assert.notEqual(renamed.key, pending.key);
+
+  const requests = [];
+  const replacements = [];
+  const router = {
+    query, isReady: true, pathname: '/',
+    asPath: '/?username=example&mode=blitz&period=30',
+    replace: url => replacements.push(url)
+  };
+  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+    'next/router': { useRouter: () => router },
+    './ProfileHeader': () => null,
+    '@/hooks/useRecentPerformance': ({ username }) => {
+      requests.push(username);
+      return {};
+    },
+    react: { ...React, useEffect: effect => effect(), useRef: current => ({ current }) }
+  }).default;
+  for (const view of [pending, same, renamed]) ProfileCard(view.props);
+  assert.deepEqual(requests, ['example', 'example', 'newname']);
+  assert.deepEqual(replacements, []);
 });
 
 function renderProfileCard(stats, {
@@ -67,7 +139,8 @@ function renderProfileCard(stats, {
     }
   }).default;
   return renderToStaticMarkup(createElement(ProfileCard, {
-    profile: { username: 'example', joined }, stats, timestamp
+    username: 'example',
+    player: { profile: { username: 'example', joined }, stats, timestamp }
   }));
 }
 
@@ -167,6 +240,15 @@ test('the current rating appears while the streak and rolling metrics are pendin
     chess_rapid: { last: { rating: 1250 }, record: { win: 2, loss: 1, draw: 0 } }
   }, { mode: 'chess_rapid', period: '365', loading: true });
   assert.match(html, />1,250<.*Win Streak.*data-slot="skeleton".*Games.*data-slot="skeleton".*Win Rate/);
+  assert.doesNotMatch(html, /No Active Streak|Unavailable|Try Again/);
+});
+
+test('a shared All Time view shows lifetime results while the streak is still loading', () => {
+  const html = renderProfileCard({
+    chess_rapid: { last: { rating: 1250 }, record: { win: 3, loss: 1, draw: 0 } }
+  }, { mode: 'chess_rapid', loading: true });
+  assert.match(html, />1,250<.*Win Streak.*aria-busy="true".*data-slot="skeleton".*Games.*>4<.*Win Rate.*>75\.0%</);
+  assert.equal(html.match(/aria-busy="true"/g).length, 1);
   assert.doesNotMatch(html, /No Active Streak|Unavailable|Try Again/);
 });
 
@@ -279,10 +361,14 @@ test('new lookups resolve the top format and wait for its own year of games', ()
   const year = { chess_rapid: played, chess_blitz: empty };
   let data;
   let loadOlder;
+  let shareUrl;
   const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...React, useRef: current => ({ current }), useEffect: effect => effect() },
-    './ProfileHeader': () => null,
+    './ProfileHeader': props => {
+      shareUrl = props.shareUrl;
+      return null;
+    },
     '@/hooks/useRecentPerformance': (_, backfill) => {
       loadOlder = typeof backfill === 'function' ? !!data && backfill(data) : backfill;
       return { data, loadingOlder: loadOlder, error: !data };
@@ -293,12 +379,20 @@ test('new lookups resolve the top format and wait for its own year of games', ()
     chess_blitz: { ...played, last: { rating: 1600 } }
   };
   stats.calculatedStats = loadTs('src/utils/calculateStats.ts').default(stats);
-  const render = () => ProfileCard({ profile: { username: 'example' }, stats });
-  render();
+  const render = () => ProfileCard({
+    username: 'example', player: { profile: { username: 'example' }, stats }
+  });
+  renderToStaticMarkup(render());
   assert.equal(router.asPath, '/?username=example');
+  assert.equal(shareUrl, '/?username=example');
   data = { periods: { 365: year } };
-  render();
+  const waiting = ProfileCard({ username: 'example' });
+  assert.match(renderToStaticMarkup(waiting), /Loading profile/);
+  assert.equal(router.asPath, '/?username=example');
+  assert.equal(loadOlder, false);
+  renderToStaticMarkup(render());
   assert.equal(router.asPath, '/?username=example&mode=blitz');
+  assert.equal(shareUrl, '/?username=example&mode=blitz');
   assert.equal(loadOlder, true);
 
   router.query = { username: 'example', mode: 'blitz', period: '365' };
@@ -374,9 +468,11 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
   const renderCard = () => {
     effects.length = 0;
     const tree = ProfileCard({
-      profile: { username: 'Example' },
-      stats: { chess_blitz: { last: { rating: 1500 }, record: { win: 10, draw: 2, loss: 8 } } },
-      winStreaks: null
+      username: 'example',
+      player: {
+        profile: { username: 'Example' },
+        stats: { chess_blitz: { last: { rating: 1500 }, record: { win: 10, draw: 2, loss: 8 } } }
+      }
     });
     const header = find(tree, node => typeof node.type === 'function' && node.type.name === 'ProfileHeader');
     renderToStaticMarkup(header);

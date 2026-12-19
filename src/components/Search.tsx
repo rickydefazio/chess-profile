@@ -24,32 +24,21 @@ interface UsernameSearchProps {
   onRepeat?: () => void;
 }
 
-interface SearchProps extends Omit<UsernameSearchProps, 'onRepeat'> {
-  isLoading: boolean;
-  setPlayer: React.Dispatch<React.SetStateAction<ProfileResponse | undefined>>;
-  setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
+interface SearchProps extends UsernameSearchProps {
+  setPlayer: (player: ProfileResponse) => void;
   setProfileError: (message: string) => void;
 }
 
 export default function Search({
   selectedUsername,
-  compact,
-  isLoading,
-  error,
   setPlayer,
-  setIsLoading,
-  setProfileError
+  setProfileError,
+  ...props
 }: SearchProps) {
-  const [requestVersion, setRequestVersion] = useState(0);
-
   useEffect(() => {
     if (!selectedUsername) return;
 
     const controller = new AbortController();
-    setPlayer(undefined);
-    setProfileError('');
-
-    setIsLoading(true);
 
     const loadProfile = async () => {
       try {
@@ -60,30 +49,14 @@ export default function Search({
       } catch (error) {
         if (controller.signal.aborted) return;
         setProfileError(profileErrorMessage(error));
-      } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     void loadProfile();
     return () => controller.abort();
-  }, [
-    selectedUsername,
-    requestVersion,
-    setPlayer,
-    setProfileError,
-    setIsLoading
-  ]);
+  }, [selectedUsername, setPlayer, setProfileError]);
 
-  return (
-    <UsernameSearch
-      selectedUsername={selectedUsername}
-      compact={compact}
-      isLoading={isLoading}
-      error={error}
-      onRepeat={() => setRequestVersion(version => version + 1)}
-    />
-  );
+  return <UsernameSearch selectedUsername={selectedUsername} {...props} />;
 }
 
 export function UsernameSearch({

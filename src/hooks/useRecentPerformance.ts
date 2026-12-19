@@ -1,18 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DateTime } from 'luxon';
 import { ARCHIVE_VERSION, PERFORMANCE_VERSION } from '@/types';
-import type { PlayerPerformance, Profile, RatingHistory } from '@/types';
+import type { OverviewPerformance, PlayerPerformance, Profile } from '@/types';
 import cleanUsername from '@/utils/cleanUsername';
+import getRatingPages, { hasRatings } from '@/utils/getRatingPages';
 
 export default function useRecentPerformance(
-  profile: Profile,
+  profile: Pick<Profile, 'username' | 'joined'>,
   loadOlder: boolean | ((data: PlayerPerformance) => boolean),
   enabled = true
 ) {
   const username = cleanUsername(profile.username);
   const { joined } = profile;
-  const [data, setData] = useState<PlayerPerformance>();
+  const [result, setResult] = useState<OverviewPerformance>();
   const [error, setError] = useState(false);
+  // Either request can finish first. The join date only determines which
+  // saved pages and gaps belong in the all-time chart.
+  const data = useMemo(() => {
+    if (!result) return;
+    const { saved, ...recent } = result;
+    const history =
+      joined && recent.hasOlderArchives !== false
+        ? getRatingPages(
+            recent.timestamp,
+            DateTime.fromSeconds(joined, { zone: 'utc' }).toFormat('yyyy-MM'),
+            saved
+          )
+        : [];
+    return { ...recent, history };
+  }, [result, joined]);
   const needsHistory =
     typeof loadOlder === 'function' ? data && loadOlder(data) : loadOlder;
   const before = needsHistory
@@ -22,19 +38,13 @@ export default function useRecentPerformance(
   useEffect(() => {
     // Warm all game modes together. Only backfill missing years
     // from Chess.com when an all-time chart is actually requested.
-    if (!enabled || error || (data && !before)) return;
+    if (!enabled || error || (result && !before)) return;
     const controller = new AbortController();
     const load = async () => {
       try {
         const query = new URLSearchParams({ username });
-        if (before) {
-          query.set('before', before);
-        } else if (joined) {
-          query.set(
-            'since',
-            DateTime.fromSeconds(joined, { zone: 'utc' }).toFormat('yyyy-MM')
-          );
-        }
+        if (before) query.set('before', before);
+        else query.set('saved', '1');
         query.set('v', before ? ARCHIVE_VERSION : PERFORMANCE_VERSION);
         const { signal } = controller;
         let response = await fetch(`/api/performance?${query}`, { signal });
@@ -45,19 +55,18 @@ export default function useRecentPerformance(
           response = await fetch(`/api/performance?${query}`, { signal });
         }
         if (!response.ok) throw new Error('Unable to load game history');
-        const result = await response.json();
+        const body = await response.json();
         if (controller.signal.aborted) return;
 
-        if (data && before) {
-          const ratings: RatingHistory = result;
-          setData({
-            ...data,
-            history: data.history.map(page =>
-              page.before === before ? { before, ratings } : page
-            )
+        if (result && before) {
+          // An invalid page would leave the same gap and trigger another fetch.
+          if (!hasRatings(body)) throw new Error('Invalid rating history');
+          setResult({
+            ...result,
+            saved: [...result.saved, { before, ratings: body }]
           });
         } else {
-          setData({ history: [], ...result });
+          setResult({ saved: [], ...body });
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -68,7 +77,7 @@ export default function useRecentPerformance(
     };
     void load();
     return () => controller.abort();
-  }, [username, joined, data, before, error, enabled]);
+  }, [username, result, before, error, enabled]);
 
   return {
     data,

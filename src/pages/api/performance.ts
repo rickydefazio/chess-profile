@@ -14,8 +14,10 @@ import {
   type ApiError
 } from '@/server/api';
 import type {
+  OverviewPerformance,
   PlayerPerformance,
   RatingHistory,
+  RatingPage,
   RecentPerformance
 } from '@/types';
 import getRatingPages, { archiveRecentYear } from '@/utils/getRatingPages';
@@ -28,7 +30,8 @@ export const config = { maxDuration: 60 };
 async function loadPerformance(
   username: string,
   before: string | undefined,
-  recoverMissing: boolean
+  recoverMissing: boolean,
+  onOlderArchives?: () => void
 ) {
   const cached = await getCachedPerformance(username, before).catch(error => {
     console.error('Unable to read performance cache:', error);
@@ -39,12 +42,14 @@ async function loadPerformance(
     validPerformance(cached, !!before) &&
     (before || withinTimeFrame(cached.timestamp))
   ) {
+    if (cached.hasOlderArchives !== false) onOlderArchives?.();
     return cached;
   }
   const performance = await getRecentPerformance(
     username,
     before,
-    recoverMissing
+    recoverMissing,
+    onOlderArchives
   );
   await cachePerformance(username, performance, before).catch(error => {
     console.error('Unable to cache performance:', error);
@@ -55,7 +60,11 @@ async function loadPerformance(
 async function handler(
   req: NextApiRequest,
   res: NextApiResponse<
-    RecentPerformance | PlayerPerformance | RatingHistory | ApiError
+    | RecentPerformance
+    | OverviewPerformance
+    | PlayerPerformance
+    | RatingHistory
+    | ApiError
   >
 ) {
   const username = readUsername(req, res);
@@ -72,17 +81,27 @@ async function handler(
     return sendError(res, 'INVALID_MONTH');
   }
 
+  // Overview can request saved pages before the profile supplies a join month.
+  const includeSaved = !before && !since && req.query.saved === '1';
   try {
-    const [performance, pages] = await Promise.all([
-      loadPerformance(username, before, req.query.recover === '1'),
-      since && since < cutoff
-        ? getCachedRatingPages(username).catch(error => {
-            console.error('Unable to read rating history:', error);
-            return null;
-          })
-        : null
-    ]);
-    if (since) {
+    // A known join month lets us start immediately. Otherwise start alongside
+    // monthly downloads once the index is available, or use the cached hint.
+    let pendingPages: Promise<RatingPage[] | null> | undefined;
+    const preloadPages = () => {
+      pendingPages = getCachedRatingPages(username).catch(error => {
+        console.error('Unable to read rating history:', error);
+        return null;
+      });
+    };
+    if (since && since < cutoff) preloadPages();
+    const performance = await loadPerformance(
+      username,
+      before,
+      req.query.recover === '1',
+      includeSaved ? preloadPages : undefined
+    );
+    if (since || includeSaved) {
+      const pages = await pendingPages;
       const history = getRatingPages(performance.timestamp, since, pages ?? []);
       const archive = pages && archiveRecentYear(performance, pages);
       if (archive) {
@@ -94,18 +113,23 @@ async function handler(
           console.error('Unable to save rating history:', error)
         );
       }
-      // A partial response would hide newly saved years on the next visit.
       const maxAge = Math.max(
         0,
         Math.floor(performance.timestamp + 3600 - Date.now() / 1000)
       );
-      res.setHeader(
-        'Cache-Control',
-        history.every(page => page.ratings)
-          ? `private, max-age=${maxAge}`
-          : 'no-store'
-      );
-      res.status(200).json({ ...performance, history });
+      const cacheControl = `private, max-age=${maxAge}`;
+      // A skipped read is safe to cache. A failed read returns null.
+      const complete = since
+        ? history.every(page => page.ratings)
+        : pages !== null;
+      res.setHeader('Cache-Control', complete ? cacheControl : 'no-store');
+      res
+        .status(200)
+        .json(
+          since
+            ? { ...performance, history }
+            : { ...performance, saved: history }
+        );
       return;
     }
     if (before)

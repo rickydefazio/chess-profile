@@ -28,10 +28,12 @@ export default function Metric({
         {label}
       </span>
       <span
+        aria-busy={value === null}
         className={`mt-1 block text-xl sm:mt-2 font-bold tracking-tight tabular-nums wrap-anywhere min-[360px]:text-2xl sm:text-3xl ${color}`}
       >
         {value ?? (
           <span className='flex h-lh items-center'>
+            <span className='sr-only'>Loading…</span>
             <Skeleton className='h-[70%] w-20 max-w-full' />
           </span>
         )}

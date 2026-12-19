@@ -29,7 +29,7 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 ### 3. Profile and performance loading
 
 - [x] **M · Decouple streaks from profiles** — Serve identity, ratings and lifetime records without fetching archives for Compare. Derive streaks alongside performance from the same games and version affected caches.
-- [ ] **M · Shorten Overview loading** — Start independent requests as early as possible, show profile details before archive results and keep a separate streak loading state. Preserve automatic filters and shared URLs.
+- [x] **M · Shorten Overview loading** — Start independent requests as early as possible, show profile details before archive results and keep a separate streak loading state. Preserve automatic filters and shared URLs.
 - [x] **S · Skip Puzzles archive requests** — Disable performance fetching on direct Puzzles visits. Test switching back to a game mode and reusing prior data.
 
 ### 4. Types and naming
