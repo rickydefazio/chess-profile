@@ -17,6 +17,27 @@ export const duplicateError = 'Choose two different players.';
 export const usernameError =
   'Enter a Chess.com username using letters, numbers, underscores or hyphens.';
 
+const periodKey = 'chess-profile:compare-period';
+
+export function readComparePeriod(): Period {
+  try {
+    const saved = window.sessionStorage.getItem(periodKey);
+    return (
+      COMPARE_PERIODS.find(([value]) => String(value) === saved)?.[0] ?? 90
+    );
+  } catch {
+    return 90;
+  }
+}
+
+export function rememberComparePeriod(period: Period) {
+  try {
+    window.sessionStorage.setItem(periodKey, String(period));
+  } catch {
+    // The current comparison still works when storage is blocked.
+  }
+}
+
 export function handle(value: unknown) {
   if (typeof value !== 'string') return '';
   const input = value.trim().replace(/^@/, '');

@@ -8,6 +8,8 @@ const {
   handle,
   selection,
   compareUrl,
+  readComparePeriod,
+  rememberComparePeriod,
   duplicateError,
   usernameError,
   archiveMonths,
@@ -204,7 +206,31 @@ test('Compare title-cases results and game details while preserving usernames', 
   assert.match(text, /Standard Chess.*rdefazio Won.*1 Move(?!s)/);
 });
 
-test('head-to-head options and empty results describe the selected period', () => {
+test('Compare restores valid periods within a tab and defaults to 90 days', t => {
+  const entries = new Map();
+  globalThis.window = {
+    sessionStorage: {
+      getItem: key => entries.get(key) ?? null,
+      setItem: (key, value) => entries.set(key, value)
+    }
+  };
+  t.after(() => delete globalThis.window);
+  assert.equal(readComparePeriod(), 90);
+  for (const period of ['1y', 30, '6m', 90]) {
+    rememberComparePeriod(period);
+    assert.equal(readComparePeriod(), period);
+  }
+  assert.equal(entries.size, 1);
+  entries.set(entries.keys().next().value, 'unknown');
+  assert.equal(readComparePeriod(), 90);
+  Object.defineProperty(window, 'sessionStorage', {
+    get() { throw new Error('Storage blocked'); }
+  });
+  assert.equal(readComparePeriod(), 90);
+  assert.doesNotThrow(() => rememberComparePeriod('1y'));
+});
+
+test('empty head-to-head results offer Last Year only for shorter periods', () => {
   for (const [period, label] of [
     [30, 'Last 30 Days'],
     [90, 'Last 90 Days'],
@@ -222,6 +248,7 @@ test('head-to-head options and empty results describe the selected period', () =
     assert.ok(html.includes('selected="">' + label + '</option>'));
     const text = html.replace(/<[^>]+>/g, '');
     assert.ok(text.includes('No rated Rapid meetings in the ' + label.toLowerCase() + '.'));
+    assert.equal(text.includes('Check Last Year'), period !== '1y');
   }
 });
 
@@ -235,13 +262,13 @@ test('Compare loads ratings and head-to-head results independently', () => {
   }));
   const pendingRatings = render({ loading: true }, { games });
   assert.match(pendingRatings, /Loading ratings.*data-slot="skeleton".*Recent Meetings/);
-  assert.doesNotMatch(pendingRatings, /Both players need|Loading head-to-head/);
+  assert.doesNotMatch(pendingRatings, /Both players need|Loading head-to-head|Check Last Year/);
   const pendingGames = render({ rating: opponent.rating }, {});
   assert.match(pendingGames, /Loading head-to-head.*data-slot="skeleton".*Expected Score/);
-  assert.doesNotMatch(pendingGames, /No rated|Loading ratings/);
+  assert.doesNotMatch(pendingGames, /No rated|Loading ratings|Check Last Year/);
   const failed = render({ rating: opponent.rating }, { error: 'Missing history' });
   assert.match(failed, /Missing history.*Retry.*Expected Score/);
-  assert.doesNotMatch(failed, /data-slot="skeleton"/);
+  assert.doesNotMatch(failed, /data-slot="skeleton"|Check Last Year/);
 });
 
 test('suggestions take four distinct opponents in encounter order across all modes', () => {
