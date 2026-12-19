@@ -6,7 +6,15 @@ import { dailyRatings } from './ratingHistory';
 export const ARCHIVE_MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
 export function hasRatings(ratings?: RatingHistory): ratings is RatingHistory {
-  return GAME_TYPES.every(mode => Array.isArray(ratings?.[mode]));
+  return GAME_TYPES.every(mode => {
+    const points = ratings?.[mode];
+    return (
+      Array.isArray(points) &&
+      points.every(
+        point => Number.isFinite(point?.time) && Number.isFinite(point?.rating)
+      )
+    );
+  });
 }
 
 // Save the twelve completed months already fetched for the recent summary.

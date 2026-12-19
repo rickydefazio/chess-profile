@@ -1,17 +1,16 @@
 import type { ArchivedGame } from '@/types';
+import { checkUpstreamStatus, UpstreamError } from '@/server/upstream';
 import fetchWithRetry from './fetchWithRetry';
 
 const playerUrl = (name: string) =>
   'https://api.chess.com/pub/player/' + encodeURIComponent(name.toLowerCase());
-
-class RateLimitError extends Error {}
 
 async function request(url: string, deadline?: AbortSignal) {
   const timeout = AbortSignal.timeout(15000);
   const response = await fetchWithRetry(url, 2, 500, {
     signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout
   });
-  if (response.status === 429) throw new RateLimitError('Rate limited: 429');
+  checkUpstreamStatus(response);
   return response;
 }
 
@@ -154,7 +153,8 @@ async function loadMonth(
       throw new Error('Monthly archive unavailable');
     return [];
   } catch (error) {
-    if (error instanceof RateLimitError) throw error;
+    if (error instanceof UpstreamError && error.code === 'RATE_LIMITED')
+      throw error;
     let games: ArchivedGame[];
     try {
       games = await recover(url, username, month);

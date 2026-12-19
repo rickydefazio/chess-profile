@@ -1,12 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import {
-  ARCHIVE_CACHE_LIMIT,
-  type HistoryGame,
-  type HistoryResponse
-} from '@/types';
+import { ARCHIVE_CACHE_LIMIT, type HistoryGame } from '@/types';
 import authMiddleware from '@/middlewares/authMiddleware';
-import cleanUsername from '@/utils/cleanUsername';
-import { ARCHIVE_MONTH } from '@/utils/getRatingPages';
+import {
+  isArchiveMonth,
+  readUsername,
+  sendError,
+  sendUpstreamError,
+  type ApiError
+} from '@/server/api';
 import { getGameArchive } from '@/utils/gameArchive';
 
 type Entry = { games: HistoryGame[]; expires: number };
@@ -61,39 +62,22 @@ function archiveEntry(username: string, month: string, current: string) {
 
 async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<HistoryResponse>
+  res: NextApiResponse<{ games: HistoryGame[] } | ApiError>
 ) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-  const username =
-    typeof req.query.username === 'string'
-      ? cleanUsername(req.query.username)
-      : '';
-  if (!/^[a-z0-9_-]{1,100}$/.test(username))
-    return res.status(400).json({ error: 'Invalid username' });
+  const username = readUsername(req, res);
+  if (!username) return;
   const { month } = req.query;
   const current = new Date().toISOString().slice(0, 7);
-  if (
-    typeof month !== 'string' ||
-    !ARCHIVE_MONTH.test(month) ||
-    month > current
-  )
-    return res.status(400).json({ error: 'Invalid archive month' });
+  if (!isArchiveMonth(month, current)) return sendError(res, 'INVALID_MONTH');
 
   try {
     const entry = await archiveEntry(username, month, current);
-    if (!entry) return res.status(404).json({ error: 'Player not found' });
+    if (!entry) return sendError(res, 'PLAYER_NOT_FOUND');
     const ttl = Math.floor((entry.expires - Date.now()) / 1000);
     res.setHeader('Cache-Control', `private, max-age=${ttl}`);
     res.status(200).json({ games: entry.games });
   } catch (error) {
-    console.error('Unable to fetch game history:', error);
-    res
-      .status(502)
-      .json({ error: 'Game history is unavailable. Please try again.' });
+    sendUpstreamError(res, error);
   }
 }
 export default authMiddleware(handler);

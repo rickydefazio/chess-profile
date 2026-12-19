@@ -220,12 +220,12 @@ test('retry returns a successful response after a transient rate limit', async t
 function historyApi(t, getGameArchive) {
   t.mock.timers.enable({ apis: ['Date'], now: start * 1000 });
   const handler = loadTs('src/pages/api/history.ts', {
+    '@/middlewares/authMiddleware': handler => handler,
     '@/utils/gameArchive': { getGameArchive }
   }).default;
   return async (query, method = 'GET') => {
     const res = responseRecorder();
-    const headers = { 'x-api-key': process.env.NEXT_PUBLIC_API_KEY };
-    await handler({ method, query, headers }, res);
+    await handler({ method, query }, res);
     return res;
   };
 }
@@ -268,7 +268,8 @@ test('history API retries missing players and upstream errors, then caches empty
     const res = await request(query);
     assert.equal(res.statusCode, code);
     assert.equal(res.headers['Cache-Control'], 'no-store');
-    assert.ok(res.body.error);
+    assert.equal(res.body.code, code === 404 ? 'PLAYER_NOT_FOUND' : 'UPSTREAM_ERROR');
+    assert.ok(res.body.message);
   }
   for (let i = 0; i < 2; i++) {
     const res = await request(query);

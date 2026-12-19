@@ -1,98 +1,85 @@
+import type { NextApiRequest, NextApiResponse } from 'next';
 import authMiddleware from '@/middlewares/authMiddleware';
-import { ARCHIVE_VERSION, WIN_STREAK_DAYS } from '@/types';
+import { readUsername, sendUpstreamError, type ApiError } from '@/server/api';
+import {
+  ARCHIVE_VERSION,
+  WIN_STREAK_DAYS,
+  type Profile,
+  type Stats
+} from '@/types';
+import type { ProfileResponse } from '@/utils/playerRequests';
 import calculateStats from '@/utils/calculateStats';
-import cleanUsername from '@/utils/cleanUsername';
 import fetchWithRetry from '@/utils/fetchWithRetry';
 import getWinStreaks from '@/utils/getWinStreaks';
-import { GAME_TYPES } from '@/utils/isGameType';
-import withinTimeFrame from '@/utils/withinTimeFrame';
-import { createPlayer, getPlayer, updatePlayer } from '@/firebase-admin';
-import { DateTime } from 'luxon';
-import type { NextApiRequest, NextApiResponse } from 'next';
+import { getPlayer, cachePlayer } from '@/firebase-admin';
+import { isFreshProfile, validProfile, validStats } from '@/server/validation';
+import { checkUpstreamStatus, UpstreamError } from '@/server/upstream';
 
-async function handler(req: NextApiRequest, res: NextApiResponse) {
-  let username = req.query?.username;
+async function loadPlayerData(base: string, signal: AbortSignal) {
+  const [player, statistics] = await Promise.all([
+    fetchWithRetry(base, 2, 500, { signal }),
+    fetchWithRetry(base + '/stats', 2, 500, { signal })
+  ]);
+  if (player.status === 404)
+    throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
+  checkUpstreamStatus(player);
+  checkUpstreamStatus(statistics);
+  if (!player.ok || !statistics.ok) throw new Error('Profile request failed');
 
-  if (!username || username.length === 0 || typeof username !== 'string') {
-    res.status(400).json({ error: 'Invalid or missing username parameter.' });
-    return;
+  const profile: Profile = await player.json();
+  const stats: Stats = await statistics.json();
+  if (!validProfile(profile) || !validStats(stats))
+    throw new Error('Invalid player data');
+  return {
+    profile,
+    stats: { ...stats, calculatedStats: calculateStats(stats) }
+  };
+}
+
+async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse<ProfileResponse | ApiError>
+) {
+  const username = readUsername(req, res);
+  if (!username) return;
+  res.setHeader('Cache-Control', 'no-store');
+
+  const stored = await getPlayer(username).catch(error => {
+    console.error('Unable to read profile cache', error);
+    return null;
+  });
+  if (stored && isFreshProfile(stored)) {
+    return res.status(200).json(stored.data);
   }
 
-  const cleanedUsername = cleanUsername(username);
-
+  const base =
+    'https://api.chess.com/pub/player/' + encodeURIComponent(username);
+  const signal = AbortSignal.timeout(15000);
   try {
-    const storedPlayer = await getPlayer(cleanedUsername);
-
-    if (
-      storedPlayer &&
-      storedPlayer.timestamp &&
-      withinTimeFrame(storedPlayer.timestamp) &&
-      storedPlayer.archiveVersion === ARCHIVE_VERSION &&
-      storedPlayer.winStreakDays === WIN_STREAK_DAYS &&
-      storedPlayer.winStreakRatedOnly === true &&
-      GAME_TYPES.every(mode => storedPlayer.data?.winStreaks?.[mode])
-    ) {
-      return res.status(200).json(storedPlayer.data);
-    }
-
-    const [playerResult, statsResult, winStreaksResult] =
-      await Promise.allSettled([
-        fetchWithRetry(`https://api.chess.com/pub/player/${cleanedUsername}`),
-        fetchWithRetry(
-          `https://api.chess.com/pub/player/${cleanedUsername}/stats`
-        ),
-        getWinStreaks(cleanedUsername)
-      ]);
-
-    const playerError =
-      playerResult.status === 'rejected' || !playerResult.value.ok;
-    const statsError =
-      statsResult.status === 'rejected' || !statsResult.value.ok;
-    if (playerError || statsError) {
-      res.status(400).json({ message: 'Error fetching data from the API' });
-      return;
-    }
-
-    const profile = await playerResult.value.json();
-    const stats = await statsResult.value.json();
-    const calculatedStats = calculateStats(stats);
-
-    const winStreaks =
-      winStreaksResult.status === 'fulfilled' ? winStreaksResult.value : null;
-    if (winStreaksResult.status === 'rejected') {
-      console.error(
-        `Error fetching win streaks for ${cleanedUsername}:`,
-        winStreaksResult.reason
-      );
-    }
-
-    const timestamp = DateTime.now().toSeconds();
-    const playerData = {
-      profile,
-      stats: { ...stats, calculatedStats },
-      timestamp
-    };
+    const [player, winStreaks] = await Promise.all([
+      loadPlayerData(base, signal),
+      getWinStreaks(username).catch(error => {
+        console.error('Unable to load win streaks', error);
+        return null;
+      })
+    ]);
+    const timestamp = Date.now() / 1000;
+    const playerData = { ...player, timestamp };
 
     if (winStreaks) {
-      const data = { ...playerData, winStreaks };
-      const cacheEntry = {
-        data,
+      await cachePlayer({
+        username,
+        data: { ...playerData, winStreaks },
         timestamp,
         archiveVersion: ARCHIVE_VERSION,
         winStreakDays: WIN_STREAK_DAYS,
         winStreakRatedOnly: true
-      };
-      if (storedPlayer) {
-        await updatePlayer(cleanedUsername, cacheEntry);
-      } else {
-        await createPlayer({ username: cleanedUsername, ...cacheEntry });
-      }
+      }).catch(error => console.error('Unable to cache profile', error));
     }
 
     res.status(200).json({ ...playerData, winStreaks });
   } catch (error) {
-    console.error('Error in profile API:', error);
-    res.status(500).json({ message: 'Internal server error' });
+    sendUpstreamError(res, error);
   }
 }
 

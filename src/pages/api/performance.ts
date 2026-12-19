@@ -6,12 +6,20 @@ import {
   getCachedPerformance,
   getCachedRatingPages
 } from '@/firebase-admin';
-import cleanUsername from '@/utils/cleanUsername';
-import getRatingPages, {
-  ARCHIVE_MONTH,
-  archiveRecentYear,
-  hasRatings
-} from '@/utils/getRatingPages';
+import {
+  isArchiveMonth,
+  readUsername,
+  sendError,
+  sendUpstreamError,
+  type ApiError
+} from '@/server/api';
+import type {
+  PlayerPerformance,
+  RatingHistory,
+  RecentPerformance
+} from '@/types';
+import getRatingPages, { archiveRecentYear } from '@/utils/getRatingPages';
+import { validPerformance } from '@/server/validation';
 import getRecentPerformance from '@/utils/getRecentPerformance';
 import withinTimeFrame from '@/utils/withinTimeFrame';
 
@@ -21,8 +29,8 @@ async function loadPerformance(username: string, before?: string) {
     return null;
   });
   if (
-    cached?.periods?.['365'] &&
-    hasRatings(cached.ratings) &&
+    cached &&
+    validPerformance(cached) &&
     (before || withinTimeFrame(cached.timestamp))
   ) {
     return cached;
@@ -34,36 +42,24 @@ async function loadPerformance(username: string, before?: string) {
   return performance;
 }
 
-async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-  if (typeof req.query.username !== 'string') {
-    res.status(400).json({ error: 'Invalid username' });
-    return;
-  }
-  const username = cleanUsername(req.query.username);
-  if (!/^[a-z0-9_-]{1,100}$/.test(username)) {
-    res.status(400).json({ error: 'Invalid username' });
-    return;
-  }
+async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse<
+    RecentPerformance | PlayerPerformance | RatingHistory | ApiError
+  >
+) {
+  const username = readUsername(req, res);
+  if (!username) return;
 
   const { before, since } = req.query;
-  const cutoff = DateTime.utc().minus({ days: 365 }).toFormat('yyyy-MM');
+  const now = DateTime.utc();
+  const cutoff = now.minus({ days: 365 }).toFormat('yyyy-MM');
   if (
-    (before !== undefined &&
-      (typeof before !== 'string' ||
-        !ARCHIVE_MONTH.test(before) ||
-        before > cutoff)) ||
+    (before !== undefined && !isArchiveMonth(before, cutoff)) ||
     (since !== undefined &&
-      (typeof since !== 'string' ||
-        !ARCHIVE_MONTH.test(since) ||
-        before !== undefined))
+      (before !== undefined || !isArchiveMonth(since, now.toFormat('yyyy-MM'))))
   ) {
-    res.status(400).json({ error: 'Invalid archive month' });
-    return;
+    return sendError(res, 'INVALID_MONTH');
   }
 
   try {
@@ -106,10 +102,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
     res.status(200).json(before ? performance.ratings : performance);
   } catch (error) {
-    console.error('Unable to fetch recent performance:', error);
-    res
-      .status(502)
-      .json({ error: 'Recent game history is unavailable. Please try again.' });
+    sendUpstreamError(res, error);
   }
 }
 

@@ -3,7 +3,10 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { ARCHIVE_VERSION } from './types';
 import type { PlayerDocument, RatingHistory, RecentPerformance } from './types';
 
-if (!getApps().length) {
+// Initialize inside cache operations so credential errors follow the same
+// fallback path as failed reads and writes.
+function database() {
+  if (getApps().length) return getFirestore();
   const app = initializeApp({
     credential: cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
@@ -11,42 +14,24 @@ if (!getApps().length) {
       privateKey: process.env.FIREBASE_PRIVATE_KEY
     })
   });
-  getFirestore(app).settings({ ignoreUndefinedProperties: true });
+  const db = getFirestore(app);
+  db.settings({ ignoreUndefinedProperties: true });
+  return db;
 }
 
-const db = getFirestore();
-
-export async function createPlayer(player: PlayerDocument): Promise<void> {
-  await db.collection('players').doc(player.username).set(player);
-}
-
-export async function updatePlayer(
-  username: string,
-  updateData: Partial<PlayerDocument>
-) {
-  await db.collection('players').doc(username).update(updateData);
+export async function cachePlayer(player: PlayerDocument) {
+  await database().collection('players').doc(player.username).set(player, {
+    mergeFields: Object.keys(player)
+  });
 }
 
 export async function getPlayer(username: string) {
-  const snapshot = await db.collection('players').doc(username).get();
-
-  if (!snapshot.exists) {
-    console.warn('No such player exists in the database.');
-    return null;
-  }
-
-  const data = snapshot.data();
-
-  if (!data) {
-    console.warn('No data found for player:', username);
-    return null;
-  }
-
-  return data;
+  const snapshot = await database().collection('players').doc(username).get();
+  return snapshot.data() ?? null;
 }
 
 function performanceDocument(username: string, before?: string) {
-  const current = db.collection('performance').doc(username);
+  const current = database().collection('performance').doc(username);
   return before ? current.collection('history').doc(before) : current;
 }
 
