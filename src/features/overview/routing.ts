@@ -1,23 +1,10 @@
 import type {
   OverviewMode,
   RecentPeriod,
-  RecordsByMode,
   TimePeriod
 } from '@/types/domain';
 import normalizeUsername from '@/domain/username';
-import { calculatePerformance } from '@/domain/statistics';
 import { parseGameMode, isGameMode, gameModeSlug } from '@/domain/modes';
-
-export const FORMAT_NOTE =
-  'Ratings and win streak are independent of the date filter.';
-
-export const OVERVIEW_PERIODS = [
-  ['all', 'All Time'],
-  ['7', 'Last 7 Days'],
-  ['30', 'Last 30 Days'],
-  ['90', 'Last 90 Days'],
-  ['365', 'Last Year']
-] as const satisfies readonly (readonly [TimePeriod, string])[];
 
 const RECENT_PERIODS: readonly RecentPeriod[] = ['7', '30', '90', '365'];
 
@@ -38,15 +25,6 @@ export function overviewSelection(query: Record<string, unknown>): {
       ? 'all'
       : (RECENT_PERIODS.find(value => value === rawPeriod) ?? 'all');
   return { username, mode, period };
-}
-
-export function defaultPeriod(
-  mode: OverviewMode,
-  year?: RecordsByMode
-): TimePeriod {
-  if (!year || mode === 'puzzles') return '365';
-  const records = mode === 'all' ? year : { [mode]: year[mode] };
-  return calculatePerformance(records).totalGames === 0 ? 'all' : '365';
 }
 
 export function overviewUrl(

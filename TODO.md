@@ -6,7 +6,7 @@
 
 ## Compare (`/compare`)
 
-- [ ] **S · Copy link button** — Reuse the existing `href` prop with `compareUrl`. Rename `CopyProfileLinkButton` to `CopyLinkButton` and make the clipboard announcement work for either page.
+- [ ] **S · Copy link button** — Reuse the existing `href` prop with `compareUrl`. Use the shared `CopyLinkButton` on Compare.
 - [ ] **M · Rating chart overlay** — Plot both players' rating history for the selected mode on one chart. Requires fetching performance data for both players and adapting `RatingChart`.
 
 ## Engineering roadmap

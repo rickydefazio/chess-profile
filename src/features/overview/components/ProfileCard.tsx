@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import useRecentPerformance from '@/hooks/useRecentPerformance';
+import useRecentPerformance from '@/features/overview/hooks/useRecentPerformance';
 import type {
   PlayerData,
   GameModeStats,
@@ -18,10 +18,9 @@ import { gameModeLabel, isGameMode, GAME_MODES } from '@/domain/modes';
 import {
   defaultPeriod,
   FORMAT_NOTE,
-  OVERVIEW_PERIODS,
-  overviewSelection,
-  overviewUrl
-} from '@/utils/overview';
+  OVERVIEW_PERIODS
+} from '@/features/overview/filters';
+import { overviewSelection, overviewUrl } from '@/features/overview/routing';
 import { DAY } from '@/domain/ratings';
 import {
   CalendarDays,
@@ -38,11 +37,11 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { useEffect, useRef } from 'react';
 import Metric from './Metric';
-import ModeSelector, { modeIcons, type OverviewMode } from './ModeSelector';
-import Performance from './Performance';
+import ModeSelector, { modeIcons, type OverviewMode } from '@/components/ModeSelector';
+import PerformanceBreakdown from './PerformanceBreakdown';
 import ProfileHeader from './ProfileHeader';
 import ProfileSkeleton, { ChartSkeleton } from './ProfileSkeleton';
-import { Skeleton } from './ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function formatPeak(best: GameModeStats['best'] | null, mode?: GameMode) {
   if (best?.rating == null) return 'No Peak Recorded';
@@ -448,7 +447,7 @@ export default function ProfileCard({
           <RatingPlaceholder retry={historyError ? retry : undefined} />
         ))}
       {(performance || loadingPerformance) && (
-        <Performance summary={performance} />
+        <PerformanceBreakdown summary={performance} />
       )}
       {selectedMode === 'all' &&
         !performanceReady &&

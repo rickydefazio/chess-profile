@@ -1,12 +1,12 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { PlayerProfile } from '@/types/domain';
-import { overviewUrl } from '@/utils/overview';
+import { overviewUrl } from '@/features/overview/routing';
 import { ArrowUpRight, CalendarDays, Clock3, MapPin } from 'lucide-react';
 import { DateTime } from 'luxon';
 import Image from 'next/image';
-import defaultImage from '../../public/defaultImage.jpg';
-import CopyProfileLinkButton from './CopyProfileLinkButton';
+import defaultImage from '../../../../public/defaultImage.jpg';
+import CopyLinkButton from '@/components/CopyLinkButton';
 
 export default function ProfileHeader({
   profile,
@@ -75,7 +75,7 @@ export default function ProfileHeader({
         </div>
       </div>
       <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-xs max-sm:[&>[data-slot=button]]:flex-1'>
-        <CopyProfileLinkButton href={shareUrl ?? overviewUrl(username)} />
+        <CopyLinkButton href={shareUrl ?? overviewUrl(username)} />
         <Button asChild className='h-10 rounded-xl'>
           <a href={url} target='_blank' rel='noopener noreferrer'>
             Chess.com <ArrowUpRight />

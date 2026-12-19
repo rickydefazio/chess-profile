@@ -73,7 +73,7 @@ test('Overview discards speculative games only when the resolved player changes'
   let cursor = 0;
   const Home = loadTs('src/pages/index.tsx', {
     '@/hooks/useRouteUsername': () => 'example',
-    '@/components/ProfileCard': () => null,
+    '@/features/overview/components/ProfileCard': () => null,
     react: {
       ...React,
       useEffect() {},
@@ -111,10 +111,10 @@ test('Overview discards speculative games only when the resolved player changes'
     asPath: '/?username=example&mode=blitz&period=30',
     replace: url => replacements.push(url)
   };
-  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
     './ProfileHeader': () => null,
-    '@/hooks/useRecentPerformance': ({ username }) => {
+    '@/features/overview/hooks/useRecentPerformance': ({ username }) => {
       requests.push(username);
       return {};
     },
@@ -134,7 +134,7 @@ function renderProfileCard(stats, {
     mode: modeSlug,
     ...(period !== 'all' ? { period } : {})
   };
-  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
     'next/router': {
       useRouter: () => ({
         pathname: '/',
@@ -146,7 +146,7 @@ function renderProfileCard(stats, {
       })
     },
     './ProfileHeader': () => null,
-    '@/hooks/useRecentPerformance': (_, loadOlder, enabled) => {
+    '@/features/overview/hooks/useRecentPerformance': (_, loadOlder, enabled) => {
       assert.equal(enabled, mode !== 'puzzles');
       if (mode === 'puzzles') assert.equal(loadOlder, false);
       return recentPeriods ? { data: { periods: recentPeriods, winStreaks } } : { error: !loading };
@@ -317,7 +317,7 @@ test('the shared format selector keeps puzzles exclusive to Overview', () => {
 });
 
 test('overviewUrl and overviewSelection round-trip mode and period without confusing All + All Time with a new lookup', () => {
-  const { overviewSelection, overviewUrl } = loadTs('src/utils/overview.ts');
+  const { overviewSelection, overviewUrl } = loadTs('src/features/overview/routing.ts');
   assert.equal(overviewUrl(), '/');
   assert.equal(overviewUrl('   ', 'chess_blitz', '30'), '/');
   assert.equal(overviewUrl('Example'), '/?username=example');
@@ -376,14 +376,14 @@ test('new lookups resolve the top format and wait for its own year of games', ()
   let data;
   let loadOlder;
   let shareUrl;
-  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...React, useRef: current => ({ current }), useEffect: effect => effect() },
     './ProfileHeader': props => {
       shareUrl = props.shareUrl;
       return null;
     },
-    '@/hooks/useRecentPerformance': (_, backfill) => {
+    '@/features/overview/hooks/useRecentPerformance': (_, backfill) => {
       loadOlder = typeof backfill === 'function' ? !!data && backfill(data) : backfill;
       return { data, loadingOlder: loadOlder, error: !data };
     }
@@ -456,16 +456,16 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
   };
   let capturedHref;
   const periodRef = { current: 'all' };
-  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...React, useRef: () => periodRef, useEffect: fn => effects.push(fn) },
     'next/image': () => null,
-    '../../public/defaultImage.jpg': '',
-    './CopyProfileLinkButton': ({ href }) => {
+    '../../../../public/defaultImage.jpg': '',
+    '@/components/CopyLinkButton': ({ href }) => {
       capturedHref = href;
       return null;
     },
-    '@/hooks/useRecentPerformance': () => ({
+    '@/features/overview/hooks/useRecentPerformance': () => ({
       data: {
         timestamp: 0,
         ratings: { chess_rapid: [], chess_blitz: [], chess_bullet: [] },
@@ -534,7 +534,7 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
   assert.equal(find(tree, node => node.props['aria-label'] === 'Time Period').props.value, '90');
 });
 
-test('CopyProfileLinkButton copies the full URL including mode and period query params', async () => {
+test('CopyLinkButton copies the full URL including mode and period query params', async () => {
   const copied = [];
   const prevWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const prevNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -553,14 +553,14 @@ test('CopyProfileLinkButton copies the full URL including mode and period query 
     }
   });
   try {
-    const CopyProfileLinkButton = loadTs('src/components/CopyProfileLinkButton.tsx', {
+    const CopyLinkButton = loadTs('src/components/CopyLinkButton.tsx', {
       react: {
         ...React,
         useState: initial => [initial, () => {}],
         useEffect: () => {}
       }
     }).default;
-    const tree = CopyProfileLinkButton({
+    const tree = CopyLinkButton({
       href: '/?username=example&mode=blitz&period=30'
     });
     const find = (node, matches) => {
@@ -582,9 +582,9 @@ test('CopyProfileLinkButton copies the full URL including mode and period query 
 });
 
 function renderProfileHeader(profile) {
-  const ProfileHeader = loadTs('src/components/ProfileHeader.tsx', {
+  const ProfileHeader = loadTs('src/features/overview/components/ProfileHeader.tsx', {
     'next/image': () => null,
-    '../../public/defaultImage.jpg': '/defaultImage.jpg'
+    '../../../../public/defaultImage.jpg': '/defaultImage.jpg'
   }).default;
   return renderToStaticMarkup(createElement(ProfileHeader, { profile }));
 }
@@ -622,7 +622,7 @@ test('switching players clears Overview filters but keeps History filters', () =
     query: { username: 'first', mode: 'bullet', period: '7' },
     push(route) { next = route.query; }
   };
-  const { UsernameSearch } = loadTs('src/components/Search.tsx', {
+  const { default: UsernameSearch } = loadTs('src/components/UsernameSearch.tsx', {
     'next/router': { useRouter: () => router },
     react: {
       ...React,

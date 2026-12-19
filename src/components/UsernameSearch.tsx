@@ -19,11 +19,7 @@ interface UsernameSearchProps {
   onRepeat?: () => void;
 }
 
-export default function Search(props: UsernameSearchProps) {
-  return <UsernameSearch {...props} />;
-}
-
-export function UsernameSearch({
+export default function UsernameSearch({
   selectedUsername,
   compact,
   isLoading = false,

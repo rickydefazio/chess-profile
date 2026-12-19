@@ -1,7 +1,7 @@
 import { outcomeColors } from '@/components/gamePresentation';
 import MonthlySummary from '@/components/history/MonthlySummary';
 import ModeSelector from '@/components/ModeSelector';
-import { UsernameSearch } from '@/components/Search';
+import UsernameSearch from '@/components/UsernameSearch';
 import Activity, { Arrows } from '@/components/history/Activity';
 import GameRow, { GameRowsSkeleton } from '@/components/history/GameRow';
 import type { HistoryGame } from '@/types/domain';

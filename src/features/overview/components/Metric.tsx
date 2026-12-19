@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Skeleton } from './ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface MetricProps {
   label: string;

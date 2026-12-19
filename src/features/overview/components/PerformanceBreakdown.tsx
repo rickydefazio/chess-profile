@@ -1,11 +1,11 @@
 import type { calculatePerformance } from '@/domain/statistics';
-import { Skeleton } from './ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 
-interface PerformanceProps {
+interface PerformanceBreakdownProps {
   summary: ReturnType<typeof calculatePerformance> | null;
 }
 
-export default function Performance({ summary }: PerformanceProps) {
+export default function PerformanceBreakdown({ summary }: PerformanceBreakdownProps) {
   return (
     <section
       aria-label='Performance'

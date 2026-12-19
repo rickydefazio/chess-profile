@@ -373,13 +373,13 @@ test('rating and streak are static mode-specific values independent of the perio
     replace() {}
   };
   const history = {};
-  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...require('react'), useRef: current => ({ current }), useEffect() {} },
     'next/image': () => null,
-    '../../public/defaultImage.jpg': '',
-    './CopyProfileLinkButton': () => null,
-    '@/hooks/useRecentPerformance': () => ({
+    '../../../../public/defaultImage.jpg': '',
+    '@/components/CopyLinkButton': () => null,
+    '@/features/overview/hooks/useRecentPerformance': () => ({
       ...history,
       data: { winStreaks, periods: { 7: { chess_rapid: { record: { win: 6, draw: 1, loss: 1 } } } } }
     })
@@ -471,7 +471,7 @@ test('rating and streak are static mode-specific values independent of the perio
 });
 
 test('performance shows static counts for supported modes without dialog controls', () => {
-  const Performance = loadTs('src/components/Performance.tsx').default;
+  const Performance = loadTs('src/features/overview/components/PerformanceBreakdown.tsx').default;
   const summary = calculatePerformance({
     chess_rapid: { record: { win: 12, draw: 0, loss: 3 } },
     chess_blitz: { record: { win: 0, draw: 2, loss: 4 } },
@@ -485,7 +485,7 @@ test('performance shows static counts for supported modes without dialog control
 });
 
 test('performance shows proportional outcomes and avoids percentages for empty records', () => {
-  const Performance = loadTs('src/components/Performance.tsx').default;
+  const Performance = loadTs('src/features/overview/components/PerformanceBreakdown.tsx').default;
   const render = records => renderToStaticMarkup(
     Performance({ summary: calculatePerformance(records) })
   );
@@ -583,7 +583,7 @@ test('performance API refreshes pre-chart caches and separates historical pages'
 
 test('rating chart shows changes and flat lines, keeping the empty state for unrated modes', () => {
   const { createElement } = require('react');
-  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const RatingChart = loadTs('src/features/overview/components/RatingChart.tsx').default;
   const render = (ratings, currentRating) => renderToStaticMarkup(createElement(RatingChart, {
     currentRating,
     profile: { username: 'example' },
@@ -609,7 +609,7 @@ test('rating chart shows changes and flat lines, keeping the empty state for unr
 test('rating markers show the first high and low in the selected chart period', () => {
   const { Children } = require('react');
   const { ReferenceDot } = require('recharts');
-  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const RatingChart = loadTs('src/features/overview/components/RatingChart.tsx').default;
   const point = (daysAgo, rating) => ({ time: game(daysAgo).end_time, rating });
   const ratings = [
     point(20, 1600), point(10, 1100), point(8, 1300),
@@ -814,7 +814,7 @@ test('a saved year bridges the next monthly cutoff without refetching archives',
 
 test('all-time charts render cached ratings oldest first and keep shorter windows independent', () => {
   const { createElement } = require('react');
-  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const RatingChart = loadTs('src/features/overview/components/RatingChart.tsx').default;
   const summary = calculateRecent([], 'example', asOf);
   const page = (before, daysAgo, rating) => ({
     before,
@@ -842,7 +842,7 @@ test('receiving the profile leaves an in-flight performance request alone', t =>
   });
   let previous;
   let cleanup;
-  const render = loadTs('src/hooks/useRecentPerformance.ts', {
+  const render = loadTs('src/features/overview/hooks/useRecentPerformance.ts', {
     react: {
       useState: initial => [initial, () => {}],
       useMemo: create => create(),
@@ -880,7 +880,7 @@ test('profile preloading and retries share saved pages across mode changes', asy
   const state = [];
   let memo;
   let index;
-  const renderPerformanceHook = loadTs('src/hooks/useRecentPerformance.ts', {
+  const renderPerformanceHook = loadTs('src/features/overview/hooks/useRecentPerformance.ts', {
     react: {
       useMemo(create, deps) {
         if (!memo || deps.some((dep, i) => dep !== memo.deps[i])) {
@@ -987,7 +987,7 @@ test('Overview skips Puzzles, retries a gateway failure once, and reuses the ver
   });
   const state = [];
   let slot;
-  const renderHook = loadTs('src/hooks/useRecentPerformance.ts', {
+  const renderHook = loadTs('src/features/overview/hooks/useRecentPerformance.ts', {
     react: {
       useMemo: create => create(),
       useState(value) {

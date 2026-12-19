@@ -52,7 +52,7 @@ test('Overview sets default title on landing/not-found and player title when vie
     const Home = loadTs('src/pages/index.tsx', {
       ...headOverride,
       'next/router': { useRouter: () => ({ query, isReady }) },
-      '@/components/ProfileCard': () => null,
+      '@/features/overview/components/ProfileCard': () => null,
       react: reactMock
     }).default;
     return extractTitle(renderToStaticMarkup(createElement(Home)));

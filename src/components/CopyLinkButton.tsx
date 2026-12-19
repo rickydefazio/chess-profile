@@ -2,7 +2,7 @@ import { Check, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 
-export default function CopyProfileLinkButton({ href }: { href: string }) {
+export default function CopyLinkButton({ href }: { href: string }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function CopyProfileLinkButton({ href }: { href: string }) {
         role='status'
         className={status === 'error' ? 'w-full text-sm text-accent' : 'sr-only'}
       >
-        {status === 'copied' && 'Profile link copied to clipboard.'}
+        {status === 'copied' && 'Link copied to clipboard.'}
         {status === 'error' &&
           'Unable to copy. Copy the link from your address bar.'}
       </span>

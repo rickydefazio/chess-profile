@@ -47,7 +47,7 @@ test('Compare starts empty and shared links restore both players and mode', () =
 
 test('Compare carries over the viewed player and starts fresh when reselected', () => {
   const router = { pathname: '/history', query: { username: 'example' } };
-  const Navigation = loadTs('src/components/Navigation.tsx', {
+  const Navigation = loadTs('src/components/layout/Navigation.tsx', {
     'next/router': { useRouter: () => router }
   }).default;
   const render = () => renderToStaticMarkup(createElement(Navigation));

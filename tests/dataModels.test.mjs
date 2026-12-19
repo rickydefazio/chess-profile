@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { loadTs, responseRecorder } from './helpers.mjs';
 
 const modes = loadTs('src/domain/modes.ts');
-const { overviewSelection, overviewUrl } = loadTs('src/utils/overview.ts');
+const { overviewSelection, overviewUrl } = loadTs('src/features/overview/routing.ts');
 const { historyQuery, historySelection } = loadTs('src/utils/history.ts');
 const { compareUrl } = loadTs('src/lib/compareUrl.ts');
 const { parseCompareSelection } = loadTs('src/utils/compare.ts');

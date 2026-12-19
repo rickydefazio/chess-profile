@@ -1,9 +1,9 @@
-import { FORMAT_NOTE } from '@/utils/overview';
+import { FORMAT_NOTE } from '@/features/overview/filters';
 import { ChartNoAxesColumn, Flame, Percent, Swords } from 'lucide-react';
 import Metric from './Metric';
-import Performance from './Performance';
-import { Card } from './ui/card';
-import { Skeleton } from './ui/skeleton';
+import PerformanceBreakdown from './PerformanceBreakdown';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export function ChartSkeleton() {
   return (
@@ -91,7 +91,7 @@ export default function ProfileSkeleton() {
           </div>
           <ChartSkeleton />
         </Card>
-        <Performance summary={null} />
+        <PerformanceBreakdown summary={null} />
       </div>
     </div>
   );
