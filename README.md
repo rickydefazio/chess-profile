@@ -127,7 +127,10 @@ and format, for example
   to clear both players and return to Rapid.
 - Choose Rapid, Blitz, or Bullet. **Head-to-head** and **Recent meetings**
   count completed, rated standard games in the last 90 days by default.
-  Choose 30 days, 6 months, or a year to change the window. Months and
+  Choose 30 days, 6 months, or a year to change the window. If there are
+  no meetings in a shorter period, select **Check Last Year** to expand it.
+  Compare remembers your choice across comparisons and reloads in the
+  same tab until the session ends. Months and
   years count back from the same time in UTC, using the last day of the
   month when needed. Expand a meeting for the White–Black score and ratings
   at the time.

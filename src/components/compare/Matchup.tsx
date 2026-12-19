@@ -8,8 +8,9 @@ import useCompareArchive, {
 import {
   duplicateError,
   handle,
+  readComparePeriod,
+  rememberComparePeriod,
   usernameError,
-  type Period,
   type Selection
 } from '@/utils/compare';
 import formatGameTypes from '@/utils/formatGameTypes';
@@ -75,7 +76,7 @@ export default function Matchup({
       : null;
   const [editing, setEditing] = useState<Side | null>(null);
   const side = editing ?? required;
-  const [period, setPeriod] = useState<Period>(90);
+  const [period, setPeriod] = useState(readComparePeriod);
   const archive = useCompareArchive(username, side ? 90 : period, loadArchive);
   const players = { username: first, opponent: second };
   const [draft, setDraft] = useState('');
@@ -349,7 +350,10 @@ export default function Matchup({
             archive={archive}
             mode={mode}
             period={period}
-            setPeriod={setPeriod}
+            setPeriod={value => {
+              setPeriod(value);
+              rememberComparePeriod(value);
+            }}
           />
         </>
       )}
