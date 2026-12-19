@@ -7,13 +7,13 @@ const require = createRequire(import.meta.url);
 const { Settings } = require('luxon');
 const { renderToStaticMarkup } = require('react-dom/server');
 
-const { compactGame } = loadTs('src/utils/gameDetails.ts');
+const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
 const calculateRecentPerformance = loadTs(
-  'src/utils/calculateRecentPerformance.ts'
+  'src/domain/performance.ts'
 ).default;
 const calculateRecent = (games, username, timestamp) =>
   calculateRecentPerformance(games.map(compactGame), username, timestamp);
-const { calculatePerformance } = loadTs('src/utils/calculateStats.ts');
+const { calculatePerformance } = loadTs('src/domain/statistics.ts');
 const asOf = Date.UTC(2026, 0, 5, 12) / 1000;
 const game = (daysAgo, result = 'win', options = {}) => ({
   white: { username: 'Example', result },
@@ -108,8 +108,8 @@ test('a sparse year reads one index and only active months, including both bound
   t.mock.timers.enable({ apis: ['Date'], now: asOf * 1000 });
   const calls = [];
   const prefix = 'https://api.chess.com/pub/player/example/games/';
-  const getRecent = loadTs('src/utils/fetchRecentPerformance.ts', {
-    '@/utils/fetchWithRetry': async url => {
+  const getRecent = loadTs('src/server/chesscom/performance.ts', {
+    '@/server/chesscom/fetchWithRetry': async url => {
       calls.push(url.slice(prefix.length));
       if (url.endsWith('/archives')) return Response.json({
         archives: ['2024/12', '2025/01', '2026/01'].map(key => prefix + key)
@@ -127,8 +127,8 @@ test('a sparse year reads one index and only active months, including both bound
 test('a lagging index cannot hide the first game of the current month', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: asOf * 1000 });
   const calls = [];
-  const recent = loadTs('src/utils/fetchRecentPerformance.ts', {
-    '@/utils/fetchWithRetry': async url => {
+  const recent = loadTs('src/server/chesscom/performance.ts', {
+    '@/server/chesscom/fetchWithRetry': async url => {
       calls.push(url.split('/games/')[1]);
       return Response.json(url.endsWith('/archives') ? { archives: [] } : { games: [game(1)] });
     }
@@ -143,8 +143,8 @@ test('failed or malformed archives reject the entire summary', async () => {
     { status: 429, ok: false },
     { status: 200, ok: true, json: async () => ({}) }
   ]) {
-    const getRecent = loadTs('src/utils/fetchRecentPerformance.ts', {
-      '@/utils/fetchWithRetry': async () => response
+    const getRecent = loadTs('src/server/chesscom/performance.ts', {
+      '@/server/chesscom/fetchWithRetry': async () => response
     }).default;
     await assert.rejects(() => getRecent('example'));
   }
@@ -154,9 +154,9 @@ test('performance API uses a fresh cache and validates requests before fetching'
   const cached = calculateRecent([], 'example', asOf);
   let fetched = false;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': { getCachedPerformance: async () => cached },
-    '@/utils/isCacheFresh': () => true,
-    '@/utils/fetchRecentPerformance': async () => {
+    '@/server/cache/performance': { getCachedPerformance: async () => cached },
+    '@/server/cache/isCacheFresh': () => true,
+    '@/server/chesscom/performance': async () => {
       fetched = true;
       throw new Error('Unexpected fetch');
     }
@@ -184,14 +184,14 @@ test('performance API refreshes expired summaries and caches only successful res
   const performance = calculateRecent([], 'example', asOf);
   let saved;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => ({ timestamp: 1 }),
       cachePerformance: async (username, data) => {
         saved = { username, data };
       }
     },
-    '@/utils/isCacheFresh': () => false,
-    '@/utils/fetchRecentPerformance': async () => performance
+    '@/server/cache/isCacheFresh': () => false,
+    '@/server/chesscom/performance': async () => performance
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'EXAMPLE' } }, response);
@@ -205,12 +205,12 @@ test('performance API refreshes fresh caches that lack the yearly period', async
   delete cached.periods['365'];
   let saved;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => cached,
       cachePerformance: async (_username, data) => { saved = data; }
     },
-    '@/utils/isCacheFresh': () => true,
-    '@/utils/fetchRecentPerformance': async () => performance
+    '@/server/cache/isCacheFresh': () => true,
+    '@/server/chesscom/performance': async () => performance
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example' } }, response);
@@ -223,11 +223,11 @@ test('performance API returns 502 without caching a failed archive lookup', asyn
   t.mock.method(console, 'error', () => {});
   let saved = false;
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => null,
       cachePerformance: async () => { saved = true; }
     },
-    '@/utils/fetchRecentPerformance': async () => { throw new Error('Upstream unavailable'); }
+    '@/server/chesscom/performance': async () => { throw new Error('Upstream unavailable'); }
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example' } }, response);
@@ -239,16 +239,33 @@ test('cache outages do not prevent fresh performance from being returned', async
   t.mock.method(console, 'error', () => {});
   const performance = calculateRecent([], 'example', asOf);
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => { throw new Error('Cache read unavailable'); },
       cachePerformance: async () => { throw new Error('Cache write unavailable'); }
     },
-    '@/utils/fetchRecentPerformance': async () => performance
+    '@/server/chesscom/performance': async () => performance
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example' } }, response);
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.body, performance);
+});
+
+test('unknown results break streaks without adding a record or a History row', () => {
+  const { archiveGames } = loadTs('src/server/services/history.ts');
+  const games = [
+    game(3),
+    game(2, 'unknown'),
+    game(1),
+    game(0, 'resigned', { rated: false }),
+    game(0, 'timeout', { rules: 'chess960' }),
+    game(-1, 'timeout')
+  ].map(compactGame);
+  const { periods, winStreaks } = calculateRecentPerformance(games, 'EXAMPLE', asOf);
+  assert.deepEqual(periods['7'].chess_rapid.record, { win: 2, loss: 0, draw: 0 });
+  assert.deepEqual(winStreaks.chess_rapid, { current: 1, since: asOf - 86400 });
+  const rows = archiveGames(games, 'EXAMPLE', '2026-01', asOf);
+  assert.deepEqual(rows.map(row => row.timestamp), [asOf - 86400, asOf - 3 * 86400]);
 });
 
 test('win streaks count each mode independently within the last 90 days', async (t) => {
@@ -280,7 +297,7 @@ test('win streaks count each mode independently within the last 90 days', async 
     ],
     '2025/09': [game(100)]
   };
-  const { createPerformanceSummary } = loadTs('src/utils/calculateRecentPerformance.ts');
+  const { createPerformanceSummary } = loadTs('src/domain/performance.ts');
   const summary = createPerformanceSummary('EXAMPLE', asOf);
   for (const games of Object.values(months)) summary.add((games ?? []).map(compactGame));
   assert.deepEqual(summary.finish().winStreaks, {
@@ -320,11 +337,11 @@ test('profile API refreshes a legacy cache and serves ratings without touching a
   let cached = { timestamp: asOf, data: { winStreak: { current: 7, since: asOf } } };
   const calls = [];
   const handler = loadTs('src/pages/api/profile.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/profiles': {
       getPlayer: async () => cached,
       cachePlayer: async document => { cached = document; }
     },
-    '@/utils/fetchWithRetry': async url => {
+    '@/server/chesscom/fetchWithRetry': async url => {
       calls.push(url);
       return Response.json(url.endsWith('/stats') ? stats : { username: 'Example', url });
     }
@@ -356,13 +373,13 @@ test('rating and streak are static mode-specific values independent of the perio
     replace() {}
   };
   const history = {};
-  const ProfileCard = loadTs('src/components/ProfileCard.tsx', {
+  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...require('react'), useRef: current => ({ current }), useEffect() {} },
     'next/image': () => null,
-    '../../public/defaultImage.jpg': '',
-    './CopyProfileLinkButton': () => null,
-    '@/hooks/useRecentPerformance': () => ({
+    '../../../../public/defaultImage.jpg': '',
+    '@/components/CopyLinkButton': () => null,
+    '@/features/overview/hooks/useRecentPerformance': () => ({
       ...history,
       data: { winStreaks, periods: { 7: { chess_rapid: { record: { win: 6, draw: 1, loss: 1 } } } } }
     })
@@ -454,7 +471,7 @@ test('rating and streak are static mode-specific values independent of the perio
 });
 
 test('performance shows static counts for supported modes without dialog controls', () => {
-  const Performance = loadTs('src/components/Performance.tsx').default;
+  const Performance = loadTs('src/features/overview/components/PerformanceBreakdown.tsx').default;
   const summary = calculatePerformance({
     chess_rapid: { record: { win: 12, draw: 0, loss: 3 } },
     chess_blitz: { record: { win: 0, draw: 2, loss: 4 } },
@@ -468,7 +485,7 @@ test('performance shows static counts for supported modes without dialog control
 });
 
 test('performance shows proportional outcomes and avoids percentages for empty records', () => {
-  const Performance = loadTs('src/components/Performance.tsx').default;
+  const Performance = loadTs('src/features/overview/components/PerformanceBreakdown.tsx').default;
   const render = records => renderToStaticMarkup(
     Performance({ summary: calculatePerformance(records) })
   );
@@ -485,7 +502,7 @@ test('performance shows proportional outcomes and avoids percentages for empty r
 });
 
 test('rating series uses the selected player, mode and rolling window in time order', () => {
-  const { ratingTimeline } = loadTs('src/utils/ratingHistory.ts');
+  const { ratingTimeline } = loadTs('src/domain/ratings.ts');
   const rated = (daysAgo, rating, options) => game(daysAgo, 'win', {
     white: { username: 'Example', result: 'win', rating },
     ...options
@@ -522,8 +539,8 @@ test('rating series uses the selected player, mode and rolling window in time or
 
 test('historical pages cover twelve complete months before the cursor', async () => {
   const calls = [];
-  const getRecent = loadTs('src/utils/fetchRecentPerformance.ts', {
-    '@/utils/fetchWithRetry': async url => {
+  const getRecent = loadTs('src/server/chesscom/performance.ts', {
+    '@/server/chesscom/fetchWithRetry': async url => {
       if (url.endsWith('/archives')) return new Response(null, { status: 503 });
       calls.push(url.slice(-7));
       return { ok: true, json: async () => ({ games: [] }) };
@@ -540,12 +557,12 @@ test('performance API refreshes pre-chart caches and separates historical pages'
   const cache = new Map([[undefined, { periods: summary.periods, timestamp: asOf }]]);
   const requests = [];
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async (_, before) => cache.get(before),
       cachePerformance: async (_, data, before) => cache.set(before, data)
     },
-    '@/utils/isCacheFresh': () => true,
-    '@/utils/fetchRecentPerformance': async (_, before) => {
+    '@/server/cache/isCacheFresh': () => true,
+    '@/server/chesscom/performance': async (_, before) => {
       requests.push(before);
       return summary;
     }
@@ -566,7 +583,7 @@ test('performance API refreshes pre-chart caches and separates historical pages'
 
 test('rating chart shows changes and flat lines, keeping the empty state for unrated modes', () => {
   const { createElement } = require('react');
-  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const RatingChart = loadTs('src/features/overview/components/RatingChart.tsx').default;
   const render = (ratings, currentRating) => renderToStaticMarkup(createElement(RatingChart, {
     currentRating,
     profile: { username: 'example' },
@@ -592,7 +609,7 @@ test('rating chart shows changes and flat lines, keeping the empty state for unr
 test('rating markers show the first high and low in the selected chart period', () => {
   const { Children } = require('react');
   const { ReferenceDot } = require('recharts');
-  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const RatingChart = loadTs('src/features/overview/components/RatingChart.tsx').default;
   const point = (daysAgo, rating) => ({ time: game(daysAgo).end_time, rating });
   const ratings = [
     point(20, 1600), point(10, 1100), point(8, 1300),
@@ -627,7 +644,7 @@ test('rating markers show the first high and low in the selected chart period', 
 });
 
 test('inactive periods span the full window at the current mode rating', () => {
-  const { ratingTimeline, DAY } = loadTs('src/utils/ratingHistory.ts');
+  const { ratingTimeline, DAY } = loadTs('src/domain/ratings.ts');
   for (const period of ['7', '30', '90', '365', 'all']) {
     const joined = asOf - 500 * DAY;
     const start = period === 'all' ? joined : asOf - Number(period) * DAY;
@@ -642,7 +659,7 @@ test('inactive periods span the full window at the current mode rating', () => {
 });
 
 test('the timeline holds ratings across gaps and through today', () => {
-  const { ratingTimeline, DAY } = loadTs('src/utils/ratingHistory.ts');
+  const { ratingTimeline, DAY } = loadTs('src/domain/ratings.ts');
   const history = [
     { time: asOf - 32 * DAY, rating: 1300 },
     { time: asOf - 22 * DAY, rating: 1330 },
@@ -666,7 +683,7 @@ test('profile preload returns all saved years in one request and backfills only 
   const fetched = [];
   const reads = [];
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async (username, before) => {
         assert.equal(username, 'example');
         return before ? history.get(before) : summary;
@@ -677,7 +694,7 @@ test('profile preload returns all saved years in one request and backfills only 
       },
       cachePerformance: async (_, data, before) => history.set(before, data)
     },
-    '@/utils/fetchRecentPerformance': async (_, before) => {
+    '@/server/chesscom/performance': async (_, before) => {
       fetched.push(before);
       return calculateRecent([game(400, 'win', {
         white: { username: 'example', result: 'win', rating: 1234 }
@@ -723,7 +740,7 @@ test('profile preload returns all saved years in one request and backfills only 
 });
 
 test('a moving cutoff reuses overlapping cached years without duplicate ratings', () => {
-  const getRatingPages = loadTs('src/utils/getRatingPages.ts').default;
+  const resolveRatingPages = loadTs('src/domain/ratingPages.ts').default;
   const empty = calculateRecent([], 'example', asOf).ratings;
   const first = { time: Date.UTC(2023, 11, 28) / 1000, rating: 1100 };
   const second = { time: Date.UTC(2024, 0, 1) / 1000, rating: 1150 };
@@ -733,10 +750,10 @@ test('a moving cutoff reuses overlapping cached years without duplicate ratings'
     { before: '2023-02', ratings: { chess_blitz: [] } },
     { before: 'invalid', ratings: empty }
   ];
-  const history = getRatingPages(asOf, '2022-05', pages);
-  const saved = getRatingPages(asOf, undefined, pages);
+  const history = resolveRatingPages(asOf, '2022-05', pages);
+  const saved = resolveRatingPages(asOf, undefined, pages);
   assert.deepEqual(saved, history.filter(page => page.ratings));
-  assert.deepEqual(getRatingPages(asOf, '2022-05', saved), history);
+  assert.deepEqual(resolveRatingPages(asOf, '2022-05', saved), history);
   assert.deepEqual(history.map(page => page.before), ['2025-01', '2024-02', '2023-02']);
   assert.deepEqual(history[0].ratings.chess_blitz, [second]);
   assert.deepEqual(history[1].ratings.chess_blitz, [first]);
@@ -748,11 +765,11 @@ test('a failed bulk cache read still returns recent stats and requests missing p
   t.mock.method(console, 'error', () => {});
   const summary = calculateRecent([], 'example', asOf);
   const handler = loadTs('src/pages/api/performance.ts', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => summary,
       getCachedRatingPages: async () => { throw new Error('unavailable'); }
     },
-    '@/utils/isCacheFresh': () => true
+    '@/server/cache/isCacheFresh': () => true
   }).default;
   const response = responseRecorder();
   await handler({ method: 'GET', query: { username: 'example', since: '2023-01' } }, response);
@@ -768,7 +785,7 @@ test('a failed bulk cache read still returns recent stats and requests missing p
 });
 
 test('a saved year bridges the next monthly cutoff without refetching archives', () => {
-  const { archiveRecentYear, default: getRatingPages } = loadTs('src/utils/getRatingPages.ts');
+  const { archiveRecentYear, default: resolveRatingPages } = loadTs('src/domain/ratingPages.ts');
   const month = Date.UTC(2025, 0, 1) / 1000;
   const january = calculateRecent([], 'example', asOf);
   const last = { time: month + 600, rating: 1100 };
@@ -786,7 +803,7 @@ test('a saved year bridges the next monthly cutoff without refetching archives',
   const february = calculateRecent([], 'example', Date.UTC(2026, 1, 5) / 1000);
   const cached = [previous, archive];
   assert.equal(archiveRecentYear(february, cached), undefined);
-  const history = getRatingPages(february.timestamp, '2024-01', cached);
+  const history = resolveRatingPages(february.timestamp, '2024-01', cached);
   assert.deepEqual(history[0].ratings.chess_rapid, [last]);
   assert.deepEqual(history[1], previous);
   assert.equal(history.length, 2);
@@ -797,7 +814,7 @@ test('a saved year bridges the next monthly cutoff without refetching archives',
 
 test('all-time charts render cached ratings oldest first and keep shorter windows independent', () => {
   const { createElement } = require('react');
-  const RatingChart = loadTs('src/components/RatingChart.tsx').default;
+  const RatingChart = loadTs('src/features/overview/components/RatingChart.tsx').default;
   const summary = calculateRecent([], 'example', asOf);
   const page = (before, daysAgo, rating) => ({
     before,
@@ -825,7 +842,7 @@ test('receiving the profile leaves an in-flight performance request alone', t =>
   });
   let previous;
   let cleanup;
-  const render = loadTs('src/hooks/useRecentPerformance.ts', {
+  const render = loadTs('src/features/overview/hooks/useRecentPerformance.ts', {
     react: {
       useState: initial => [initial, () => {}],
       useMemo: create => create(),
@@ -863,7 +880,7 @@ test('profile preloading and retries share saved pages across mode changes', asy
   const state = [];
   let memo;
   let index;
-  const renderPerformanceHook = loadTs('src/hooks/useRecentPerformance.ts', {
+  const renderPerformanceHook = loadTs('src/features/overview/hooks/useRecentPerformance.ts', {
     react: {
       useMemo(create, deps) {
         if (!memo || deps.some((dep, i) => dep !== memo.deps[i])) {
@@ -932,7 +949,7 @@ test('history, performance and streaks recover verified games from a listed 404'
   let games = [win];
   let requests = 0;
   const mocks = {
-    '@/utils/fetchWithRetry': async path => {
+    '@/server/chesscom/fetchWithRetry': async path => {
       if (path === url) return Response.json({ message: 'Internal error' }, { status: 404 });
       if (path.endsWith('/archives')) return Response.json({ archives: [url] });
       if (path === url + '/pgn') return new Response(pgn);
@@ -943,8 +960,8 @@ test('history, performance and streaks recover verified games from a listed 404'
       return Response.json({ games: [] });
     }
   };
-  const history = loadTs('src/utils/gameArchive.ts', mocks).fetchGameArchive;
-  const recent = loadTs('src/utils/fetchRecentPerformance.ts', mocks).default;
+  const history = loadTs('src/server/services/history.ts', mocks).fetchGameArchive;
+  const recent = loadTs('src/server/chesscom/performance.ts', mocks).default;
   const recover = username => recent(username, undefined, true);
   const load = () => history('EXAMPLE', '2025-12');
   await assert.rejects(recent('example'), /Monthly archive unavailable/);
@@ -970,7 +987,7 @@ test('Overview skips Puzzles, retries a gateway failure once, and reuses the ver
   });
   const state = [];
   let slot;
-  const renderHook = loadTs('src/hooks/useRecentPerformance.ts', {
+  const renderHook = loadTs('src/features/overview/hooks/useRecentPerformance.ts', {
     react: {
       useMemo: create => create(),
       useState(value) {

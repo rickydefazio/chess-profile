@@ -41,7 +41,7 @@ function server(t) {
   ) {
     const handler = (routes[name] ??= loadTs(
       'src/pages/api/' + name + '.ts',
-      { '@/firebase-admin': firebase },
+      { '@/server/cache/profiles': firebase, '@/server/cache/performance': firebase },
       runtime
     ).default);
     const res = responseRecorder();
@@ -284,7 +284,7 @@ test('profile and stats hold the two slots through body reads while shared archi
 });
 
 test('overflow is rejected and a cancelled waiter frees its place in the queue', async t => {
-  const { requestChess } = loadTs('src/server/chessClient.ts');
+  const { requestChess } = loadTs('src/server/chesscom/client.ts');
   const gate = Promise.withResolvers();
   const fetch = t.mock.method(globalThis, 'fetch', async () => {
     await gate.promise;
@@ -307,7 +307,7 @@ test('overflow is rejected and a cancelled waiter frees its place in the queue',
 });
 
 test('oversized months are served without evicting existing cached data', async t => {
-  const { cachedMonth } = loadTs('src/server/archiveCache.ts');
+  const { cachedMonth } = loadTs('src/server/cache/archives.ts');
   const small = t.mock.fn(async () => [game]);
   const large = t.mock.fn(async () => [
     { ...game, opening: 'x'.repeat(12 * 1024 * 1024) }
@@ -465,8 +465,8 @@ test('historical recovery still rejects missing, invalid or unverified games', a
 
 test('a short lookup can stop waiting without cancelling shared archive recovery', async () => {
   const controller = new AbortController();
-  const { cachedMonth } = loadTs('src/server/archiveCache.ts', {
-    './requestLimits': { lookupDeadline: () => controller.signal }
+  const { cachedMonth } = loadTs('src/server/cache/archives.ts', {
+    '@/server/requestLimits': { lookupDeadline: () => controller.signal }
   });
   const gate = Promise.withResolvers();
   const owner = cachedMonth('example', month, () => gate.promise);

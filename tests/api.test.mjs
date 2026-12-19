@@ -8,7 +8,8 @@ const profile = {
 };
 function route(name, overrides = {}) {
   const handler = loadTs(`src/pages/api/${name}.ts`, {
-    '@/firebase-admin': {},
+    '@/server/cache/profiles': {},
+    '@/server/cache/performance': {},
     ...overrides
   }).default;
   return async (query = { username: 'Example' }, method = 'GET') => {
@@ -31,10 +32,11 @@ test('every route rejects invalid methods and usernames before loading any data'
   const load = t.mock.fn(async () => null);
   for (const name of ['profile', 'performance', 'history']) {
     const request = route(name, {
-      '@/firebase-admin': { getPlayer: load, getCachedPerformance: load },
-      '@/utils/gameArchive': { fetchGameArchive: load },
-      '@/utils/fetchWithRetry': load,
-      '@/utils/fetchRecentPerformance': load
+      '@/server/cache/profiles': { getPlayer: load },
+      '@/server/cache/performance': { getCachedPerformance: load },
+      '@/server/services/history': { fetchGameArchive: load },
+      '@/server/chesscom/fetchWithRetry': load,
+      '@/server/chesscom/performance': load
     });
     const post = await request({ username: 'Example' }, 'POST');
     expectError(post, 405, 'METHOD_NOT_ALLOWED');
@@ -74,8 +76,8 @@ function profileRoute(
   fetch = async url => Response.json(url.endsWith('/stats') ? {} : profile)
 ) {
   return route('profile', {
-    '@/firebase-admin': firebase,
-    '@/utils/fetchWithRetry': fetch
+    '@/server/cache/profiles': firebase,
+    '@/server/chesscom/fetchWithRetry': fetch
   });
 }
 
@@ -179,11 +181,11 @@ test('archive rate limits, missing players and recovery timeouts retain their st
       ]
     ]) {
       const request = route(name, {
-        '@/firebase-admin': {
+        '@/server/cache/performance': {
           getCachedPerformance: async () => null,
           cachePerformance
         },
-        '@/utils/fetchWithRetry': async () => reply()
+        '@/server/chesscom/fetchWithRetry': async () => reply()
       });
       expectError(
         await request({ username: 'test', month: '2025-01' }),
@@ -197,7 +199,7 @@ test('archive rate limits, missing players and recovery timeouts retain their st
 
 test('API clients show safe error messages for profile and history requests', async t => {
   const { fetchArchive, fetchProfile, profileErrorMessage } = loadTs(
-    'src/utils/playerRequests.ts'
+    'src/lib/api/playerRequests.ts'
   );
   const message = 'Please try again later.';
   t.mock.method(globalThis, 'fetch', async () =>
@@ -222,7 +224,7 @@ test('Firebase initialization failures do not prevent profile lookups', async t 
   const cert = t.mock.fn(() => {
     throw new Error('Missing credentials');
   });
-  const firebase = loadTs('src/firebase-admin.ts', {
+  const firebase = loadTs('src/server/cache/profiles.ts', {
     'firebase-admin/app': { getApps: () => [], cert },
     'firebase-admin/firestore': {}
   });
@@ -236,18 +238,62 @@ test('Firebase initialization failures do not prevent profile lookups', async t 
   assert.ok(cert.mock.callCount() > 0);
 });
 
+test('performance cache preserves Firestore paths, versions and saved rating pages', async () => {
+  const { ARCHIVE_VERSION } = loadTs('src/lib/api/archivePolicy.ts');
+  const ratings = { chess_rapid: [], chess_blitz: [], chess_bullet: [] };
+  const documents = new Map();
+  const db = path => ({
+    collection: name => db(path + '/' + name),
+    doc: name => db(path + '/' + name),
+    set: async value => documents.set(path, value),
+    get: async () => ({
+      get: key => documents.get(path)?.[key],
+      data: () => documents.get(path)
+    }),
+    where: (key, operator, value) => {
+      assert.equal(path, '/performance/example/history');
+      assert.deepEqual([key, operator, value], ['archiveVersion', '==', ARCHIVE_VERSION]);
+      return {
+        select: field => {
+          assert.equal(field, 'ratings');
+          return { get: async () => ({ docs: [
+            { id: '2024-01', get: () => ratings },
+            { id: '2023-01', get: () => null }
+          ] }) };
+        }
+      };
+    }
+  });
+  const cache = loadTs('src/server/cache/performance.ts', {
+    'firebase-admin/app': { getApps: () => [{}] },
+    'firebase-admin/firestore': { getFirestore: () => db('') }
+  });
+  for (const before of [undefined, '2024-01']) {
+    const path = '/performance/example' + (before ? '/history/' + before : '');
+    documents.set(path, { archiveVersion: 'old' });
+    assert.equal(await cache.getCachedPerformance('example', before), null);
+    await cache.cachePerformance('example', { ratings }, before);
+    const stored = { ratings, archiveVersion: ARCHIVE_VERSION };
+    assert.deepEqual(documents.get(path), stored);
+    assert.deepEqual(await cache.getCachedPerformance('example', before), stored);
+  }
+  assert.deepEqual(await cache.getCachedRatingPages('example'), [
+    { before: '2024-01', ratings }
+  ]);
+});
+
 test('performance replaces invalid records and rating points, including historical pages', async t => {
-  const calculate = loadTs('src/utils/calculateRecentPerformance.ts').default;
+  const calculate = loadTs('src/domain/performance.ts').default;
   const fresh = calculate([], 'example', Date.now() / 1000);
   const cachePerformance = t.mock.fn(async () => {});
   const broken = structuredClone(fresh);
   broken.periods['30'].chess_rapid.record.win = -1;
   const request = route('performance', {
-    '@/firebase-admin': {
+    '@/server/cache/performance': {
       getCachedPerformance: async () => broken,
       cachePerformance
     },
-    '@/utils/fetchRecentPerformance': async () => fresh
+    '@/server/chesscom/performance': async () => fresh
   });
   assert.deepEqual((await request()).body, fresh);
   broken.periods = fresh.periods;
@@ -262,7 +308,7 @@ test('a stalled Firestore read and write cannot hold the profile open', async t 
   t.mock.method(console, 'error', () => {});
   const stalled = () => new Promise(() => {});
   const db = { collection: () => db, doc: () => db, get: stalled, set: stalled };
-  const firebase = loadTs('src/firebase-admin.ts', {
+  const firebase = loadTs('src/server/cache/profiles.ts', {
     'firebase-admin/app': { getApps: () => [{}] },
     'firebase-admin/firestore': { getFirestore: () => db }
   });
@@ -274,8 +320,8 @@ test('a stalled Firestore read and write cannot hold the profile open', async t 
 });
 
 test('old rating pages remain usable while recent summaries require validated streaks', () => {
-  const { validPerformance, validHistoricalPerformance } = loadTs('src/utils/performanceData.ts');
-  const summary = loadTs('src/utils/calculateRecentPerformance.ts').default([], 'example', Date.now() / 1000);
+  const { validPerformance, validHistoricalPerformance } = loadTs('src/lib/api/performanceData.ts');
+  const summary = loadTs('src/domain/performance.ts').default([], 'example', Date.now() / 1000);
   assert.equal(validPerformance(summary), true);
   summary.winStreaks.chess_rapid.current = -1;
   assert.equal(validPerformance(summary), false);

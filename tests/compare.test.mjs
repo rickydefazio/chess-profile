@@ -4,23 +4,18 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
-const {
-  parsePlayerInput,
-  parseCompareSelection,
-  compareUrl,
-  readComparePeriod,
-  rememberComparePeriod,
-  duplicateError,
-  usernameError,
-  archiveMonths,
-  recentGames,
-  recentOpponents,
-  headToHead,
-  forecast
-} = loadTs('src/utils/compare.ts');
-const { archiveGames } = loadTs('src/utils/gameArchive.ts');
-const { compactGame } = loadTs('src/utils/gameDetails.ts');
-const { default: Results } = loadTs('src/components/compare/Results.tsx');
+const { parsePlayerInput } = loadTs('src/domain/username.ts');
+const { compareUrl } = loadTs('src/lib/compareUrl.ts');
+const { parseCompareSelection, duplicateError, usernameError } =
+  loadTs('src/features/compare/routing.ts');
+const { readComparePeriod, rememberComparePeriod } =
+  loadTs('src/features/compare/periods.ts');
+const { calculateMatchForecast } = loadTs('src/features/compare/forecast.ts');
+const { archiveMonths, recentGames, recentOpponents, headToHead } =
+  loadTs('src/features/compare/games.ts');
+const { archiveGames } = loadTs('src/server/services/history.ts');
+const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
+const { default: HeadToHeadResults } = loadTs('src/features/compare/components/HeadToHeadResults.tsx');
 const now = Date.UTC(2026, 11, 12, 14) / 1000;
 const rapid = 'chess_rapid';
 const day = 86400;
@@ -47,7 +42,7 @@ test('Compare starts empty and shared links restore both players and mode', () =
 
 test('Compare carries over the viewed player and starts fresh when reselected', () => {
   const router = { pathname: '/history', query: { username: 'example' } };
-  const Navigation = loadTs('src/components/Navigation.tsx', {
+  const Navigation = loadTs('src/components/layout/Navigation.tsx', {
     'next/router': { useRouter: () => router }
   }).default;
   const render = () => renderToStaticMarkup(createElement(Navigation));
@@ -177,7 +172,7 @@ test('exact opponents, draws and full record totals are independent of the three
   assert.deepEqual(record.counts, { win: 1, draw: 1, loss: 2 });
   assert.equal(record.meetings.length, 4);
   const html = renderToStaticMarkup(
-    createElement(Results, {
+    createElement(HeadToHeadResults, {
       first: { name: player.username },
       second: { name: opponent.username, rating: 1276 },
       mode: rapid,
@@ -193,7 +188,7 @@ test('exact opponents, draws and full record totals are independent of the three
 
 test('Compare title-cases results and game details while preserving usernames', () => {
   const meetings = [games[0], { ...games[1], opening: undefined, moves: 1 }];
-  const html = renderToStaticMarkup(createElement(Results, {
+  const html = renderToStaticMarkup(createElement(HeadToHeadResults, {
     first: { name: player.username, rating: player.rating },
     second: { name: opponent.username, rating: opponent.rating },
     mode: rapid,
@@ -238,7 +233,7 @@ test('empty head-to-head results offer Last Year only for shorter periods', () =
     ['6m', 'Last 6 Months'],
     ['1y', 'Last Year']
   ]) {
-    const html = renderToStaticMarkup(createElement(Results, {
+    const html = renderToStaticMarkup(createElement(HeadToHeadResults, {
       first: { name: player.username },
       second: { name: opponent.username },
       mode: rapid,
@@ -254,7 +249,7 @@ test('empty head-to-head results offer Last Year only for shorter periods', () =
 });
 
 test('Compare loads ratings and head-to-head results independently', () => {
-  const render = (second, archive) => renderToStaticMarkup(createElement(Results, {
+  const render = (second, archive) => renderToStaticMarkup(createElement(HeadToHeadResults, {
     first: { name: player.username, rating: player.rating },
     second: { name: opponent.username, ...second },
     mode: rapid,
@@ -284,13 +279,13 @@ test('suggestions take four distinct opponents in encounter order across all mod
 });
 
 test('forecast rounds complementary points and rejects missing or invalid ratings', () => {
-  assert.deepEqual(forecast(1400, 1400), [5, 5]);
-  assert.deepEqual(forecast(1470, 1400), [6, 4]);
-  assert.deepEqual(forecast(1400, 1470), [4, 6]);
-  assert.deepEqual(forecast(1272, 1276), [4.9, 5.1]);
+  assert.deepEqual(calculateMatchForecast(1400, 1400), [5, 5]);
+  assert.deepEqual(calculateMatchForecast(1470, 1400), [6, 4]);
+  assert.deepEqual(calculateMatchForecast(1400, 1470), [4, 6]);
+  assert.deepEqual(calculateMatchForecast(1272, 1276), [4.9, 5.1]);
   for (const rating of [null, undefined, Infinity, NaN, 0, -1, '1234']) {
-    assert.equal(forecast(rating, 1400), null);
-    assert.equal(forecast(1400, rating), null);
+    assert.equal(calculateMatchForecast(rating, 1400), null);
+    assert.equal(calculateMatchForecast(1400, rating), null);
   }
 });
 
@@ -305,7 +300,7 @@ test('in-flight and resolved profiles are reused, failed lookups can retry', asy
       timestamp: now
     });
   });
-  const lookup = loadTs('src/hooks/useCompareProfile.ts').createLookup();
+  const lookup = loadTs('src/features/compare/hooks/useCompareProfile.ts').createProfileLoader();
   await assert.rejects(lookup('example'));
   const second = lookup('example');
   assert.equal(lookup('example'), second);
@@ -323,7 +318,7 @@ test('longer periods reuse prior months and evict least recently used months aft
     const month = new URL(url, 'https://example.org').searchParams.get('month');
     return Response.json({ games: month === '2026-04' ? [spring] : [] });
   });
-  const load = loadTs('src/hooks/useCompareArchive.ts').createArchiveLoader();
+  const load = loadTs('src/features/compare/hooks/useCompareArchive.ts').createArchiveLoader();
   const { signal } = new AbortController();
   for (const [period, total] of [[90, 4], [30, 4], ['6m', 7], ['1y', 13], ['6m', 13]]) {
     const result = await load('example', period, signal);
@@ -353,7 +348,7 @@ test('archive requests are serial, stop on failure and retry only missing months
     calls.push({ url, signal, resolve });
     return promise;
   });
-  const { default: renderHook, createArchiveLoader } = loadTs('src/hooks/useCompareArchive.ts', {
+  const { default: renderHook, createArchiveLoader } = loadTs('src/features/compare/hooks/useCompareArchive.ts', {
     react: {
       useState(initial) {
         const index = cursor++;
@@ -420,7 +415,7 @@ test('archive requests are serial, stop on failure and retry only missing months
   assert.equal(calls.length, 8);
 });
 
-const { default: PlayerStats } = loadTs('src/components/compare/PlayerStats.tsx');
+const { default: PlayerStats } = loadTs('src/features/compare/components/PlayerStats.tsx');
 const renderStats = (first, second, mode = rapid) =>
   renderToStaticMarkup(createElement(PlayerStats, { first, second, mode }));
 

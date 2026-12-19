@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
 const { clearRecentPlayers, readRecentPlayers, rememberPlayer, removeRecentPlayer } =
-  loadTs('src/utils/recentPlayers.ts');
+  loadTs('src/lib/storage/recentPlayers.ts');
 
 function storage(t) {
   const entries = new Map();
@@ -67,7 +67,7 @@ test('invalid or blocked storage does not prevent searching', t => {
 
 test('recent chips appear only on empty searches with saved players', t => {
   storage(t);
-  const { UsernameSearch } = loadTs('src/components/Search.tsx', {
+  const { default: UsernameSearch } = loadTs('src/components/UsernameSearch.tsx', {
     'next/router': { useRouter: () => ({ isReady: true }) }
   });
   const render = (selectedUsername = '', compact = false) =>

@@ -1,5 +1,5 @@
 import { Analytics } from '@vercel/analytics/react';
-import Navigation from '@/components/Navigation';
+import Navigation from '@/components/layout/Navigation';
 import '@/styles/globals.css';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';

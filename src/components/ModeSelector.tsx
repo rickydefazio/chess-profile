@@ -1,6 +1,6 @@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { OverviewMode } from '@/types/domain';
-import { GAME_MODES, gameModeLabel } from '@/utils/gameModes';
+import { GAME_MODES, gameModeLabel } from '@/domain/modes';
 import { cn } from 'cn';
 import { Clock, Gauge, LayoutGrid, Puzzle, Zap } from 'lucide-react';
 

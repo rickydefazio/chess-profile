@@ -4,7 +4,7 @@ import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
-const { pageTitle } = loadTs('src/utils/pageTitle.ts');
+const { pageTitle } = loadTs('src/lib/pageTitle.ts');
 
 function extractTitle(html) {
   return html.match(/<title>([^<]*)<\/title>/)?.[1];
@@ -52,7 +52,7 @@ test('Overview sets default title on landing/not-found and player title when vie
     const Home = loadTs('src/pages/index.tsx', {
       ...headOverride,
       'next/router': { useRouter: () => ({ query, isReady }) },
-      '@/components/ProfileCard': () => null,
+      '@/features/overview/components/ProfileCard': () => null,
       react: reactMock
     }).default;
     return extractTitle(renderToStaticMarkup(createElement(Home)));
@@ -95,7 +95,7 @@ test('History sets section title by default and player title when a username is 
     const History = loadTs('src/pages/history.tsx', {
       ...headOverride,
       'next/router': { useRouter: () => ({ query, isReady }) },
-      '@/hooks/useGameArchive': () => ({ games: [] }),
+      '@/features/history/hooks/useGameArchive': () => ({ games: [] }),
       react: server ? React : clientReact()
     }).default;
     return extractTitle(renderToStaticMarkup(createElement(History)));
@@ -121,7 +121,7 @@ test('Compare sets section title, single-player title, and matchup title', () =>
           replace() {}
         })
       },
-      '@/components/compare/Matchup': () => null,
+      '@/features/compare/components/Matchup': () => null,
       react: server ? React : clientReact()
     }).default;
     return extractTitle(renderToStaticMarkup(createElement(Compare)));

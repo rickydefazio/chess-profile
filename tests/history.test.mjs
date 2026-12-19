@@ -5,10 +5,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DateTime } from 'luxon';
 import { loadTs } from './helpers.mjs';
 
-const history = loadTs('src/utils/history.ts');
-const { breakdown, defaults, historyQuery, historySelection, selectGames } = history;
-const { default: GameRow, Scorecard, timeControl } = loadTs('src/components/history/GameRow.tsx');
-const Activity = loadTs('src/components/history/Activity.tsx').default;
+const { defaults, selectGames } = loadTs('src/features/history/filters.ts');
+const { historyQuery, historySelection } = loadTs('src/features/history/routing.ts');
+const { breakdown, dailyStreak, monthlySummary, needsPriorMonth } =
+  loadTs('src/features/history/summary.ts');
+const GameScorecard = loadTs('src/components/GameScorecard.tsx').default;
+const { formatTimeControl } = loadTs('src/components/gamePresentation.ts');
+const { default: GameRow } = loadTs('src/features/history/components/GameRow.tsx');
+const ActivityCalendar = loadTs('src/features/history/components/ActivityCalendar.tsx').default;
 
 const baseGame = {
   id: '1',
@@ -56,7 +60,7 @@ test('a shared History URL opens the requested calendar and filtered games immed
   const History = loadTs('src/pages/history.tsx', {
     'next/router': { useRouter: () => ({ query }) },
     '@/hooks/useRouteUsername': () => query.username,
-    '@/hooks/useGameArchive': (username, month) => {
+    '@/features/history/hooks/useGameArchive': (username, month) => {
       assert.equal(username, query.username);
       if (month !== null) assert.ok(month === query.month || month === '2025-08');
       return { games: [baseGame, { ...baseGame, id: '2', mode: 'chess_rapid' }] };
@@ -78,8 +82,8 @@ test('History separates the selected date from the filtered game count', () => {
   const History = loadTs('src/pages/history.tsx', {
     'next/router': { useRouter: () => ({ query: { month: '2025-09' } }) },
     '@/hooks/useRouteUsername': () => 'example',
-    '@/hooks/useGameArchive': () => ({ games }),
-    '@/utils/history': { ...history, defaults: filters }
+    '@/features/history/hooks/useGameArchive': () => ({ games }),
+    '@/features/history/filters': { selectGames, defaults: filters }
   }).default;
   const render = () => renderToStaticMarkup(createElement(History))
     .replace(/<[^>]+>/g, ' ')
@@ -101,7 +105,7 @@ test('History keeps the UTC note by the heading and hides list controls for empt
   const History = loadTs('src/pages/history.tsx', {
     'next/router': { useRouter: () => ({ query: {} }) },
     '@/hooks/useRouteUsername': () => 'example',
-    '@/hooks/useGameArchive': () => ({ games })
+    '@/features/history/hooks/useGameArchive': () => ({ games })
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
   const empty = render();
@@ -121,7 +125,7 @@ test('History shows placeholders only while the month is pending, without announ
   const History = loadTs('src/pages/history.tsx', {
     'next/router': { useRouter: () => ({ query: {} }) },
     '@/hooks/useRouteUsername': () => 'example',
-    '@/hooks/useGameArchive': () => archive
+    '@/features/history/hooks/useGameArchive': () => archive
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
   const pending = render();
@@ -141,10 +145,10 @@ test('History shows placeholders only while the month is pending, without announ
 });
 
 test('time controls keep min and sec lowercase', () => {
-  assert.equal(timeControl('600'), '10 min');
-  assert.equal(timeControl('30'), '30 sec');
-  assert.equal(timeControl('90+1'), '90 sec | 1');
-  assert.equal(timeControl('180+2'), '3 | 2');
+  assert.equal(formatTimeControl('600'), '10 min');
+  assert.equal(formatTimeControl('30'), '30 sec');
+  assert.equal(formatTimeControl('90+1'), '90 sec | 1');
+  assert.equal(formatTimeControl('180+2'), '3 | 2');
 });
 
 test('GameRow displays the player rating instead of a UTC timestamp', () => {
@@ -172,7 +176,7 @@ test('GameRow identifies the profile player’s side and the opposing player’s
 
 test('Scorecard links to Chess.com review only when a game URL is available', () => {
   const withUrl = renderToStaticMarkup(
-    createElement(Scorecard, {
+    createElement(GameScorecard, {
       game: { ...baseGame, url: 'https://www.chess.com/game/live/123456789' }
     })
   );
@@ -181,7 +185,7 @@ test('Scorecard links to Chess.com review only when a game URL is available', ()
     /<a[^>]*href="https:\/\/www\.chess\.com\/game\/live\/123456789"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*aria-label="Review Game on Chess\.com"[^>]*><span[^>]*>Review Game on Chess\.com/
   );
 
-  const withoutUrl = renderToStaticMarkup(createElement(Scorecard, { game: baseGame }));
+  const withoutUrl = renderToStaticMarkup(createElement(GameScorecard, { game: baseGame }));
   assert.doesNotMatch(withoutUrl, /Review Game on Chess\.com/);
 });
 
@@ -195,7 +199,7 @@ test('scorecard always shows White, the White–Black score, then Black', () => 
     ['white', 'draw', '½–½']
   ]) {
     const game = { ...baseGame, color, outcome };
-    const html = renderToStaticMarkup(createElement(Scorecard, { game }));
+    const html = renderToStaticMarkup(createElement(GameScorecard, { game }));
     const text = html.replace(/<[^>]+>/g, '');
     assert.match(text, new RegExp('Opponent.*' + score + '.*Example'));
     assert.match(text, /Sicilian Defense.*38 Moves/);
@@ -303,7 +307,7 @@ test('a filtered-out day has zero counts, dashes, and an enabled date to clear i
     { outcome: 'loss', count: 0, rate: '—' }
   ]);
   const html = renderToStaticMarkup(
-    createElement(Activity, {
+    createElement(ActivityCalendar, {
       ...selection,
       month: DateTime.utc(2026, 11),
       current: DateTime.utc(2026, 12),
@@ -321,7 +325,7 @@ test('a filtered-out day has zero counts, dashes, and an enabled date to clear i
 test('This Month is available only for months before the current UTC month', () => {
   const current = DateTime.utc(2027, 1);
   const render = month => renderToStaticMarkup(
-    createElement(Activity, {
+    createElement(ActivityCalendar, {
       current,
       month,
       open: true,
@@ -342,7 +346,7 @@ test('calendar starts on Sunday and positions the first day in the correct colum
     [12, 3]
   ]) {
     const html = renderToStaticMarkup(
-      createElement(Activity, {
+      createElement(ActivityCalendar, {
         month: DateTime.utc(2026, month),
         current: DateTime.utc(2026, 12),
         open: true,
@@ -366,7 +370,7 @@ function archiveHook(t) {
   });
   const state = [];
   let index, previous, cleanup;
-  const renderHook = loadTs('src/hooks/useGameArchive.ts', {
+  const renderHook = loadTs('src/features/history/hooks/useGameArchive.ts', {
     react: {
       useState(initial) {
         const slot = index++;
@@ -466,10 +470,10 @@ test('History actions preserve the viewed color and mode, with accessible mobile
 });
 
 test('missing review URL leaves Compare alone and meetings never link back to Compare', () => {
-  const html = renderToStaticMarkup(createElement(Scorecard, { game: baseGame }));
+  const html = renderToStaticMarkup(createElement(GameScorecard, { game: baseGame }));
   assert.equal(html.match(/<a /g).length, 1);
   assert.match(html, /href="\/compare\?username=example/);
-  const review = renderToStaticMarkup(createElement(Scorecard, {
+  const review = renderToStaticMarkup(createElement(GameScorecard, {
     game: { ...baseGame, url: 'https://www.chess.com/game/live/456' }, showCompare: false
   }));
   assert.match(review, /Review Game on Chess.com/);
@@ -477,7 +481,7 @@ test('missing review URL leaves Compare alone and meetings never link back to Co
 });
 
 test('daily streaks prefer the longest qualifying win run over closing losses', () => {
-  const streak = (...results) => history.dailyStreak(results.map(outcome => ({ outcome })));
+  const streak = (...results) => dailyStreak(results.map(outcome => ({ outcome })));
   assert.equal(streak(), null);
   assert.equal(streak('win', 'win'), null);
   assert.equal(streak('win', 'win', 'draw', 'win', 'win'), null);
@@ -494,8 +498,8 @@ test('daily headers use the whole day before result filtering and pagination', (
     .map((outcome, i) => ({ ...baseGame, outcome, day: i < 7 ? 30 : 29 }));
   const { daily, rows } = selectGames(games, { ...defaults, result: 'win' }, 1);
   assert.equal(rows.length, 2);
-  assert.deepEqual(history.dailyStreak(daily.get(30)), { outcome: 'win', count: 3 });
-  assert.equal(history.dailyStreak(daily.get(29)), null);
+  assert.deepEqual(dailyStreak(daily.get(30)), { outcome: 'win', count: 3 });
+  assert.equal(dailyStreak(daily.get(29)), null);
 });
 
 test('History keeps the longest win streak in both daily headers after a draw', () => {
@@ -504,8 +508,8 @@ test('History keeps the longest win streak in both daily headers after a draw', 
   const History = loadTs('src/pages/history.tsx', {
     'next/router': { useRouter: () => ({ query: { month: '2025-09' } }) },
     '@/hooks/useRouteUsername': () => 'example',
-    '@/hooks/useGameArchive': () => ({ games }),
-    '@/utils/history': { ...history, defaults: filters }
+    '@/features/history/hooks/useGameArchive': () => ({ games }),
+    '@/features/history/filters': { selectGames, defaults: filters }
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
   games[0].outcome = 'draw';
@@ -534,25 +538,25 @@ test('a month compares its last rating with the rating held at the end of the pr
     { ...rated(1, 1284), black: { username: 'Example' } }
   ];
   const october = [rated(31, 1279), rated(31, 900, 'chess_blitz')];
-  assert.deepEqual(byMode(history.monthlySummary(november, { games: october, pending: false }), 'chess_rapid'), {
+  assert.deepEqual(byMode(monthlySummary(november, { games: october, pending: false }), 'chess_rapid'), {
     mode: 'chess_rapid', change: -7, pending: false
   });
-  assert.equal(history.needsPriorMonth(november, null), true);
-  assert.equal(history.needsPriorMonth([], null), false);
-  assert.deepEqual(byMode(history.monthlySummary([rated(3, 1284)], {
+  assert.equal(needsPriorMonth(november, null), true);
+  assert.equal(needsPriorMonth([], null), false);
+  assert.deepEqual(byMode(monthlySummary([rated(3, 1284)], {
     games: october,
     pending: false
   }), 'chess_rapid'), { mode: 'chess_rapid', change: 5, pending: false });
-  assert.deepEqual(byMode(history.monthlySummary([rated(3, 1500, 'chess_bullet'), rated(3, 1500, 'chess_bullet')], {
+  assert.deepEqual(byMode(monthlySummary([rated(3, 1500, 'chess_bullet'), rated(3, 1500, 'chess_bullet')], {
     games: [rated(28, 1500, 'chess_bullet')],
     pending: false
   }), 'chess_bullet'), { mode: 'chess_bullet', change: 0, pending: false });
 
   // April has no blitz, so May does not fall back to its own first and last games.
   const may = [rated(20, 1200, 'chess_blitz'), rated(2, 1100, 'chess_blitz')];
-  assert.equal(byMode(history.monthlySummary(may, { games: [], pending: false }), 'chess_blitz').change, null);
-  assert.equal(byMode(history.monthlySummary(may), 'chess_blitz').change, null);
-  assert.deepEqual(byMode(history.monthlySummary(november, { games: [], pending: true }), 'chess_rapid'), {
+  assert.equal(byMode(monthlySummary(may, { games: [], pending: false }), 'chess_blitz').change, null);
+  assert.equal(byMode(monthlySummary(may), 'chess_blitz').change, null);
+  assert.deepEqual(byMode(monthlySummary(november, { games: [], pending: true }), 'chess_rapid'), {
     mode: 'chess_rapid', change: null, pending: true
   });
 });
@@ -567,20 +571,20 @@ test('a day compares its last rating with the rating held at the end of the prev
   const blitz = summary => summary.ratings.find(rating => rating.mode === 'chess_blitz');
   const day = [rated(4, 1530), rated(4, 1540), rated(4, 1400, 'chess_rapid')];
   const earlier = [rated(2, 1550), rated(2, 1490, 'chess_rapid')];
-  assert.deepEqual(blitz(history.monthlySummary(day, { games: earlier, pending: false })), {
+  assert.deepEqual(blitz(monthlySummary(day, { games: earlier, pending: false })), {
     mode: 'chess_blitz', change: -20, pending: false
   });
-  assert.equal(history.needsPriorMonth([...day, ...earlier], 4), false);
-  assert.equal(history.needsPriorMonth(day, 4), true);
-  assert.equal(history.needsPriorMonth([rated(1, 1500)], 1), true);
-  assert.deepEqual(blitz(history.monthlySummary([rated(1, 1500)], {
+  assert.equal(needsPriorMonth([...day, ...earlier], 4), false);
+  assert.equal(needsPriorMonth(day, 4), true);
+  assert.equal(needsPriorMonth([rated(1, 1500)], 1), true);
+  assert.deepEqual(blitz(monthlySummary([rated(1, 1500)], {
     games: [rated(31, 1524)],
     pending: false
   })), { mode: 'chess_blitz', change: -24, pending: false });
-  assert.deepEqual(blitz(history.monthlySummary(day, { games: [], pending: true })), {
+  assert.deepEqual(blitz(monthlySummary(day, { games: [], pending: true })), {
     mode: 'chess_blitz', change: null, pending: true
   });
-  assert.equal(blitz(history.monthlySummary(day, { games: earlier.filter(game => game.mode !== 'chess_blitz'), pending: false })).change, null);
+  assert.equal(blitz(monthlySummary(day, { games: earlier.filter(game => game.mode !== 'chess_blitz'), pending: false })).change, null);
 });
 
 test('History applies the previous-month baseline to the month and keeps each day', () => {
@@ -606,14 +610,14 @@ test('History applies the previous-month baseline to the month and keeps each da
       useRouter: () => ({ query: { username: 'rdefazio', month: '2026-11', mode: 'blitz' } })
     },
     '@/hooks/useRouteUsername': () => 'rdefazio',
-    '@/hooks/useGameArchive': (username, month) => {
+    '@/features/history/hooks/useGameArchive': (username, month) => {
       assert.equal(username, 'rdefazio');
       requested.push(month);
       if (month === '2026-10') return october ? { games: october } : {};
       if (month === '2026-11') return { games: november };
       return { games: [] };
     },
-    '@/utils/history': { ...history, defaults: filters }
+    '@/features/history/filters': { selectGames, defaults: filters }
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
   const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -656,7 +660,7 @@ test('History leaves a format blank when the previous month has none and never r
     const History = loadTs('src/pages/history.tsx', {
       'next/router': { useRouter: () => ({ query: { month: monthKey, username: 'rdefazio' } }) },
       '@/hooks/useRouteUsername': () => 'rdefazio',
-      '@/hooks/useGameArchive': (username, month) => {
+      '@/features/history/hooks/useGameArchive': (username, month) => {
         requested.push(month);
         return { games: gamesFor(month) };
       }
@@ -686,14 +690,14 @@ test('History leaves a format blank when the previous month has none and never r
 
 test('monthly leaders combine casing, skip missing openings and favor recent ties', () => {
   const other = { ...baseGame, white: { username: 'Other' }, opening: 'Italian Game' };
-  const summary = history.monthlySummary([
+  const summary = monthlySummary([
     baseGame, other, other,
     { ...baseGame, color: 'white', white: baseGame.black, black: { username: 'opponent' }, opening: ' sicilian defense ' },
     { ...baseGame, white: { username: 'Third' }, opening: undefined }
   ]);
   assert.deepEqual(summary.opponent, { name: 'Opponent', count: 2 });
   assert.deepEqual(summary.opening, { name: 'Sicilian Defense', count: 2 });
-  assert.equal(history.monthlySummary([{ ...baseGame, opening: ' ' }]).opening, undefined);
+  assert.equal(monthlySummary([{ ...baseGame, opening: ' ' }]).opening, undefined);
 });
 
 test('a selected date scopes the summary to that day and leaves other filters out', () => {
@@ -725,12 +729,12 @@ test('a selected date scopes the summary to that day and leaves other filters ou
   const History = loadTs('src/pages/history.tsx', {
     'next/router': { useRouter: () => ({ query: { month: '2025-09', mode: 'rapid' } }) },
     '@/hooks/useRouteUsername': () => 'example',
-    '@/hooks/useGameArchive': (username, month) => {
+    '@/features/history/hooks/useGameArchive': (username, month) => {
       if (month === '2025-08') return prior;
       if (month === null) return {};
       return { games };
     },
-    '@/utils/history': { ...history, defaults: filters }
+    '@/features/history/filters': { selectGames, defaults: filters }
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
   const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -776,7 +780,7 @@ test('monthly summary includes games outside the selected mode and hides for emp
   const History = loadTs('src/pages/history.tsx', {
     'next/router': { useRouter: () => ({ query: { month: '2025-09', mode: 'blitz' } }) },
     '@/hooks/useRouteUsername': () => 'example',
-    '@/hooks/useGameArchive': () => ({ games })
+    '@/features/history/hooks/useGameArchive': () => ({ games })
   }).default;
   const render = () => renderToStaticMarkup(createElement(History));
   assert.match(render(), /September 2025 Rating Change.*Opponent<.*2 Games.*Sicilian Defense.*2 Games.*1–1 of 1 Game/);

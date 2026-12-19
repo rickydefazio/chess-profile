@@ -1,7 +1,7 @@
 import type { ProfileResponse } from './api';
 import type { RecentPerformance } from './domain';
 
-export interface PlayerDocument {
+export interface CachedPlayerProfile {
   username: string;
   timestamp: number;
   data: ProfileResponse;

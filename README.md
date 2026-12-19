@@ -222,12 +222,14 @@ would require enforcement at the edge or a shared data store.
 
 ## Code Structure
 
-- `/src/components`: UI components
-- `/src/pages`: Next.js pages and API routes
-- `/src/utils`: Utility functions for data processing
-- `/src/server`: Request validation, rate limits, Chess.com client, archive cache and error handling
+- `/src/pages` exposes the Next.js page and API routes.
+- `/src/features/{overview,history,compare}` owns each page's components, hooks, filters and routing.
+- `/src/components` and `/src/hooks` hold UI and hooks used across pages.
+- `/src/domain` holds game eligibility, ratings, statistics, streaks and username rules.
+- `/src/server` contains request policy, Chess.com access, caches and services for the three APIs.
+- `/src/lib` holds browser requests, storage, shared response validation and link helpers.
 - `/src/types` separates Chess.com payloads, domain models, API responses and Firestore documents.
-- `/src/utils/gameModes.ts` defines the supported formats, labels and URL slugs.
+- `/src/domain/modes.ts` defines the supported formats, labels and URL slugs.
   Mode IDs and their order also determine how rating ties are resolved.
 
 The profile API and Firestore keep their existing field names. The browser

@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import normalizeUsername from '@/utils/normalizeUsername';
-import { ARCHIVE_MONTH } from '@/utils/getRatingPages';
+import normalizeUsername from '@/domain/username';
+import { ARCHIVE_MONTH } from '@/domain/ratingPages';
 
 const errors = {
   METHOD_NOT_ALLOWED: [405, 'Method not allowed'],

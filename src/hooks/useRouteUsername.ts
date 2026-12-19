@@ -1,4 +1,4 @@
-import normalizeUsername from '@/utils/normalizeUsername';
+import normalizeUsername from '@/domain/username';
 import { useRouter } from 'next/router';
 import { useSyncExternalStore } from 'react';
 
