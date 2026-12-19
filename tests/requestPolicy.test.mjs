@@ -392,6 +392,77 @@ test('an index entry invalidates an empty month, and an unverified month never b
   assert.equal(firebase.cachePerformance.mock.callCount(), 1);
 });
 
+test('historical ratings survive a listed empty month only after an empty PGN confirms it', async t => {
+  const { request, firebase } = server(t);
+  t.mock.method(console, 'error', () => {});
+  const prefix = 'https://api.chess.com/pub/player/example/games/';
+  const before = '2023-12';
+  const january = { ...game, time_class: 'rapid', end_time: Date.UTC(2023, 0, 5) / 1000 };
+  const december = { ...january, end_time: Date.UTC(2022, 11, 5) / 1000 };
+  let games = [];
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    const path = url.slice(prefix.length);
+    calls.push(path);
+    if (path === 'archives')
+      return Response.json({ archives: [prefix + '2022/12', prefix + '2023/01'] });
+    if (path === '2023/01') return Response.json({ games: [january] });
+    if (path === '2022/12/pgn') return new Response('');
+    assert.equal(path, '2022/12');
+    return Response.json({ games });
+  });
+
+  const first = await request('performance', { before });
+  assert.equal(first.statusCode, 502);
+  assert.deepEqual(calls, ['archives', '2023/01', '2022/12']);
+
+  const retry = await request('performance', { before, recover: '1' });
+  assert.equal(retry.statusCode, 200);
+  assert.deepEqual(calls.slice(3), ['archives', '2022/12', '2022/12/pgn']);
+  assert.deepEqual(retry.body.chess_rapid, [{ time: january.end_time, rating: 1500 }]);
+  assert.equal(retry.headers['Cache-Control'], 'no-store');
+  assert.equal(firebase.cachePerformance.mock.callCount(), 0);
+
+  games = [december];
+  const corrected = await request('performance', { before });
+  assert.deepEqual(corrected.body.chess_rapid.map(point => point.time), [
+    december.end_time, january.end_time
+  ]);
+  assert.match(corrected.headers['Cache-Control'], /immutable/);
+  assert.equal(firebase.cachePerformance.mock.callCount(), 1);
+});
+
+test('historical recovery still rejects missing, invalid or unverified games', async t => {
+  const { request, firebase } = server(t);
+  t.mock.method(console, 'error', () => {});
+  const monthUrl = 'https://api.chess.com/pub/player/example/games/2022/12';
+  const empty = () => Response.json({ games: [] });
+  const blank = () => new Response('');
+  for (const [label, json, pgn] of [
+    ['listed 404', () => new Response(null, { status: 404 }), blank],
+    ['failed JSON', () => new Response(null, { status: 503 }), blank],
+    ['partial JSON', () => Response.json({ games: [] }, { status: 206 }), blank],
+    ['invalid JSON archive', () => Response.json({ games: [{}] }), blank],
+    ['unavailable PGN', empty, () => new Response(null, { status: 503 })],
+    ['missing PGN body', empty, () => new Response(null, { status: 204 })],
+    ['whitespace PGN', empty, () => new Response('  ')],
+    ['malformed PGN', empty, () => new Response('invalid')],
+    ['unverified opponent', empty, () => new Response(opponentPgn(1))]
+  ]) {
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+      if (url.endsWith('/archives')) return Response.json({ archives: [monthUrl] });
+      if (url === monthUrl) return json();
+      if (url === monthUrl + '/pgn') return pgn();
+      return empty();
+    });
+    const res = await request('performance', { before: '2023-12', recover: '1' });
+    fetch.mock.restore();
+    assert.equal(res.statusCode, 502, label);
+    assert.equal(res.headers['Cache-Control'], 'no-store', label);
+    assert.equal(firebase.cachePerformance.mock.callCount(), 0, label);
+  }
+});
+
 test('a short lookup can stop waiting without cancelling shared archive recovery', async () => {
   const controller = new AbortController();
   const { cachedMonth } = loadTs('src/server/archiveCache.ts', {

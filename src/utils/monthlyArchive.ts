@@ -4,6 +4,10 @@ import { isObject } from './validation';
 import { monthUrl, playerUrl, requestChess } from '@/server/chessClient';
 import { cachedMonth } from '@/server/archiveCache';
 
+// Both exports were empty despite an index entry. Keep this out of the
+// shared month cache so other callers can still retry the lookup.
+export class EmptyListedArchiveError extends Error {}
+
 async function readGames(response: Response): Promise<ChessGame[]> {
   if (!response.ok)
     throw new Error(`Game archive request failed: ${response.status}`);
@@ -25,10 +29,12 @@ async function recover(url: string, username: string, month: string) {
     url + '/pgn',
     async response => {
       if (!response.ok) throw new Error('Unavailable PGN export');
-      return (await response.text()).trim();
+      const text = await response.text();
+      return response.status === 200 && text === '' ? null : text.trim();
     },
     deadline
   );
+  if (pgn === null) return null;
   const opponents = new Map<string, Set<string>>();
   const ids = new Set<string>();
   for (const record of pgn.split(/(?=^\[Event ")/m)) {
@@ -145,16 +151,19 @@ export default function monthlyArchive(
     url,
     month,
     async () => {
+      let listedEmpty = false;
       try {
         const result = await requestChess(url, async response => {
           if (response.status !== 404)
-            return { games: await readGames(response) };
+            return { games: await readGames(response), status: response.status };
           const failure = await response.json().catch(() => null);
           return { internalError: failure?.code === 0 };
         });
         if (result.games) {
-          if (!result.games.length && listed)
+          if (!result.games.length && listed) {
+            listedEmpty = result.status === 200;
             throw new Error('Listed archive returned no games');
+          }
           return result.games;
         }
 
@@ -173,10 +182,13 @@ export default function monthlyArchive(
         )
           throw error;
         try {
-          return await recover(url, username.toLowerCase(), month);
+          const games = await recover(url, username.toLowerCase(), month);
+          if (games) return games;
+          if (!listedEmpty) throw new Error('Invalid PGN archive');
         } catch (cause) {
           throw new Error(`${error}: PGN recovery failed`, { cause });
         }
+        throw new EmptyListedArchiveError(`Empty JSON and PGN for ${month}`);
       }
     },
     listed

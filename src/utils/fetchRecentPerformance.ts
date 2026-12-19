@@ -1,7 +1,10 @@
 import { DateTime } from 'luxon';
 import { createPerformanceSummary } from './calculateRecentPerformance';
 import { UpstreamError } from '@/server/upstream';
-import monthlyArchive, { archiveIndex } from './monthlyArchive';
+import monthlyArchive, {
+  archiveIndex,
+  EmptyListedArchiveError
+} from './monthlyArchive';
 
 export default async function fetchRecentPerformance(
   username: string,
@@ -39,6 +42,7 @@ export default async function fetchRecentPerformance(
 
   // The index can lag the first game of the current UTC month.
   const current = now.toFormat('yyyy-MM');
+  let provisional = false;
   for (
     let month = end.minus({ months: 1 });
     month >= firstMonth;
@@ -46,16 +50,28 @@ export default async function fetchRecentPerformance(
   ) {
     const key = month.toFormat('yyyy-MM');
     if (index && key !== current && !index.has(key)) continue;
-    const archive = await monthlyArchive(username, key, {
-      index,
-      recoverMissing
-    });
+    let archive;
+    try {
+      archive = await monthlyArchive(username, key, { index, recoverMissing });
+    } catch (error) {
+      // Only a historical chart can use the remaining months. Rolling
+      // records and win streaks still require the full archive.
+      if (
+        !before ||
+        !recoverMissing ||
+        !(error instanceof EmptyListedArchiveError)
+      )
+        throw error;
+      provisional = true;
+      continue;
+    }
     if (!archive)
       throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
     summary.add(archive.games);
   }
 
   const result = summary.finish();
+  if (provisional) return { ...result, provisional: true };
   return hasOlderArchives === undefined
     ? result
     : { ...result, hasOlderArchives };
