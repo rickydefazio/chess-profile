@@ -47,6 +47,8 @@ async function loadPerformance(
     recoverMissing,
     onOlderArchives
   );
+  if (before && 'provisional' in performance)
+    return { ratings: performance.ratings, provisional: true };
   await cachePerformance(username, performance, before).catch(error => {
     console.error('Unable to cache performance:', error);
   });
@@ -91,7 +93,10 @@ async function handler(
       includeSaved ? preloadPages : undefined
     );
     if (result.ratings) {
-      res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+      res.setHeader(
+        'Cache-Control',
+        result.provisional ? 'no-store' : 'private, max-age=31536000, immutable'
+      );
       return res.status(200).json(result.ratings);
     }
     const performance = result.summary;

@@ -249,6 +249,13 @@ opponent archives to verify rated status, game type and results. It checks
 up to 50 distinct opponents serially within 45 seconds. Only complete results
 enter the cache. Verified months can be reused during retries.
 
+For an older All Time rating page, Chess.com may list a month but return
+HTTP 200 with an empty games array and HTTP 200 with an empty PGN export.
+On retry, the chart uses the other months in that year. The server leaves
+the disputed month out of its shared cache, skips the Firestore write for
+that year and sends `Cache-Control: no-store` so the next visit checks again.
+Recent records and streaks still require a complete lookup.
+
 ## Performance Optimizations
 
 - Firestore caches profiles and recent summaries for one hour. Completed
