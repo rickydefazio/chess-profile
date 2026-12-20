@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadTs } from './helpers.mjs';
+import { loadTs, mount } from './helpers.mjs';
 
 const now = 1_700_000_000;
 
@@ -26,69 +26,6 @@ function profile(username, rating = 1500) {
 
 function tick() {
   return new Promise(resolve => setImmediate(resolve));
-}
-
-// Each id is one mounted hook. Re-rendering it replays state and only
-// re-runs the effect when its dependencies change.
-function mount(load) {
-  const contexts = new Map();
-  let current;
-  const react = {
-    useState(initial) {
-      const ctx = current;
-      const index = ctx.cursor++;
-
-      if (!(index in ctx.slots))
-        ctx.slots[index] = typeof initial === 'function' ? initial() : initial;
-
-      return [
-        ctx.slots[index],
-        value => {
-          ctx.slots[index] =
-            typeof value === 'function' ? value(ctx.slots[index]) : value;
-        }
-      ];
-    },
-    useEffect(fn, next) {
-      const ctx = current;
-      const previous = ctx.deps;
-
-      if (
-        previous &&
-        next &&
-        previous.length === next.length &&
-        previous.every((item, index) => Object.is(item, next[index]))
-      )
-        return;
-
-      ctx.cleanup?.();
-      ctx.deps = next;
-      ctx.cleanup = fn();
-    }
-  };
-  const hook = load(react);
-
-  function render(id, ...args) {
-    if (!contexts.has(id))
-      contexts.set(id, {
-        slots: [],
-        cursor: 0,
-        deps: undefined,
-        cleanup: undefined
-      });
-
-    current = contexts.get(id);
-    current.cursor = 0;
-
-    return hook(...args);
-  }
-
-  return {
-    render,
-    cleanup() {
-      for (const ctx of contexts.values()) ctx.cleanup?.();
-    }
-  };
 }
 
 function defer() {
