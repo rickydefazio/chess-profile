@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { loadTs } from './helpers.mjs';
+import { loadTs, mount } from './helpers.mjs';
 
 const { parsePlayerInput } = loadTs('src/domain/username.ts');
 const { compareUrl } = loadTs('src/lib/compareUrl.ts');
@@ -100,6 +100,80 @@ test('invalid and duplicate handles never replace the other side', () => {
     assert.equal(pair.username, 'example');
     assert.equal(pair.opponent, '');
   }
+});
+
+function mountEditor(t, lookup, confirm) {
+  const mounted = mount(
+    react =>
+      loadTs('src/features/compare/hooks/usePlayerSelection.ts', { react })
+        .default
+  );
+  t.after(() => mounted.cleanup());
+
+  return (mode = 'rapid') =>
+    mounted.render('matchup', {
+      selection: parseCompareSelection({ username: 'example', mode }),
+      first: { name: 'Example' },
+      second: { name: '' },
+      lookup,
+      confirm
+    });
+}
+
+test('the editor rejects duplicate input and aliases, and a failed selection can be retried', async t => {
+  let failed = false;
+  const lookup = t.mock.fn(async name => {
+    if (name === 'rival' && !failed) {
+      failed = true;
+
+      throw new Error('unavailable');
+    }
+
+    return { profile: { username: name === 'alias' ? 'Example' : name } };
+  });
+  const confirm = t.mock.fn();
+  const render = mountEditor(t, lookup, confirm);
+
+  await render().choose('@EXAMPLE');
+  assert.equal(render().problem, duplicateError);
+  assert.equal(lookup.mock.callCount(), 0);
+  await render().choose('alias');
+  assert.equal(render().problem, duplicateError);
+  await render().choose('Rival');
+  assert.match(render().problem, /try again/i);
+  assert.equal(render().busy, false);
+  assert.equal(confirm.mock.callCount(), 0);
+
+  await render().choose(render().draft);
+  assert.deepEqual(confirm.mock.calls[0].arguments, [
+    { username: 'example', opponent: 'rival', mode: rapid },
+    'opponent'
+  ]);
+});
+
+test('the editor ignores cancelled lookups and confirms with the latest format', async t => {
+  const pending = Promise.withResolvers();
+  const confirm = t.mock.fn();
+  const render = mountEditor(
+    t,
+    async name =>
+      name === 'example' ? { profile: { username: name } } : pending.promise,
+    confirm
+  );
+
+  const cancelled = render().choose('old');
+  assert.equal(render().busy, true);
+  render().cancel();
+  assert.equal(render().draft, '');
+  const current = render().choose('rival');
+  render('blitz');
+  pending.resolve({ profile: { username: 'Rival' } });
+  await Promise.all([cancelled, current]);
+  assert.equal(confirm.mock.callCount(), 1);
+  assert.deepEqual(confirm.mock.calls[0].arguments, [
+    { username: 'example', opponent: 'rival', mode: 'chess_blitz' },
+    'opponent'
+  ]);
 });
 
 test('archive months cross years in UTC and include a cutoff on the last day of a month', () => {

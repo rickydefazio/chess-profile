@@ -72,3 +72,71 @@ export function responseRecorder() {
     }
   };
 }
+
+// Each id is one mounted hook. Re-rendering it replays state and only
+// re-runs each effect when its dependencies change.
+export function mount(load) {
+  const contexts = new Map();
+  let current;
+  const react = {
+    useState(initial) {
+      const ctx = current;
+      const index = ctx.cursor++;
+
+      if (!(index in ctx.slots))
+        ctx.slots[index] = typeof initial === 'function' ? initial() : initial;
+
+      return [
+        ctx.slots[index],
+        value => {
+          ctx.slots[index] =
+            typeof value === 'function' ? value(ctx.slots[index]) : value;
+        }
+      ];
+    },
+    useRef(initial) {
+      return react.useState({ current: initial })[0];
+    },
+    useEffect(fn, next) {
+      const ctx = current;
+      const index = ctx.cursor++;
+      const effect = ctx.effects.get(index);
+      const previous = effect?.deps;
+
+      if (
+        previous &&
+        next &&
+        previous.length === next.length &&
+        previous.every((item, index) => Object.is(item, next[index]))
+      )
+        return;
+
+      effect?.cleanup?.();
+      ctx.effects.set(index, { deps: next, cleanup: fn() });
+    }
+  };
+  const hook = load(react);
+
+  function render(id, ...args) {
+    if (!contexts.has(id))
+      contexts.set(id, {
+        slots: [],
+        cursor: 0,
+        effects: new Map()
+      });
+
+    current = contexts.get(id);
+    current.cursor = 0;
+
+    return hook(...args);
+  }
+
+  return {
+    render,
+    cleanup() {
+      for (const ctx of contexts.values()) {
+        for (const effect of ctx.effects.values()) effect.cleanup?.();
+      }
+    }
+  };
+}
