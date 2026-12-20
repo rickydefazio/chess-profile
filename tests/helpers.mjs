@@ -24,25 +24,31 @@ export function loadTs(
     }
   }).outputText;
   const exports = {};
+
   const localRequire = specifier => {
     if (Object.hasOwn(overrides, specifier)) return overrides[specifier];
+
     if (specifier.startsWith('.') || specifier.startsWith('@/')) {
       const target = specifier.startsWith('@/')
         ? path.join(root, 'src', specifier.slice(2))
         : path.resolve(path.dirname(filename), specifier);
+
       return loadTs(
         fs.existsSync(`${target}.ts`) ? `${target}.ts` : `${target}.tsx`,
         overrides,
         runtime
       );
     }
+
     return require(specifier);
   };
+
   new Function('exports', 'require', 'globalThis', output)(
     exports,
     localRequire,
     runtime
   );
+
   return exports;
 }
 
@@ -53,10 +59,12 @@ export function responseRecorder() {
     headers: {},
     status(code) {
       this.statusCode = code;
+
       return this;
     },
     json(body) {
       this.body = body;
+
       return this;
     },
     setHeader(name, value) {

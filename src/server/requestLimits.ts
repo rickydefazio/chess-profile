@@ -28,12 +28,14 @@ const { clients, lookup } = (server.chessLimits ??= {
 
 function clientAddress(req: NextApiRequest) {
   const forwarded = req.headers?.['x-vercel-forwarded-for'];
+
   if (
     process.env.VERCEL === '1' &&
     typeof forwarded === 'string' &&
     isIP(forwarded)
   )
     return forwarded;
+
   return req.socket?.remoteAddress ?? 'unknown';
 }
 
@@ -41,13 +43,17 @@ function clientWindow(address: string, now: number) {
   // Fixed windows are inserted in expiration order.
   for (const [key, entry] of clients) {
     if (entry.expires > now) break;
+
     clients.delete(key);
   }
+
   let entry = clients.get(address);
+
   if (!entry && clients.size < MAX_CLIENTS) {
     entry = { expires: now + WINDOW_MS, requests: 0, attempts: 0 };
     clients.set(address, entry);
   }
+
   return entry;
 }
 
@@ -58,12 +64,15 @@ export function lookupDeadline() {
 // Charge the owner of shared work only when a fetch actually starts.
 export function countAttempt() {
   const current = lookup.getStore();
+
   if (!current) return;
+
   if (
     current.attempts >= MAX_LOOKUP_ATTEMPTS ||
     current.window.attempts >= MAX_ATTEMPTS
   )
     throw new UpstreamError('RATE_LIMITED', 'Request budget exhausted');
+
   current.attempts++;
   current.window.attempts++;
 }
@@ -75,14 +84,17 @@ export function withRequestLimits(
   return async (req, res) => {
     const start = Date.now();
     const window = clientWindow(clientAddress(req), start);
+
     if (
       !window ||
       window.requests >= MAX_REQUESTS ||
       window.attempts >= MAX_ATTEMPTS
     ) {
       const wait = window ? Math.ceil((window.expires - start) / 1000) : 60;
+
       return sendError(res, 'RATE_LIMITED', wait);
     }
+
     window.requests++;
     // Leave room for cold starts, cache writes and sending the response.
     const timeout =
@@ -96,10 +108,12 @@ export function withRequestLimits(
       attempts: 0,
       deadline: AbortSignal.timeout(timeout)
     };
+
     try {
       await lookup.run(current, () => handler(req, res));
     } finally {
       const durationMs = Date.now() - start;
+
       if (
         current.attempts >= 12 ||
         durationMs >= 5000 ||

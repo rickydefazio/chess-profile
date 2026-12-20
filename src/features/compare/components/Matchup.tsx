@@ -2,7 +2,10 @@ import { parsePlayerInput } from '@/domain/username';
 import Image from 'next/image';
 import { ChessKnight, ChessRook, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ComparePlayer, ProfileLoader } from '@/features/compare/hooks/useCompareProfile';
+import type {
+  ComparePlayer,
+  ProfileLoader
+} from '@/features/compare/hooks/useCompareProfile';
 import useCompareArchive, {
   type ArchiveLoader
 } from '@/features/compare/hooks/useCompareArchive';
@@ -28,14 +31,15 @@ type Props = {
 function Portrait({ avatar, right }: { avatar?: string; right: boolean }) {
   const [failed, setFailed] = useState(false);
   const Piece = right ? ChessKnight : ChessRook;
+
   return (
     <span
       aria-hidden
       className={
-        'grid size-12 shrink-0 place-items-center overflow-hidden rounded-full ring-2 ring-offset-3 ring-offset-panel sm:size-15 lg:size-17 ' +
+        'ring-offset-panel grid size-12 shrink-0 place-items-center overflow-hidden rounded-full ring-2 ring-offset-3 sm:size-15 lg:size-17 ' +
         (right
-          ? 'bg-info text-[#14333e] ring-info/45'
-          : 'bg-primary text-[#411932] ring-primary/45')
+          ? 'bg-info ring-info/45 text-[#14333e]'
+          : 'bg-primary ring-primary/45 text-[#411932]')
       }
     >
       {avatar && !failed ? (
@@ -91,6 +95,7 @@ export default function Matchup({
 
   useEffect(() => {
     request.current = null;
+
     if (side) {
       input.current?.focus({ preventScroll: true });
       input.current?.select();
@@ -100,6 +105,7 @@ export default function Matchup({
         ?.focus({ preventScroll: true });
       restore.current = null;
     }
+
     return () => request.current?.abort();
   }, [side]);
 
@@ -110,16 +116,22 @@ export default function Matchup({
     setDraft(next ? players[next].name : '');
     setEditing(next);
   }
+
   function cancel() {
     restore.current = side;
     edit(null);
+
     if (required) input.current?.focus();
   }
+
   const other = side === 'username' ? 'opponent' : 'username';
+
   async function choose(value: string) {
     if (!side || busy) return;
+
     const name = parsePlayerInput(value);
     setDraft(value);
+
     if (
       !name ||
       name === parsePlayerInput(players[other].name) ||
@@ -127,12 +139,15 @@ export default function Matchup({
     ) {
       setProblem(!name ? usernameError : duplicateError);
       input.current?.focus();
+
       return;
     }
+
     const controller = new AbortController();
     request.current = controller;
     setProblem('');
     setBusy(true);
+
     try {
       const [profile, peer] = await Promise.all([
         lookup(name),
@@ -141,13 +156,18 @@ export default function Matchup({
           ? lookup(selection[other]).catch(() => undefined)
           : undefined
       ]);
+
       if (controller.signal.aborted) return;
+
       const resolved = parsePlayerInput(profile.profile.username);
+
       if (peer && resolved === parsePlayerInput(peer.profile.username)) {
         setProblem(duplicateError);
         input.current?.focus();
+
         return;
       }
+
       restore.current = side;
       confirm(
         { username, opponent, mode: activeMode.current, [side]: resolved },
@@ -156,6 +176,7 @@ export default function Matchup({
       edit(null);
     } catch (error) {
       if (controller.signal.aborted) return;
+
       setProblem(profileErrorMessage(error));
       input.current?.focus();
     } finally {
@@ -167,6 +188,7 @@ export default function Matchup({
     const player = players[key];
     const right = key === 'opponent';
     const label = right ? 'Opponent' : 'First Player';
+
     if (side === key)
       return (
         <form
@@ -180,10 +202,13 @@ export default function Matchup({
             if (e.key === 'Escape') cancel();
           }}
         >
-          <label htmlFor='player-search' className='text-[13px] font-semibold'>
+          <label
+            htmlFor='player-search'
+            className='text-[13px] font-semibold'
+          >
             {label}
           </label>
-          <div className='mt-1 flex items-center gap-1 rounded-xl border bg-[#21232f] p-1 focus-within:outline-2 focus-within:outline-ring'>
+          <div className='focus-within:outline-ring mt-1 flex items-center gap-1 rounded-xl border bg-[#21232f] p-1 focus-within:outline-2'>
             <input
               id='player-search'
               ref={input}
@@ -203,20 +228,23 @@ export default function Matchup({
             <button
               type='submit'
               disabled={busy}
-              className='min-h-9 rounded-lg bg-primary px-2.5 text-[13px] font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-70'
+              className='bg-primary text-primary-foreground min-h-9 rounded-lg px-2.5 text-[13px] font-semibold hover:brightness-110 disabled:opacity-70'
             >
               {busy ? 'Loading…' : selection[other] ? 'Compare' : 'Select'}
             </button>
           </div>
           {(problem || duplicate) && (
-            <p role='alert' className='mt-2 text-xs text-[#ffb1b3]'>
+            <p
+              role='alert'
+              className='mt-2 text-xs text-[#ffb1b3]'
+            >
               {problem || duplicateError}
             </p>
           )}
           {(editing || busy || draft) && (
             <button
               type='button'
-              className='ml-auto block min-h-9 text-xs font-semibold hover:text-primary'
+              className='hover:text-primary ml-auto block min-h-9 text-xs font-semibold'
               onClick={cancel}
             >
               Cancel
@@ -224,12 +252,14 @@ export default function Matchup({
           )}
         </form>
       );
+
     if (!player.name)
       return (
         <div className='text-center text-[13px] text-[#cdcfde]'>
           Choose an Opponent Next
         </div>
       );
+
     return (
       <div
         className={
@@ -243,7 +273,10 @@ export default function Matchup({
         {player.loading ? (
           <Skeleton className='size-12 shrink-0 rounded-full sm:size-15 lg:size-17' />
         ) : (
-          <Portrait avatar={player.avatar} right={right} />
+          <Portrait
+            avatar={player.avatar}
+            right={right}
+          />
         )}
         <div className='min-w-0'>
           <button
@@ -255,7 +288,7 @@ export default function Matchup({
               player.name
             }
             onClick={() => edit(key)}
-            className='inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg text-sm min-[360px]:text-[15px] font-bold tracking-tight hover:bg-white/5 sm:text-lg lg:text-[22px]'
+            className='inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg text-sm font-bold tracking-tight hover:bg-white/5 min-[360px]:text-[15px] sm:text-lg lg:text-[22px]'
           >
             <span className='wrap-anywhere'>{player.name}</span>
             <ChevronDown className='size-4 shrink-0' />
@@ -268,7 +301,10 @@ export default function Matchup({
             }
           >
             {player.loading ? (
-              <span role='status' className='flex h-6 items-center sm:h-7'>
+              <span
+                role='status'
+                className='flex h-6 items-center sm:h-7'
+              >
                 <span className='sr-only'>
                   Loading profile for {player.name}…
                 </span>
@@ -279,7 +315,7 @@ export default function Matchup({
                 Profile unavailable.{' '}
                 <button
                   onClick={player.retry}
-                  className='font-semibold text-primary'
+                  className='text-primary font-semibold'
                 >
                   Retry
                 </button>
@@ -317,7 +353,7 @@ export default function Matchup({
         {identity('username')}
         <span
           className={
-            'relative grid size-9 place-items-center rounded-full border bg-[#21232f] font-bold italic ring-5 ring-background/40 sm:size-12 sm:text-base ' +
+            'ring-background/40 relative grid size-9 place-items-center rounded-full border bg-[#21232f] font-bold italic ring-5 sm:size-12 sm:text-base ' +
             (side ? 'order-1 sm:order-none' : '')
           }
         >
@@ -336,7 +372,11 @@ export default function Matchup({
         )
       ) : (
         <>
-          <PlayerStats first={first} second={second} mode={mode} />
+          <PlayerStats
+            first={first}
+            second={second}
+            mode={mode}
+          />
           <HeadToHeadResults
             key={mode}
             first={first}

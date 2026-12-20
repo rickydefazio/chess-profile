@@ -57,6 +57,7 @@ export default function useOverviewFilters(
 
   function navigate(mode: OverviewMode, period: TimePeriod) {
     const url = overviewUrl(routeUsername, mode, period);
+
     if (url !== router.asPath) void router.push(url, undefined, options);
   }
 
@@ -69,6 +70,7 @@ export default function useOverviewFilters(
 
   function selectPeriod(value: string) {
     const period = OVERVIEW_PERIODS.find(([key]) => key === value);
+
     if (period) navigate(selectedMode, period[0]);
   }
 

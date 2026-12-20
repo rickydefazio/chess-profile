@@ -4,8 +4,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadTs } from './helpers.mjs';
 
-const { clearRecentPlayers, readRecentPlayers, rememberPlayer, removeRecentPlayer } =
-  loadTs('src/lib/storage/recentPlayers.ts');
+const {
+  clearRecentPlayers,
+  readRecentPlayers,
+  rememberPlayer,
+  removeRecentPlayer
+} = loadTs('src/lib/storage/recentPlayers.ts');
 
 function storage(t) {
   const entries = new Map();
@@ -17,14 +21,17 @@ function storage(t) {
     }
   };
   t.after(() => delete globalThis.window);
+
   return entries;
 }
 
 test('searches keep the five most recent distinct players in order', t => {
   const entries = storage(t);
+
   for (const player of ['a', 'b', 'c', 'd', 'e', 'b', 'f']) {
     rememberPlayer(player);
   }
+
   const expected = ['f', 'b', 'e', 'd', 'c'];
   assert.deepEqual(JSON.parse(entries.values().next().value), expected);
   assert.deepEqual(readRecentPlayers(), expected);
@@ -33,7 +40,9 @@ test('searches keep the five most recent distinct players in order', t => {
 test('removing a player preserves order and clearing only removes recent players', t => {
   const entries = storage(t);
   entries.set('other', 'keep');
+
   for (const player of ['a', 'b', 'c']) rememberPlayer(player);
+
   assert.deepEqual(removeRecentPlayer('b'), ['c', 'a']);
   assert.deepEqual(readRecentPlayers(), ['c', 'a']);
   assert.deepEqual(clearRecentPlayers(), []);
@@ -57,7 +66,9 @@ test('invalid or blocked storage does not prevent searching', t => {
   assert.deepEqual(readRecentPlayers(), ['next']);
 
   Object.defineProperty(window, 'localStorage', {
-    get() { throw new Error('Storage blocked'); }
+    get() {
+      throw new Error('Storage blocked');
+    }
   });
   assert.deepEqual(readRecentPlayers(), []);
   assert.doesNotThrow(() => rememberPlayer('another'));
@@ -67,15 +78,23 @@ test('invalid or blocked storage does not prevent searching', t => {
 
 test('recent chips appear only on empty searches with saved players', t => {
   storage(t);
-  const { default: UsernameSearch } = loadTs('src/components/UsernameSearch.tsx', {
-    'next/router': { useRouter: () => ({ isReady: true }) }
-  });
+  const { default: UsernameSearch } = loadTs(
+    'src/components/UsernameSearch.tsx',
+    {
+      'next/router': { useRouter: () => ({ isReady: true }) }
+    }
+  );
   const render = (selectedUsername = '', compact = false) =>
-    renderToStaticMarkup(createElement(UsernameSearch, { selectedUsername, compact }));
+    renderToStaticMarkup(
+      createElement(UsernameSearch, { selectedUsername, compact })
+    );
 
   assert.doesNotMatch(render(), /Recently Viewed/);
   rememberPlayer('hikaru');
-  assert.match(render(), /Recently Viewed.*Clear All.*title="@hikaru".*aria-label="Remove hikaru From Recently Viewed" title="Remove hikaru From Recently Viewed"/);
+  assert.match(
+    render(),
+    /Recently Viewed.*Clear All.*title="@hikaru".*aria-label="Remove hikaru From Recently Viewed" title="Remove hikaru From Recently Viewed"/
+  );
   assert.doesNotMatch(render('another', true), /Recently Viewed|hikaru/);
   assert.doesNotMatch(render('another'), /Recently Viewed|hikaru/);
 });

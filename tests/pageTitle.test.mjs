@@ -27,17 +27,29 @@ test('pageTitle formats default, section-only, and subject-scoped titles', () =>
   assert.equal(pageTitle(''), 'Chess Profile');
   assert.equal(pageTitle('History'), 'History | Chess Profile');
   assert.equal(pageTitle('History', ''), 'History | Chess Profile');
-  assert.equal(pageTitle('History', 'rdefazio'), 'rdefazio · History | Chess Profile');
-  assert.equal(pageTitle('Overview', 'rdefazio'), 'rdefazio · Overview | Chess Profile');
+  assert.equal(
+    pageTitle('History', 'rdefazio'),
+    'rdefazio · History | Chess Profile'
+  );
+  assert.equal(
+    pageTitle('Overview', 'rdefazio'),
+    'rdefazio · Overview | Chess Profile'
+  );
   assert.equal(
     pageTitle('Compare', 'rdefazio vs hikaru'),
     'rdefazio vs hikaru · Compare | Chess Profile'
   );
-  assert.equal(pageTitle('  History  ', '  rdefazio  '), 'rdefazio · History | Chess Profile');
+  assert.equal(
+    pageTitle('  History  ', '  rdefazio  '),
+    'rdefazio · History | Chess Profile'
+  );
 });
 
 test('Overview sets default title on landing/not-found and player title when viewing a profile', () => {
-  function renderHome(query, { isReady = true, server = false, stateOverrides } = {}) {
+  function renderHome(
+    query,
+    { isReady = true, server = false, stateOverrides } = {}
+  ) {
     const initialStates = stateOverrides ? [...stateOverrides] : null;
     const reactMock = server
       ? React
@@ -45,7 +57,9 @@ test('Overview sets default title on landing/not-found and player title when vie
           initialStates
             ? {
                 useState: initial =>
-                  React.useState(initialStates.length ? initialStates.shift() : initial)
+                  React.useState(
+                    initialStates.length ? initialStates.shift() : initial
+                  )
               }
             : {}
         );
@@ -55,13 +69,17 @@ test('Overview sets default title on landing/not-found and player title when vie
       '@/features/overview/components/PlayerOverview': () => null,
       react: reactMock
     }).default;
+
     return extractTitle(renderToStaticMarkup(createElement(Home)));
   }
 
   assert.equal(renderHome({}, { server: true }), 'Chess Profile');
   assert.equal(renderHome({}, { isReady: false }), 'Chess Profile');
   assert.equal(renderHome({}), 'Chess Profile');
-  assert.equal(renderHome({ username: 'rdefazio' }), 'rdefazio · Overview | Chess Profile');
+  assert.equal(
+    renderHome({ username: 'rdefazio' }),
+    'rdefazio · Overview | Chess Profile'
+  );
   assert.equal(
     renderHome(
       { username: 'rdefazio' },
@@ -98,13 +116,20 @@ test('History sets section title by default and player title when a username is 
       '@/features/history/hooks/useGameArchive': () => ({ games: [] }),
       react: server ? React : clientReact()
     }).default;
+
     return extractTitle(renderToStaticMarkup(createElement(History)));
   }
 
   assert.equal(renderHistory({}, { server: true }), 'History | Chess Profile');
-  assert.equal(renderHistory({}, { isReady: false }), 'History | Chess Profile');
+  assert.equal(
+    renderHistory({}, { isReady: false }),
+    'History | Chess Profile'
+  );
   assert.equal(renderHistory({}), 'History | Chess Profile');
-  assert.equal(renderHistory({ username: 'rdefazio' }), 'rdefazio · History | Chess Profile');
+  assert.equal(
+    renderHistory({ username: 'rdefazio' }),
+    'rdefazio · History | Chess Profile'
+  );
 });
 
 test('Compare sets section title, single-player title, and matchup title', () => {
@@ -124,14 +149,24 @@ test('Compare sets section title, single-player title, and matchup title', () =>
       '@/features/compare/components/Matchup': () => null,
       react: server ? React : clientReact()
     }).default;
+
     return extractTitle(renderToStaticMarkup(createElement(Compare)));
   }
 
   assert.equal(renderCompare({}, { server: true }), 'Compare | Chess Profile');
-  assert.equal(renderCompare({}, { isReady: false }), 'Compare | Chess Profile');
+  assert.equal(
+    renderCompare({}, { isReady: false }),
+    'Compare | Chess Profile'
+  );
   assert.equal(renderCompare({}), 'Compare | Chess Profile');
-  assert.equal(renderCompare({ username: 'rdefazio' }), 'rdefazio · Compare | Chess Profile');
-  assert.equal(renderCompare({ opponent: 'hikaru' }), 'hikaru · Compare | Chess Profile');
+  assert.equal(
+    renderCompare({ username: 'rdefazio' }),
+    'rdefazio · Compare | Chess Profile'
+  );
+  assert.equal(
+    renderCompare({ opponent: 'hikaru' }),
+    'hikaru · Compare | Chess Profile'
+  );
   assert.equal(
     renderCompare({ username: 'rdefazio', opponent: 'hikaru' }),
     'rdefazio vs hikaru · Compare | Chess Profile'
@@ -143,9 +178,15 @@ test('Compare sets section title, single-player title, and matchup title', () =>
 });
 
 test('SectionPlaceholder uses the shared page title format', () => {
-  const SectionPlaceholder = loadTs('src/components/SectionPlaceholder.tsx', headOverride).default;
+  const SectionPlaceholder = loadTs(
+    'src/components/SectionPlaceholder.tsx',
+    headOverride
+  ).default;
   const html = renderToStaticMarkup(
-    createElement(SectionPlaceholder, { title: 'Practice', description: 'Coming soon.' })
+    createElement(SectionPlaceholder, {
+      title: 'Practice',
+      description: 'Coming soon.'
+    })
   );
   assert.equal(extractTitle(html), 'Practice | Chess Profile');
 });

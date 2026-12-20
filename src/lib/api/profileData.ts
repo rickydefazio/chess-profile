@@ -38,15 +38,20 @@ function validPeak(peak: unknown) {
 
 export function validStats(stats: unknown): stats is ChessStats {
   if (!isObject(stats)) return false;
+
   const { tactics, puzzle_rush: rush } = stats;
+
   if (
     tactics !== undefined &&
     (!isObject(tactics) || !validPeak(tactics.highest))
   )
     return false;
+
   if (rush !== undefined) {
     if (!isObject(rush)) return false;
+
     const { best } = rush;
+
     if (
       best !== undefined &&
       (!isObject(best) ||
@@ -55,8 +60,10 @@ export function validStats(stats: unknown): stats is ChessStats {
     )
       return false;
   }
+
   return GAME_MODES.every(mode => {
     const entry = stats[mode];
+
     return (
       entry === undefined ||
       (isObject(entry) &&
@@ -77,9 +84,13 @@ export function validProfileResponse(data: unknown): data is ProfileResponse {
     !validStats(data.stats)
   )
     return false;
+
   const calculated = data.stats.calculatedStats;
+
   if (!isObject(calculated)) return false;
+
   const { records, bestRating } = calculated;
+
   return (
     isObject(records) &&
     isCount(records.wins) &&
@@ -96,6 +107,7 @@ export function validProfileResponse(data: unknown): data is ProfileResponse {
 // Only expose supported fields and camelCase names to the UI.
 export function parseProfileResponse(data: unknown): PlayerData {
   if (!validProfileResponse(data)) throw new Error('Invalid profile response');
+
   const { profile, stats, timestamp } = data;
   const { name, username, url, avatar, location, title, joined, last_online } =
     profile;
@@ -120,9 +132,12 @@ export function parseProfileResponse(data: unknown): PlayerData {
     },
     timestamp
   };
+
   for (const mode of GAME_MODES) {
     const entry = stats[mode];
+
     if (!entry) continue;
+
     const { last, best, record } = entry;
     player.stats[mode] = {
       last: { rating: last.rating },
@@ -130,5 +145,6 @@ export function parseProfileResponse(data: unknown): PlayerData {
       record: { win: record.win, loss: record.loss, draw: record.draw }
     };
   }
+
   return player;
 }

@@ -16,5 +16,6 @@ export async function getPlayer(username: string) {
   const snapshot = await waitForCache(
     database().collection('players').doc(username).get()
   );
+
   return snapshot.data() ?? null;
 }

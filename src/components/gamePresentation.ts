@@ -15,9 +15,12 @@ export function moveCount(n: number) {
 
 export function formatTimeControl(value?: string) {
   if (!value) return;
+
   if (!/^\d+(\+\d+)?$/.test(value)) return value;
+
   const [seconds, increment] = value.split('+').map(Number);
   const base = seconds % 60 ? seconds + ' sec' : seconds / 60;
+
   return increment
     ? base + ' | ' + increment
     : seconds % 60

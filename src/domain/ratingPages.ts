@@ -12,8 +12,10 @@ export const ARCHIVE_MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
 export function hasRatings(ratings: unknown): ratings is RatingHistory {
   if (!isObject(ratings)) return false;
+
   return GAME_MODES.every(mode => {
     const points = ratings[mode];
+
     return (
       Array.isArray(points) &&
       points.every(
@@ -32,10 +34,13 @@ export function archiveRecentYear(
   const now = DateTime.fromSeconds(recent.timestamp, { zone: 'utc' });
   const end = now.startOf('month');
   const start = end.minus({ years: 1 });
+
   // Around leap years the rolling summary may contain only 11 full months.
   if (now.minus({ days: 365 }).startOf('month') > start) return;
+
   const cutoff = start.toFormat('yyyy-MM');
   const before = end.toFormat('yyyy-MM');
+
   if (
     cached.some(
       page =>
@@ -48,11 +53,13 @@ export function archiveRecentYear(
     return;
 
   const ratings = { ...recent.ratings };
+
   for (const mode of GAME_MODES) {
     ratings[mode] = dailyRatings(
       ratings[mode].filter(point => point.time < end.toSeconds())
     );
   }
+
   return { before, ratings };
 }
 
@@ -74,11 +81,13 @@ export default function resolveRatingPages(
   // Before the join month is known, send only the saved part of the
   // timeline. The client will fill gaps back to the actual join month.
   if (!since && !available.length) return [];
+
   const startMonth = since
     ? DateTime.fromISO(since, { zone: 'utc' })
     : DateTime.fromISO(available[0].before, { zone: 'utc' }).minus({
         years: 1
       });
+
   while (cursor > startMonth) {
     const before = cursor.toFormat('yyyy-MM');
     // Prefer the page that reaches furthest back while covering the next month.
@@ -86,19 +95,24 @@ export default function resolveRatingPages(
     const start =
       page &&
       DateTime.fromISO(page.before, { zone: 'utc' }).minus({ years: 1 });
+
     if (!page?.ratings || !start || start >= cursor) {
       if (since) history.push({ before });
+
       cursor = cursor.minus({ years: 1 });
       continue;
     }
 
     const ratings = { ...page.ratings };
     const end = cursor.toSeconds();
+
     for (const mode of GAME_MODES) {
       ratings[mode] = ratings[mode].filter(point => point.time < end);
     }
+
     history.push({ before: page.before, ratings });
     cursor = start;
   }
+
   return history;
 }

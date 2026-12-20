@@ -33,30 +33,38 @@ export function ratingTimeline(
     const last = games.length - 1;
     games[last] = { ...games[last], rating: current };
   }
+
   const opening = games.length
     ? (prior ?? games[0].rating)
     : (current ?? prior);
+
   if (opening === undefined) return [];
 
   const points: RatingPoint[] = [];
   let rating = opening;
   let time = start;
+
   for (const game of games) {
     if (time < game.time) points.push({ time, rating });
+
     // Carry the previous rating through inactive days so a later game
     // doesn't draw a gradual change across the whole gap.
     while (time + DAY < game.time) {
       time += DAY;
       points.push({ time, rating });
     }
+
     time = game.time;
     rating = game.rating;
   }
+
   while (time < now) {
     points.push({ time, rating });
     time += DAY;
   }
+
   points.push({ time: now, rating });
+
   return points;
 }
 

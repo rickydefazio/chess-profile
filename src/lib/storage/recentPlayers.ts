@@ -5,16 +5,24 @@ const limit = 5;
 
 export function readRecentPlayers(): string[] {
   try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]');
+    const stored: unknown = JSON.parse(
+      window.localStorage.getItem(key) ?? '[]'
+    );
+
     if (!Array.isArray(stored)) return [];
 
     const players = new Set<string>();
+
     for (const value of stored) {
       if (typeof value !== 'string') continue;
+
       const username = normalizeUsername(value);
+
       if (username) players.add(username);
+
       if (players.size === limit) break;
     }
+
     return [...players];
   } catch {
     return [];
@@ -23,11 +31,13 @@ export function readRecentPlayers(): string[] {
 
 function saveRecentPlayers(players: string[]) {
   try {
-    if (players.length) window.localStorage.setItem(key, JSON.stringify(players));
+    if (players.length)
+      window.localStorage.setItem(key, JSON.stringify(players));
     else window.localStorage.removeItem(key);
   } catch {
     // Search still works when the browser blocks storage or runs out of space.
   }
+
   return players;
 }
 

@@ -1,6 +1,6 @@
+import { fetchProfile, profileErrorMessage } from '@/lib/api/playerRequests';
 import type { PlayerData } from '@/types/domain';
 import { useEffect, useState } from 'react';
-import { fetchProfile, profileErrorMessage } from '@/lib/api/playerRequests';
 
 export type ProfileLookup = (username: string) => Promise<PlayerData>;
 
@@ -22,12 +22,16 @@ export type PlayerProfileState = {
 
 function select(username: string, request: ProfileRequest) {
   if (!username) return { status: 'idle' as const };
+
   if (request.status === 'idle' || request.username !== username)
     return { status: 'loading' as const };
+
   if (request.status === 'success')
     return { status: 'success' as const, player: request.player };
+
   if (request.status === 'error')
     return { status: 'error' as const, message: request.message };
+
   return { status: 'loading' as const };
 }
 
@@ -43,6 +47,7 @@ export default function usePlayerProfile(
 
   useEffect(() => {
     if (!username) return;
+
     const controller = new AbortController();
     let active = true;
     const pending = lookup
@@ -51,10 +56,12 @@ export default function usePlayerProfile(
     pending.then(
       player => {
         if (!active || controller.signal.aborted) return;
+
         setRequest({ status: 'success', username, player });
       },
       error => {
         if (!active || controller.signal.aborted) return;
+
         setRequest({
           status: 'error',
           username,
@@ -62,6 +69,7 @@ export default function usePlayerProfile(
         });
       }
     );
+
     return () => {
       active = false;
       controller.abort();
@@ -70,6 +78,7 @@ export default function usePlayerProfile(
 
   function retry() {
     if (!username) return;
+
     setRequest({ status: 'loading', username });
     setAttempt(n => n + 1);
   }

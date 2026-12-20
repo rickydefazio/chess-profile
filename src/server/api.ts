@@ -28,8 +28,11 @@ export function sendError(
 ) {
   const [status, message] = errors[code];
   res.setHeader('Cache-Control', 'no-store');
+
   if (status === 429) res.setHeader('Retry-After', retryAfter);
+
   if (status === 405) res.setHeader('Allow', 'GET');
+
   res.status(status).json({ code, message });
 }
 
@@ -38,10 +41,13 @@ export function readUsername(
   res: NextApiResponse<ApiError>
 ) {
   if (req.method !== 'GET') return sendError(res, 'METHOD_NOT_ALLOWED');
+
   const value = req.query.username;
   const username = typeof value === 'string' ? normalizeUsername(value) : '';
+
   if (!/^[a-z0-9_-]{1,100}$/.test(username))
     return sendError(res, 'INVALID_USERNAME');
+
   return username;
 }
 
@@ -62,6 +68,7 @@ export function sendUpstreamError(
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
     if (cause.name === 'TimeoutError')
       return sendError(res, 'UPSTREAM_TIMEOUT');
+
     if ('code' in cause) {
       if (
         cause.code === 'PLAYER_NOT_FOUND' ||
@@ -77,6 +84,7 @@ export function sendUpstreamError(
         );
     }
   }
+
   console.error('Chess.com request failed', error);
   sendError(res, 'UPSTREAM_ERROR');
 }

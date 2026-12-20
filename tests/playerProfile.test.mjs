@@ -37,8 +37,10 @@ function mount(load) {
     useState(initial) {
       const ctx = current;
       const index = ctx.cursor++;
+
       if (!(index in ctx.slots))
         ctx.slots[index] = typeof initial === 'function' ? initial() : initial;
+
       return [
         ctx.slots[index],
         value => {
@@ -50,6 +52,7 @@ function mount(load) {
     useEffect(fn, next) {
       const ctx = current;
       const previous = ctx.deps;
+
       if (
         previous &&
         next &&
@@ -57,12 +60,14 @@ function mount(load) {
         previous.every((item, index) => Object.is(item, next[index]))
       )
         return;
+
       ctx.cleanup?.();
       ctx.deps = next;
       ctx.cleanup = fn();
     }
   };
   const hook = load(react);
+
   function render(id, ...args) {
     if (!contexts.has(id))
       contexts.set(id, {
@@ -71,10 +76,13 @@ function mount(load) {
         deps: undefined,
         cleanup: undefined
       });
+
     current = contexts.get(id);
     current.cursor = 0;
+
     return hook(...args);
   }
+
   return {
     render,
     cleanup() {
@@ -85,6 +93,7 @@ function mount(load) {
 
 function defer() {
   const { promise, resolve } = Promise.withResolvers();
+
   return { promise, resolve };
 }
 
@@ -93,10 +102,13 @@ test('rapid player changes cancel the previous profile and keep only the latest'
   t.mock.method(globalThis, 'fetch', (url, init) => {
     const pending = defer();
     requests.push({
-      username: new URL(url, 'https://example.org').searchParams.get('username'),
+      username: new URL(url, 'https://example.org').searchParams.get(
+        'username'
+      ),
       signal: init?.signal,
       resolve: pending.resolve
     });
+
     return pending.promise;
   });
   const mounted = mount(
@@ -140,6 +152,7 @@ test('a failed profile shows the server message and retry replaces it', async t 
   t.mock.method(globalThis, 'fetch', () => {
     const pending = defer();
     requests.push(pending);
+
     return pending.promise;
   });
   const mounted = mount(
@@ -150,7 +163,10 @@ test('a failed profile shows the server message and retry replaces it', async t 
 
   render();
   requests[0].resolve(
-    Response.json({ code: 'NOT_FOUND', message: 'Player not found' }, { status: 404 })
+    Response.json(
+      { code: 'NOT_FOUND', message: 'Player not found' },
+      { status: 404 }
+    )
   );
   await tick();
   const failed = render();
@@ -174,16 +190,22 @@ test('Compare reuses one lookup and drops a profile after the player changes', a
   t.mock.method(globalThis, 'fetch', (url, init) => {
     const pending = defer();
     requests.push({
-      username: new URL(url, 'https://example.org').searchParams.get('username'),
+      username: new URL(url, 'https://example.org').searchParams.get(
+        'username'
+      ),
       signal: init?.signal,
       resolve: pending.resolve
     });
+
     return pending.promise;
   });
   let createProfileLoader;
   const mounted = mount(react => {
-    const compare = loadTs('src/features/compare/hooks/useCompareProfile.ts', { react });
+    const compare = loadTs('src/features/compare/hooks/useCompareProfile.ts', {
+      react
+    });
     createProfileLoader = compare.createProfileLoader;
+
     return compare.default;
   });
   t.after(() => mounted.cleanup());
@@ -228,12 +250,16 @@ test('a retried Compare lookup is shared with the other player', async t => {
   t.mock.method(globalThis, 'fetch', () => {
     const pending = defer();
     requests.push(pending);
+
     return pending.promise;
   });
   let createProfileLoader;
   const mounted = mount(react => {
-    const compare = loadTs('src/features/compare/hooks/useCompareProfile.ts', { react });
+    const compare = loadTs('src/features/compare/hooks/useCompareProfile.ts', {
+      react
+    });
     createProfileLoader = compare.createProfileLoader;
+
     return compare.default;
   });
   t.after(() => mounted.cleanup());
@@ -243,7 +269,9 @@ test('a retried Compare lookup is shared with the other player', async t => {
 
   render('first');
   render('second');
-  requests[0].resolve(Response.json({ message: 'Unavailable' }, { status: 503 }));
+  requests[0].resolve(
+    Response.json({ message: 'Unavailable' }, { status: 503 })
+  );
   await tick();
   assert.equal(render('first').error, true);
   assert.equal(render('second').error, true);

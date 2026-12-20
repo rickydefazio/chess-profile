@@ -30,17 +30,23 @@ import PerformanceBreakdown from './PerformanceBreakdown';
 
 function formatPeak(best: GameModeStats['best'] | null, mode?: GameMode) {
   if (best?.rating == null) return 'No Peak Recorded';
+
   const peak = mode
     ? gameModeLabel(mode)
     : `Peak ${best.rating.toLocaleString('en-US')}`;
+
   if (!best.date) return peak;
+
   const date = new Date(best.date * 1000);
+
   if (Number.isNaN(date.getTime())) return peak;
+
   const month = date.toLocaleDateString('en-US', {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC'
   });
+
   return `${peak} · ${month}`;
 }
 
@@ -49,16 +55,22 @@ const suffixes: Record<string, string> = { one: 'st', two: 'nd', few: 'rd' };
 
 function formatStreakStart(streak?: WinStreak | null) {
   if (!streak) return 'Unavailable';
+
   if (streak.current === 0) return 'No Active Streak';
+
   if (!streak.since) return;
+
   const date = new Date(streak.since * 1000);
+
   if (Number.isNaN(date.getTime())) return;
+
   const month = date.toLocaleDateString('en-US', {
     month: 'short',
     timeZone: 'UTC'
   });
   const day = date.getUTCDate();
   const suffix = suffixes[ordinals.select(day)] ?? 'th';
+
   return `Since ${month} ${day}${suffix}, ${date.getUTCFullYear()}`;
 }
 
@@ -69,12 +81,17 @@ function formatGamesPerDay(
   joined?: number
 ) {
   let days = Number(period);
+
   if (period === 'all') {
     if (!joined || !timestamp || joined > timestamp) return 'All Time';
+
     days = Math.max(1, (timestamp - joined) / DAY);
   }
+
   const average = games / days;
+
   if (average > 0 && average < 0.05) return '<0.1 Per Day';
+
   return `${average.toFixed(1)} Per Day`;
 }
 
@@ -202,7 +219,7 @@ export default function GameMetrics({
           color='text-info'
         />
       </section>
-      <p className='text-xs text-muted-foreground sm:text-sm'>
+      <p className='text-muted-foreground text-xs sm:text-sm'>
         {selectedMode === 'all'
           ? 'Peak rating reflects your all-time best. Top format reflects your highest current rating. Both are independent of the date filter.'
           : FORMAT_NOTE}
@@ -215,15 +232,23 @@ export default function GameMetrics({
         !performanceReady &&
         (historyError ? (
           <Alert>
-            <AlertDescription className='justify-items-center gap-2 text-foreground'>
+            <AlertDescription className='text-foreground justify-items-center gap-2'>
               Recent game history is unavailable.
-              <Button type='button' size='sm' variant='outline' onClick={retry}>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                onClick={retry}
+              >
                 Try Again
               </Button>
             </AlertDescription>
           </Alert>
         ) : (
-          <p role='status' className='sr-only'>
+          <p
+            role='status'
+            className='sr-only'
+          >
             Loading recent games…
           </p>
         ))}

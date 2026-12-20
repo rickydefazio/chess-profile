@@ -6,15 +6,18 @@ const profile = {
   username: 'Example',
   url: 'https://www.chess.com/member/example'
 };
+
 function route(name, overrides = {}) {
   const handler = loadTs(`src/pages/api/${name}.ts`, {
     '@/server/cache/profiles': {},
     '@/server/cache/performance': {},
     ...overrides
   }).default;
+
   return async (query = { username: 'Example' }, method = 'GET') => {
     const res = responseRecorder();
     await handler({ method, query }, res);
+
     return res;
   };
 }
@@ -30,6 +33,7 @@ function expectError(res, status, code) {
 
 test('every route rejects invalid methods and usernames before loading any data', async t => {
   const load = t.mock.fn(async () => null);
+
   for (const name of ['profile', 'performance', 'history']) {
     const request = route(name, {
       '@/server/cache/profiles': { getPlayer: load },
@@ -41,6 +45,7 @@ test('every route rejects invalid methods and usernames before loading any data'
     const post = await request({ username: 'Example' }, 'POST');
     expectError(post, 405, 'METHOD_NOT_ALLOWED');
     assert.equal(post.headers.Allow, 'GET');
+
     for (const username of [
       undefined,
       '',
@@ -56,6 +61,7 @@ test('every route rejects invalid methods and usernames before loading any data'
         'INVALID_USERNAME'
       );
     }
+
     if (name === 'performance') {
       for (const filters of [
         { since: '2099-12' },
@@ -68,6 +74,7 @@ test('every route rejects invalid methods and usernames before loading any data'
         );
     }
   }
+
   assert.equal(load.mock.callCount(), 0);
 });
 
@@ -83,9 +90,11 @@ function profileRoute(
 
 test('profile cache outages still serve fresh data and normalized cache keys', async t => {
   t.mock.method(console, 'error', () => {});
+
   for (const failure of ['read', 'write']) {
     const getPlayer = t.mock.fn(async () => {
       if (failure === 'read') throw new Error('offline');
+
       return null;
     });
     const cachePlayer = t.mock.fn(async () => {
@@ -127,6 +136,7 @@ test('invalid or stale profile documents are replaced, valid documents are reuse
 test('profile failures use public error codes and never write the cache', async t => {
   t.mock.method(console, 'error', () => {});
   const cachePlayer = t.mock.fn();
+
   for (const [reply, status, code] of [
     [() => new Response(null, { status: 404 }), 404, 'PLAYER_NOT_FOUND'],
     [() => new Response(null, { status: 429 }), 429, 'RATE_LIMITED'],
@@ -163,11 +173,13 @@ test('profile failures use public error codes and never write the cache', async 
     expectError(res, status, code);
     assert.doesNotMatch(res.body.message, /private details/);
   }
+
   assert.equal(cachePlayer.mock.callCount(), 0);
 });
 
 test('archive rate limits, missing players and recovery timeouts retain their status', async t => {
   const cachePerformance = t.mock.fn();
+
   for (const name of ['history', 'performance']) {
     for (const [reply, status, code] of [
       [() => new Response(null, { status: 429 }), 429, 'RATE_LIMITED'],
@@ -194,6 +206,7 @@ test('archive rate limits, missing players and recovery timeouts retain their st
       );
     }
   }
+
   assert.equal(cachePerformance.mock.callCount(), 0);
 });
 
@@ -252,14 +265,23 @@ test('performance cache preserves Firestore paths, versions and saved rating pag
     }),
     where: (key, operator, value) => {
       assert.equal(path, '/performance/example/history');
-      assert.deepEqual([key, operator, value], ['archiveVersion', '==', ARCHIVE_VERSION]);
+      assert.deepEqual(
+        [key, operator, value],
+        ['archiveVersion', '==', ARCHIVE_VERSION]
+      );
+
       return {
         select: field => {
           assert.equal(field, 'ratings');
-          return { get: async () => ({ docs: [
-            { id: '2024-01', get: () => ratings },
-            { id: '2023-01', get: () => null }
-          ] }) };
+
+          return {
+            get: async () => ({
+              docs: [
+                { id: '2024-01', get: () => ratings },
+                { id: '2023-01', get: () => null }
+              ]
+            })
+          };
         }
       };
     }
@@ -268,6 +290,7 @@ test('performance cache preserves Firestore paths, versions and saved rating pag
     'firebase-admin/app': { getApps: () => [{}] },
     'firebase-admin/firestore': { getFirestore: () => db('') }
   });
+
   for (const before of [undefined, '2024-01']) {
     const path = '/performance/example' + (before ? '/history/' + before : '');
     documents.set(path, { archiveVersion: 'old' });
@@ -275,8 +298,12 @@ test('performance cache preserves Firestore paths, versions and saved rating pag
     await cache.cachePerformance('example', { ratings }, before);
     const stored = { ratings, archiveVersion: ARCHIVE_VERSION };
     assert.deepEqual(documents.get(path), stored);
-    assert.deepEqual(await cache.getCachedPerformance('example', before), stored);
+    assert.deepEqual(
+      await cache.getCachedPerformance('example', before),
+      stored
+    );
   }
+
   assert.deepEqual(await cache.getCachedRatingPages('example'), [
     { before: '2024-01', ratings }
   ]);
@@ -307,7 +334,12 @@ test('a stalled Firestore read and write cannot hold the profile open', async t 
   t.mock.timers.enable({ apis: ['setTimeout'] });
   t.mock.method(console, 'error', () => {});
   const stalled = () => new Promise(() => {});
-  const db = { collection: () => db, doc: () => db, get: stalled, set: stalled };
+  const db = {
+    collection: () => db,
+    doc: () => db,
+    get: stalled,
+    set: stalled
+  };
   const firebase = loadTs('src/server/cache/profiles.ts', {
     'firebase-admin/app': { getApps: () => [{}] },
     'firebase-admin/firestore': { getFirestore: () => db }
@@ -320,8 +352,14 @@ test('a stalled Firestore read and write cannot hold the profile open', async t 
 });
 
 test('old rating pages remain usable while recent summaries require validated streaks', () => {
-  const { validPerformance, validHistoricalPerformance } = loadTs('src/lib/api/performanceData.ts');
-  const summary = loadTs('src/domain/performance.ts').default([], 'example', Date.now() / 1000);
+  const { validPerformance, validHistoricalPerformance } = loadTs(
+    'src/lib/api/performanceData.ts'
+  );
+  const summary = loadTs('src/domain/performance.ts').default(
+    [],
+    'example',
+    Date.now() / 1000
+  );
   assert.equal(validPerformance(summary), true);
   summary.winStreaks.chess_rapid.current = -1;
   assert.equal(validPerformance(summary), false);

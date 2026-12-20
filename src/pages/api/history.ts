@@ -17,14 +17,19 @@ async function handler(
   res: NextApiResponse<HistoryResponse | ApiError>
 ) {
   const username = readUsername(req, res);
+
   if (!username) return;
+
   const { month } = req.query;
   const current = new Date().toISOString().slice(0, 7);
+
   if (!isArchiveMonth(month, current)) return sendError(res, 'INVALID_MONTH');
 
   try {
     const entry = await fetchGameArchive(username, month);
+
     if (!entry) return sendError(res, 'PLAYER_NOT_FOUND');
+
     const ttl = Math.max(0, Math.floor((entry.expires - Date.now()) / 1000));
     res.setHeader('Cache-Control', `private, max-age=${ttl}`);
     res.status(200).json({ games: entry.games });
@@ -32,4 +37,5 @@ async function handler(
     sendUpstreamError(res, error);
   }
 }
+
 export default withRequestLimits('history', handler);

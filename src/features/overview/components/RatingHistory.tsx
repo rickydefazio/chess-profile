@@ -14,7 +14,7 @@ function RatingPlaceholder({ retry }: { retry?: () => void }) {
     <Card
       role='region'
       aria-label='Rating History'
-      className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
+      className='bg-panel gap-3 rounded-2xl p-3 sm:gap-5 sm:p-6'
     >
       <div className='h-12'>
         <h2 className='text-lg font-semibold tracking-tight'>Rating History</h2>
@@ -23,7 +23,11 @@ function RatingPlaceholder({ retry }: { retry?: () => void }) {
       {retry ? (
         <div className='flex h-48 items-center justify-center gap-2 text-sm sm:h-60'>
           <span role='alert'>Rating History Is Unavailable.</span>
-          <Button size='sm' variant='outline' onClick={retry}>
+          <Button
+            size='sm'
+            variant='outline'
+            onClick={retry}
+          >
             Try Again
           </Button>
         </div>
@@ -61,7 +65,7 @@ export default function RatingHistory({
       <Card
         role='region'
         aria-label='Rating History'
-        className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
+        className='bg-panel gap-3 rounded-2xl p-3 sm:gap-5 sm:p-6'
       >
         <h2 className='text-lg font-semibold tracking-tight'>Rating History</h2>
         <div className='relative flex h-48 flex-col items-center justify-center gap-4 text-center sm:h-60'>
@@ -70,24 +74,31 @@ export default function RatingHistory({
             className='absolute inset-0 flex flex-col justify-between py-3'
           >
             {Array.from({ length: 5 }, (_, i) => (
-              <span key={i} className='border-t' />
+              <span
+                key={i}
+                className='border-t'
+              />
             ))}
           </div>
-          <div className='relative flex flex-col items-center gap-3 bg-panel px-3 py-2'>
-            <ChartArea aria-hidden='true' className='size-8 text-secondary' />
+          <div className='bg-panel relative flex flex-col items-center gap-3 px-3 py-2'>
+            <ChartArea
+              aria-hidden='true'
+              className='text-secondary size-8'
+            />
             <p className='text-sm font-medium text-balance sm:text-base'>
               Choose a format to see your rating journey.
             </p>
             <div className='flex flex-wrap justify-center gap-2'>
               {GAME_MODES.map(mode => {
                 const Icon = modeIcons[mode];
+
                 return (
                   <Button
                     key={mode}
                     type='button'
                     variant='outline'
                     size='sm'
-                    className='rounded-lg hover:bg-primary/15 hover:text-primary'
+                    className='hover:bg-primary/15 hover:text-primary rounded-lg'
                     onClick={() => onSelectMode(mode)}
                   >
                     <Icon className='max-[380px]:hidden' />

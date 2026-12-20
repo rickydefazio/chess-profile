@@ -21,6 +21,7 @@ const cache: Cache = (server.chessArchives ??= {
 
 function remove(key: string) {
   const entry = cache.entries.get(key);
+
   if (entry) {
     cache.bytes -= entry.data.length;
     cache.entries.delete(key);
@@ -31,8 +32,11 @@ function remove(key: string) {
 // waiting at the caller's deadline without cancelling the owner's work.
 function waitForMonth(pending: Promise<Month | null>) {
   const signal = lookupDeadline();
+
   if (!signal) return pending;
+
   signal.throwIfAborted();
+
   return new Promise<Month | null>((resolve, reject) => {
     const abort = () => reject(signal.reason);
     signal.addEventListener('abort', abort, { once: true });
@@ -49,17 +53,23 @@ export async function cachedMonth(
   listed = false
 ): Promise<Month | null> {
   const hit = cache.entries.get(key);
+
   if (hit && hit.expires > Date.now()) {
     const games: ArchivedGame[] = JSON.parse(hit.data.toString());
+
     // A first game may have appeared since History cached an empty month.
     if (!listed || games.length) return { games, expires: hit.expires };
   }
+
   if (hit) remove(key);
 
   const pending = cache.pending.get(key);
+
   if (pending) {
     const result = await waitForMonth(pending);
+
     if (!listed || !result || result.games.length) return result;
+
     return cachedMonth(key, month, load, listed);
   }
 
@@ -68,23 +78,28 @@ export async function cachedMonth(
   const work = load()
     .then(raw => {
       if (!raw) return null;
+
       const games = raw.map(compactGame);
       const expires = Date.now() + (month === current ? 300_000 : 86_400_000);
 
       // Own the bytes so even a substring in an opening can't retain a whole PGN.
       const data = Buffer.from(JSON.stringify(games));
+
       if (data.length <= MAX_BYTES) {
         while (
           cache.entries.size >= ARCHIVE_CACHE_LIMIT ||
           cache.bytes + data.length > MAX_BYTES
         )
           remove(cache.entries.keys().next().value!);
+
         cache.entries.set(key, { data, expires });
         cache.bytes += data.length;
       }
+
       return { games, expires };
     })
     .finally(() => cache.pending.delete(key));
   cache.pending.set(key, work);
+
   return work;
 }

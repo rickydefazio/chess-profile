@@ -26,13 +26,17 @@ export function classifyGame(
   timestamp: number
 ) {
   const { mode } = game;
+
   if (!mode || game.rules !== 'chess' || !game.rated) return null;
+
   if (!Number.isFinite(game.endTime) || game.endTime > timestamp) return null;
 
   const player = [game.white, game.black].find(
     player => player.username.toLowerCase() === normalizedUsername
   );
+
   if (!player) return null;
+
   const outcome: keyof GameRecord | null =
     player.result === 'win'
       ? 'win'
@@ -41,6 +45,7 @@ export function classifyGame(
         : LOSS_RESULTS.has(player.result)
           ? 'loss'
           : null;
+
   // An unknown result ends a streak but cannot count toward a record.
   return { mode, player, outcome };
 }

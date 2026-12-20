@@ -20,21 +20,28 @@ export function createStreakCounter(username: string, timestamp: number) {
 
   function add(games: ArchivedGame[]) {
     if (!remaining.size) return;
+
     const recent = games
       .filter(game => game.endTime >= cutoff)
       .sort((a, b) => b.endTime - a.endTime);
+
     for (const game of recent) {
       const match = classifyGame(game, username, timestamp);
+
       if (!match || !remaining.has(match.mode)) continue;
+
       const { mode, outcome } = match;
+
       if (outcome === 'win') {
         streaks[mode].current++;
         streaks[mode].since = game.endTime;
       } else {
         remaining.delete(mode);
       }
+
       if (!remaining.size) break;
     }
   }
+
   return { add, streaks };
 }

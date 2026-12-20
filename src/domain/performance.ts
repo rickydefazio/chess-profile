@@ -28,13 +28,17 @@ export function createPerformanceSummary(username: string, timestamp: number) {
 
   function add(games: ArchivedGame[]) {
     counter.add(games);
+
     for (const game of games) {
       const match = classifyGame(game, normalizedUsername, timestamp);
+
       if (!match?.outcome) continue;
+
       const { mode, player, outcome } = match;
 
       if (validRating(player.rating)) {
         const point = { time: game.endTime, rating: player.rating };
+
         if (point.time >= cutoff) {
           ratings[mode].push(point);
         } else {
@@ -42,6 +46,7 @@ export function createPerformanceSummary(username: string, timestamp: number) {
           // preferring the later occurrence when timestamps tie.
           const day = Math.floor(point.time / DAY);
           const previous = daily[mode].get(day);
+
           if (!previous || previous.time <= point.time)
             daily[mode].set(day, point);
         }
@@ -62,6 +67,7 @@ export function createPerformanceSummary(username: string, timestamp: number) {
         (a, b) => a.time - b.time
       );
     }
+
     return { timestamp, periods, ratings, winStreaks: counter.streaks };
   }
 
@@ -75,5 +81,6 @@ export default function calculateRecentPerformance(
 ) {
   const summary = createPerformanceSummary(username, timestamp);
   summary.add(games);
+
   return summary.finish();
 }

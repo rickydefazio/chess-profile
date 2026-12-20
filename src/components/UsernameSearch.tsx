@@ -43,12 +43,15 @@ export default function UsernameSearch({
 
   const search = async (value: string) => {
     const cleanedUsername = normalizeUsername(value);
+
     if (!cleanedUsername || isLoading || !router.isReady) return;
 
     rememberPlayer(cleanedUsername);
+
     if (cleanedUsername === selectedUsername) {
       setUsername(selectedUsername);
       onRepeat?.();
+
       return;
     }
 
@@ -77,8 +80,8 @@ export default function UsernameSearch({
       <InputGroup
         className={
           compact
-            ? 'h-11 rounded-xl bg-panel p-1'
-            : 'h-14 rounded-2xl bg-card p-1.5 shadow-lg shadow-navigation/20 dark:bg-card'
+            ? 'bg-panel h-11 rounded-xl p-1'
+            : 'bg-card shadow-navigation/20 dark:bg-card h-14 rounded-2xl p-1.5 shadow-lg'
         }
       >
         <InputGroupInput
@@ -107,7 +110,7 @@ export default function UsernameSearch({
           className={
             compact
               ? 'rounded-lg'
-              : 'rounded-xl disabled:bg-primary/15 disabled:text-primary/80 disabled:opacity-100'
+              : 'disabled:bg-primary/15 disabled:text-primary/80 rounded-xl disabled:opacity-100'
           }
         >
           <SearchIcon className='size-5' />
@@ -133,23 +136,34 @@ export default function UsernameSearch({
 
 function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
   const [players, setPlayers] = useState(readRecentPlayers);
+
   if (!players.length) return null;
 
   return (
-    <div role='group' aria-labelledby='recent-players' className='mt-5'>
+    <div
+      role='group'
+      aria-labelledby='recent-players'
+      className='mt-5'
+    >
       <div className='flex items-center justify-center gap-3 text-sm font-medium'>
         <span
           id='recent-players'
-          className='flex items-center gap-1.5 text-foreground/75'
+          className='text-foreground/75 flex items-center gap-1.5'
         >
-          <History aria-hidden className='size-4' />
+          <History
+            aria-hidden
+            className='size-4'
+          />
           Recently Viewed
         </span>
-        <span aria-hidden className='h-3.5 w-px bg-foreground/20' />
+        <span
+          aria-hidden
+          className='bg-foreground/20 h-3.5 w-px'
+        />
         <button
           type='button'
           onClick={() => setPlayers(clearRecentPlayers())}
-          className='-mx-1 rounded px-1 py-2 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring'
+          className='text-primary focus-visible:outline-ring -mx-1 rounded px-1 py-2 underline-offset-4 hover:underline focus-visible:outline-2'
         >
           Clear All
         </button>
@@ -158,15 +172,18 @@ function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
         {players.map(player => (
           <div
             key={player}
-            className='flex max-w-full items-center rounded-full border border-secondary/25 bg-secondary/10 text-sm font-medium'
+            className='border-secondary/25 bg-secondary/10 flex max-w-full items-center rounded-full border text-sm font-medium'
           >
             <button
               type='button'
               title={`@${player}`}
               onClick={() => onSelect(player)}
-              className='truncate rounded-l-full py-2 pl-2.5 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
+              className='hover:text-primary focus-visible:outline-ring truncate rounded-l-full py-2 pl-2.5 transition-colors focus-visible:outline-2'
             >
-              <span aria-hidden className='text-secondary'>
+              <span
+                aria-hidden
+                className='text-secondary'
+              >
                 @
               </span>
               {player}
@@ -176,9 +193,12 @@ function RecentPlayers({ onSelect }: { onSelect: (player: string) => void }) {
               aria-label={`Remove ${player} From Recently Viewed`}
               title={`Remove ${player} From Recently Viewed`}
               onClick={() => setPlayers(removeRecentPlayer(player))}
-              className='mr-0.5 grid size-8 shrink-0 place-items-center rounded-full text-foreground/65 transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
+              className='text-foreground/65 hover:bg-primary/15 hover:text-primary focus-visible:outline-ring mr-0.5 grid size-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2'
             >
-              <X aria-hidden className='size-4' />
+              <X
+                aria-hidden
+                className='size-4'
+              />
             </button>
           </div>
         ))}

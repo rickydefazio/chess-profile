@@ -28,14 +28,17 @@ export async function fetchProfile(
     '/api/profile?' + new URLSearchParams({ username }),
     { signal }
   );
+
   if (!response.ok) {
     const body = await response.json().catch(() => null);
+
     throw new ProfileRequestError(
       typeof body?.message === 'string' && body.message
         ? body.message
         : 'Profile unavailable. Please try again.'
     );
   }
+
   return parseProfileResponse(await response.json());
 }
 
@@ -75,12 +78,17 @@ export async function fetchArchive(
 ): Promise<HistoryResult> {
   const res = await fetch(url, { signal });
   const data: unknown = await res.json();
+
   if (!isObject(data)) throw new Error('Invalid game history response');
+
   if (!res.ok && typeof data.message === 'string' && data.message)
     return { error: data.message };
+
   if ('error' in data && typeof data.error === 'string' && data.error)
     return { error: data.error };
+
   if (res.ok && Array.isArray(data.games) && data.games.every(isHistoryGame))
     return { games: data.games };
+
   throw new Error('Invalid game history response');
 }

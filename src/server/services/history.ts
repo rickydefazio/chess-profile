@@ -24,11 +24,16 @@ export function archiveGames(
 ) {
   const records: HistoryGame[] = [];
   const normalizedUsername = username.toLowerCase();
+
   for (const game of games) {
     const match = classifyGame(game, normalizedUsername, now);
+
     if (!match?.outcome) continue;
+
     const date = new Date(game.endTime * 1000).toISOString();
+
     if (!date.startsWith(month)) continue;
+
     const { mode, player, outcome } = match;
     const color = player === game.white ? 'white' : 'black';
     const opponent = color === 'white' ? game.black : game.white;
@@ -52,13 +57,17 @@ export function archiveGames(
       moves: game.moves
     });
   }
+
   return records.sort((a, b) => b.timestamp - a.timestamp);
 }
 
 export async function fetchGameArchive(username: string, month: string) {
   const entry = await monthlyArchive(username, month);
-  return entry && {
-    games: archiveGames(entry.games, username, month, Date.now() / 1000),
-    expires: entry.expires
-  };
+
+  return (
+    entry && {
+      games: archiveGames(entry.games, username, month, Date.now() / 1000),
+      expires: entry.expires
+    }
+  );
 }

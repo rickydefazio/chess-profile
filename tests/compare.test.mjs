@@ -6,24 +6,35 @@ import { loadTs } from './helpers.mjs';
 
 const { parsePlayerInput } = loadTs('src/domain/username.ts');
 const { compareUrl } = loadTs('src/lib/compareUrl.ts');
-const { parseCompareSelection, duplicateError, usernameError } =
-  loadTs('src/features/compare/routing.ts');
-const { readComparePeriod, rememberComparePeriod } =
-  loadTs('src/features/compare/periods.ts');
+const { parseCompareSelection, duplicateError, usernameError } = loadTs(
+  'src/features/compare/routing.ts'
+);
+const { readComparePeriod, rememberComparePeriod } = loadTs(
+  'src/features/compare/periods.ts'
+);
 const { calculateMatchForecast } = loadTs('src/features/compare/forecast.ts');
-const { archiveMonths, recentGames, recentOpponents, headToHead } =
-  loadTs('src/features/compare/games.ts');
+const { archiveMonths, recentGames, recentOpponents, headToHead } = loadTs(
+  'src/features/compare/games.ts'
+);
 const { archiveGames } = loadTs('src/server/services/history.ts');
 const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
-const { default: HeadToHeadResults } = loadTs('src/features/compare/components/HeadToHeadResults.tsx');
+const { default: HeadToHeadResults } = loadTs(
+  'src/features/compare/components/HeadToHeadResults.tsx'
+);
 const now = Date.UTC(2026, 11, 12, 14) / 1000;
 const rapid = 'chess_rapid';
 const day = 86400;
 
 test('Compare starts empty and shared links restore both players and mode', () => {
   assert.equal(compareUrl(), '/compare');
-  assert.deepEqual(parseCompareSelection({}), { username: '', opponent: '', mode: rapid, error: '' });
+  assert.deepEqual(parseCompareSelection({}), {
+    username: '',
+    opponent: '',
+    mode: rapid,
+    error: ''
+  });
   assert.equal(parseCompareSelection({ opponent: 'Rival' }).username, '');
+
   for (const mode of ['rapid', 'blitz', 'bullet']) {
     const url = compareUrl('@Example', 'Rival', 'chess_' + mode);
     assert.equal(url, '/compare?username=example&opponent=rival&mode=' + mode);
@@ -37,6 +48,7 @@ test('Compare starts empty and shared links restore both players and mode', () =
       error: ''
     });
   }
+
   assert.equal(parseCompareSelection({ mode: 'all' }).mode, rapid);
 });
 
@@ -60,13 +72,24 @@ test('Compare carries over the viewed player and starts fresh when reselected', 
 
 test('invalid and duplicate handles never replace the other side', () => {
   assert.equal(parsePlayerInput('  @First Player_1 '), 'first-player_1');
-  for (const invalid of ['@', 'a/b', 'a'.repeat(101), 'https://other.org/member/test', ['test']]) {
+
+  for (const invalid of [
+    '@',
+    'a/b',
+    'a'.repeat(101),
+    'https://other.org/member/test',
+    ['test']
+  ]) {
     assert.equal(parsePlayerInput(invalid), '');
-    const pair = parseCompareSelection({ username: invalid, opponent: 'Valid' });
+    const pair = parseCompareSelection({
+      username: invalid,
+      opponent: 'Valid'
+    });
     assert.equal(pair.error, usernameError);
     assert.equal(pair.username, '');
     assert.equal(pair.opponent, 'valid');
   }
+
   for (const opponent of [
     'EXAMPLE',
     '@Example',
@@ -81,7 +104,12 @@ test('invalid and duplicate handles never replace the other side', () => {
 
 test('archive months cross years in UTC and include a cutoff on the last day of a month', () => {
   const january = Date.UTC(2027, 0, 29, 23, 59, 59) / 1000;
-  assert.deepEqual(archiveMonths(january), ['2027-01', '2026-12', '2026-11', '2026-10']);
+  assert.deepEqual(archiveMonths(january), [
+    '2027-01',
+    '2026-12',
+    '2026-11',
+    '2026-10'
+  ]);
   assert.deepEqual(archiveMonths(january, 30), ['2027-01', '2026-12']);
   assert.deepEqual(archiveMonths(Date.UTC(2024, 2, 1) / 1000, 30), [
     '2024-03',
@@ -104,17 +132,21 @@ test('six months and one year clamp UTC month ends and include the exact cutoff'
     assert.equal(months.at(-1), start.slice(0, 7));
     const first = { id: 'first', timestamp: timestamp(start) };
     const earlier = { id: 'earlier', timestamp: first.timestamp - 1 };
-    assert.deepEqual(recentGames([earlier, first], timestamp(end), period), [first]);
+    assert.deepEqual(recentGames([earlier, first], timestamp(end), period), [
+      first
+    ]);
   }
 });
 
 test('rolling windows use exact timestamps, remove duplicate IDs and sort newest first', () => {
   for (const period of [30, 90]) {
     const cutoff = now - period * day;
-    const games = [cutoff, cutoff - 1, now, now + 1, cutoff + 1].map((timestamp, id) => ({
-      id: String(id),
-      timestamp
-    }));
+    const games = [cutoff, cutoff - 1, now, now + 1, cutoff + 1].map(
+      (timestamp, id) => ({
+        id: String(id),
+        timestamp
+      })
+    );
     assert.deepEqual(recentGames([...games, { ...games[0] }], now, period), [
       games[2],
       games[4],
@@ -146,7 +178,12 @@ const win = {
   white: { ...opponent, result: 'resigned' },
   black: { ...player, result: 'win' }
 };
-const games = archiveGames([win, loss, { ...win, rated: false }].map(compactGame), player.username, '2026-11', now);
+const games = archiveGames(
+  [win, loss, { ...win, rated: false }].map(compactGame),
+  player.username,
+  '2026-11',
+  now
+);
 
 test('November Rapid fixture records one win each from opposite colors and no Blitz meetings', () => {
   assert.equal(games.length, 2);
@@ -158,15 +195,26 @@ test('November Rapid fixture records one win each from opposite colors and no Bl
     compareUrl(player.username, opponent.username, games[0].mode),
     '/compare?username=rdefazio&opponent=chapaev136&mode=rapid'
   );
-  assert.deepEqual(headToHead(games, 'CHAPAEV136', rapid).counts, { win: 1, draw: 0, loss: 1 });
-  assert.equal(headToHead(games, 'chapaev136', 'chess_blitz').meetings.length, 0);
+  assert.deepEqual(headToHead(games, 'CHAPAEV136', rapid).counts, {
+    win: 1,
+    draw: 0,
+    loss: 1
+  });
+  assert.equal(
+    headToHead(games, 'chapaev136', 'chess_blitz').meetings.length,
+    0
+  );
   assert.deepEqual(recentGames(games, now, 30), [games[0]]);
 });
 
 test('exact opponents, draws and full record totals are independent of the three displayed games', () => {
   const draw = { ...games[1], id: 'draw', outcome: 'draw' };
   const more = { ...games[0], id: 'more', black: { username: 'chapaev136' } };
-  const similar = { ...more, id: 'similar', black: { username: 'chapaev1360' } };
+  const similar = {
+    ...more,
+    id: 'similar',
+    black: { username: 'chapaev1360' }
+  };
   const archive = [...games, draw, more, similar];
   const record = headToHead(archive, opponent.username, rapid);
   assert.deepEqual(record.counts, { win: 1, draw: 1, loss: 2 });
@@ -188,13 +236,15 @@ test('exact opponents, draws and full record totals are independent of the three
 
 test('Compare title-cases results and game details while preserving usernames', () => {
   const meetings = [games[0], { ...games[1], opening: undefined, moves: 1 }];
-  const html = renderToStaticMarkup(createElement(HeadToHeadResults, {
-    first: { name: player.username, rating: player.rating },
-    second: { name: opponent.username, rating: opponent.rating },
-    mode: rapid,
-    period: 90,
-    archive: { games: meetings }
-  }));
+  const html = renderToStaticMarkup(
+    createElement(HeadToHeadResults, {
+      first: { name: player.username, rating: player.rating },
+      second: { name: opponent.username, rating: opponent.rating },
+      mode: rapid,
+      period: 90,
+      archive: { games: meetings }
+    })
+  );
   const text = html.replace(/<[^>]+>/g, '');
   assert.match(text, /rdefazio Wins.*Chapaev136 Wins/);
   assert.match(text, /10 Games.*4\.9 Pts.*5\.1 Pts/);
@@ -212,15 +262,19 @@ test('Compare restores valid periods within a tab and defaults to 90 days', t =>
   };
   t.after(() => delete globalThis.window);
   assert.equal(readComparePeriod(), 90);
+
   for (const period of ['1y', 30, '6m', 90]) {
     rememberComparePeriod(period);
     assert.equal(readComparePeriod(), period);
   }
+
   assert.equal(entries.size, 1);
   entries.set(entries.keys().next().value, 'unknown');
   assert.equal(readComparePeriod(), 90);
   Object.defineProperty(window, 'sessionStorage', {
-    get() { throw new Error('Storage blocked'); }
+    get() {
+      throw new Error('Storage blocked');
+    }
   });
   assert.equal(readComparePeriod(), 90);
   assert.doesNotThrow(() => rememberComparePeriod('1y'));
@@ -233,36 +287,57 @@ test('empty head-to-head results offer Last Year only for shorter periods', () =
     ['6m', 'Last 6 Months'],
     ['1y', 'Last Year']
   ]) {
-    const html = renderToStaticMarkup(createElement(HeadToHeadResults, {
-      first: { name: player.username },
-      second: { name: opponent.username },
-      mode: rapid,
-      archive: { games: [] },
-      period
-    }));
+    const html = renderToStaticMarkup(
+      createElement(HeadToHeadResults, {
+        first: { name: player.username },
+        second: { name: opponent.username },
+        mode: rapid,
+        archive: { games: [] },
+        period
+      })
+    );
     assert.equal(html.match(/<option /g).length, 4);
     assert.ok(html.includes('selected="">' + label + '</option>'));
     const text = html.replace(/<[^>]+>/g, '');
-    assert.ok(text.includes('No rated Rapid meetings in the ' + label.toLowerCase() + '.'));
+    assert.ok(
+      text.includes(
+        'No rated Rapid meetings in the ' + label.toLowerCase() + '.'
+      )
+    );
     assert.equal(text.includes('Check Last Year'), period !== '1y');
   }
 });
 
 test('Compare loads ratings and head-to-head results independently', () => {
-  const render = (second, archive) => renderToStaticMarkup(createElement(HeadToHeadResults, {
-    first: { name: player.username, rating: player.rating },
-    second: { name: opponent.username, ...second },
-    mode: rapid,
-    period: 90,
-    archive
-  }));
+  const render = (second, archive) =>
+    renderToStaticMarkup(
+      createElement(HeadToHeadResults, {
+        first: { name: player.username, rating: player.rating },
+        second: { name: opponent.username, ...second },
+        mode: rapid,
+        period: 90,
+        archive
+      })
+    );
   const pendingRatings = render({ loading: true }, { games });
-  assert.match(pendingRatings, /Loading ratings.*data-slot="skeleton".*Recent Meetings/);
-  assert.doesNotMatch(pendingRatings, /Both players need|Loading head-to-head|Check Last Year/);
+  assert.match(
+    pendingRatings,
+    /Loading ratings.*data-slot="skeleton".*Recent Meetings/
+  );
+  assert.doesNotMatch(
+    pendingRatings,
+    /Both players need|Loading head-to-head|Check Last Year/
+  );
   const pendingGames = render({ rating: opponent.rating }, {});
-  assert.match(pendingGames, /Loading head-to-head.*data-slot="skeleton".*Expected Score/);
+  assert.match(
+    pendingGames,
+    /Loading head-to-head.*data-slot="skeleton".*Expected Score/
+  );
   assert.doesNotMatch(pendingGames, /No rated|Loading ratings|Check Last Year/);
-  const failed = render({ rating: opponent.rating }, { error: 'Missing history' });
+  const failed = render(
+    { rating: opponent.rating },
+    { error: 'Missing history' }
+  );
   assert.match(failed, /Missing history.*Retry.*Expected Score/);
   assert.doesNotMatch(failed, /data-slot="skeleton"|Check Last Year/);
 });
@@ -274,8 +349,14 @@ test('suggestions take four distinct opponents in encounter order across all mod
     black: { username },
     mode: i % 2 ? 'chess_blitz' : 'chess_bullet'
   }));
-  assert.deepEqual(recentOpponents([...games, ...others]), [games[0], ...others.slice(0, 3)]);
-  assert.deepEqual(recentOpponents([...games, ...others], 'chapaev136'), others);
+  assert.deepEqual(recentOpponents([...games, ...others]), [
+    games[0],
+    ...others.slice(0, 3)
+  ]);
+  assert.deepEqual(
+    recentOpponents([...games, ...others], 'chapaev136'),
+    others
+  );
 });
 
 test('forecast rounds complementary points and rejects missing or invalid ratings', () => {
@@ -283,6 +364,7 @@ test('forecast rounds complementary points and rejects missing or invalid rating
   assert.deepEqual(calculateMatchForecast(1470, 1400), [6, 4]);
   assert.deepEqual(calculateMatchForecast(1400, 1470), [4, 6]);
   assert.deepEqual(calculateMatchForecast(1272, 1276), [4.9, 5.1]);
+
   for (const rating of [null, undefined, Infinity, NaN, 0, -1, '1234']) {
     assert.equal(calculateMatchForecast(rating, 1400), null);
     assert.equal(calculateMatchForecast(1400, rating), null);
@@ -293,14 +375,26 @@ test('in-flight and resolved profiles are reused, failed lookups can retry', asy
   let attempts = 0;
   t.mock.method(globalThis, 'fetch', async url => {
     assert.equal(url, '/api/profile?username=example');
+
     if (++attempts === 1) return Response.json({}, { status: 400 });
+
     return Response.json({
-      profile: { username: 'Example', url: 'https://www.chess.com/member/example' },
-      stats: { calculatedStats: { bestRating: null, records: { wins: 0, losses: 0, draws: 0 } } },
+      profile: {
+        username: 'Example',
+        url: 'https://www.chess.com/member/example'
+      },
+      stats: {
+        calculatedStats: {
+          bestRating: null,
+          records: { wins: 0, losses: 0, draws: 0 }
+        }
+      },
       timestamp: now
     });
   });
-  const lookup = loadTs('src/features/compare/hooks/useCompareProfile.ts').createProfileLoader();
+  const lookup = loadTs(
+    'src/features/compare/hooks/useCompareProfile.ts'
+  ).createProfileLoader();
   await assert.rejects(lookup('example'));
   const second = lookup('example');
   assert.equal(lookup('example'), second);
@@ -312,22 +406,40 @@ test('in-flight and resolved profiles are reused, failed lookups can retry', asy
 test('longer periods reuse prior months and evict least recently used months after 32', async t => {
   t.mock.method(Date, 'now', () => now * 1000);
   const calls = [];
-  const spring = { ...games[0], id: 'spring', timestamp: Date.UTC(2026, 3, 3) / 1000 };
+  const spring = {
+    ...games[0],
+    id: 'spring',
+    timestamp: Date.UTC(2026, 3, 3) / 1000
+  };
   t.mock.method(globalThis, 'fetch', async url => {
     calls.push(url);
     const month = new URL(url, 'https://example.org').searchParams.get('month');
+
     return Response.json({ games: month === '2026-04' ? [spring] : [] });
   });
-  const load = loadTs('src/features/compare/hooks/useCompareArchive.ts').createArchiveLoader();
+  const load = loadTs(
+    'src/features/compare/hooks/useCompareArchive.ts'
+  ).createArchiveLoader();
   const { signal } = new AbortController();
-  for (const [period, total] of [[90, 4], [30, 4], ['6m', 7], ['1y', 13], ['6m', 13]]) {
+
+  for (const [period, total] of [
+    [90, 4],
+    [30, 4],
+    ['6m', 7],
+    ['1y', 13],
+    ['6m', 13]
+  ]) {
     const result = await load('example', period, signal);
     assert.deepEqual(result.games, period === '1y' ? [spring] : []);
     assert.equal(calls.length, total);
   }
-  assert.deepEqual(calls, archiveMonths(now, '1y').map(month =>
-    '/api/history?username=example&month=' + month + '&v=2'
-  ));
+
+  assert.deepEqual(
+    calls,
+    archiveMonths(now, '1y').map(
+      month => '/api/history?username=example&month=' + month + '&v=2'
+    )
+  );
   await load('other', '1y', signal);
   await load('example', 90, signal);
   await load('third', '6m', signal);
@@ -346,43 +458,57 @@ test('archive requests are serial, stop on failure and retry only missing months
   t.mock.method(globalThis, 'fetch', (url, { signal }) => {
     const { promise, resolve } = Promise.withResolvers();
     calls.push({ url, signal, resolve });
+
     return promise;
   });
-  const { default: renderHook, createArchiveLoader } = loadTs('src/features/compare/hooks/useCompareArchive.ts', {
-    react: {
-      useState(initial) {
-        const index = cursor++;
-        if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial;
-        return [
-          slots[index],
-          value => {
-            slots[index] = typeof value === 'function' ? value(slots[index]) : value;
-          }
-        ];
-      },
-      useEffect(fn, next) {
-        if (deps && deps.every((item, index) => item === next[index])) return;
-        cleanup?.();
-        deps = next;
-        cleanup = fn();
+  const { default: renderHook, createArchiveLoader } = loadTs(
+    'src/features/compare/hooks/useCompareArchive.ts',
+    {
+      react: {
+        useState(initial) {
+          const index = cursor++;
+
+          if (!(index in slots))
+            slots[index] = typeof initial === 'function' ? initial() : initial;
+
+          return [
+            slots[index],
+            value => {
+              slots[index] =
+                typeof value === 'function' ? value(slots[index]) : value;
+            }
+          ];
+        },
+        useEffect(fn, next) {
+          if (deps && deps.every((item, index) => item === next[index])) return;
+
+          cleanup?.();
+          deps = next;
+          cleanup = fn();
+        }
       }
     }
-  });
+  );
   const load = createArchiveLoader();
   t.after(() => cleanup?.());
+
   function render(period = 90, username = 'example') {
     cursor = 0;
+
     return renderHook(username, period, load);
   }
+
   const tick = () => new Promise(resolve => setImmediate(resolve));
   const empty = () => Response.json({ games: [] });
   render();
   await tick();
+
   for (let i = 0; i < 4; i++) {
     assert.equal(calls.length, i + 1);
     calls[i].resolve(i === 1 ? Response.json({ games }) : empty());
     await tick();
   }
+
   assert.deepEqual(render().games, games);
   assert.equal(render('1y').games, undefined);
   await tick();
@@ -415,13 +541,16 @@ test('archive requests are serial, stop on failure and retry only missing months
   assert.equal(calls.length, 8);
 });
 
-const { default: PlayerStats } = loadTs('src/features/compare/components/PlayerStats.tsx');
+const { default: PlayerStats } = loadTs(
+  'src/features/compare/components/PlayerStats.tsx'
+);
 const renderStats = (first, second, mode = rapid) =>
   renderToStaticMarkup(createElement(PlayerStats, { first, second, mode }));
 
 test('ratings highlight the selected mode and lifetime records follow it', () => {
   const game = (rating, win, loss, draw) => ({
-    last: { rating }, record: { win, loss, draw }
+    last: { rating },
+    record: { win, loss, draw }
   });
   const first = {
     name: 'Left',
@@ -432,23 +561,50 @@ test('ratings highlight the selected mode and lifetime records follow it', () =>
     }
   };
   const second = { name: 'Right', stats: { chess_rapid: game(1764, 2, 1, 0) } };
-  const cells = html => [...html.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map(m => m[1]);
+  const cells = html =>
+    [...html.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map(m => m[1]);
   const html = renderStats(first, second);
   assert.match(html, /Lifetime · Rapid/);
   assert.deepEqual(cells(html), [
-    '1,842', '1,764', '1,653', 'Unrated', '1,498', 'Unrated',
-    '1,000', '2', '300', '1', '100', '0', '71.4%', '66.7%'
+    '1,842',
+    '1,764',
+    '1,653',
+    'Unrated',
+    '1,498',
+    'Unrated',
+    '1,000',
+    '2',
+    '300',
+    '1',
+    '100',
+    '0',
+    '71.4%',
+    '66.7%'
   ]);
   const blitz = renderStats(first, second, 'chess_blitz');
   assert.match(blitz, /<tr aria-current="true"[^>]*><td[^>]*>1,653/);
   assert.match(blitz, /Lifetime · Blitz/);
   assert.deepEqual(cells(blitz).slice(6), [
-    '200', '0', '200', '0', '10', '0', '48.8%', '—'
+    '200',
+    '0',
+    '200',
+    '0',
+    '10',
+    '0',
+    '48.8%',
+    '—'
   ]);
   const bullet = renderStats(first, second, 'chess_bullet');
   assert.match(bullet, /Lifetime · Bullet/);
   assert.deepEqual(cells(bullet).slice(6), [
-    '110', '0', '515', '0', '65', '0', '15.9%', '—'
+    '110',
+    '0',
+    '515',
+    '0',
+    '65',
+    '0',
+    '15.9%',
+    '—'
   ]);
 });
 

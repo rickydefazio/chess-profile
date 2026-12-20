@@ -20,5 +20,6 @@ export function parseCompareSelection(query: Record<string, unknown>) {
       : duplicate
         ? duplicateError
         : '';
+
   return { username, opponent: duplicate ? '' : opponent, mode, error };
 }

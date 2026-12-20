@@ -20,20 +20,26 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <>
       <Head>
-        <meta name='viewport' content='width=device-width, initial-scale=1' />
-        <link rel='icon' href='/favicon.ico?v=knight' />
+        <meta
+          name='viewport'
+          content='width=device-width, initial-scale=1'
+        />
+        <link
+          rel='icon'
+          href='/favicon.ico?v=knight'
+        />
         <title>Chess Profile</title>
       </Head>
       <div className='flex min-h-screen flex-col pb-[env(safe-area-inset-bottom)] supports-[height:100dvh]:min-h-dvh'>
         <Navigation />
         <Component {...pageProps} />
-        <footer className='px-3 py-3 text-center text-xs text-muted-foreground'>
+        <footer className='text-muted-foreground px-3 py-3 text-center text-xs'>
           © <CopyrightYears /> · Developed by{' '}
           <a
             href='https://linkedin.com/in/rickydefazio'
             target='_blank'
             rel='noopener noreferrer'
-            className='whitespace-nowrap underline underline-offset-2 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring'
+            className='hover:text-primary focus-visible:outline-ring whitespace-nowrap underline underline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4'
           >
             <svg
               aria-hidden='true'

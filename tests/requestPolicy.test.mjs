@@ -33,6 +33,7 @@ function server(t) {
   };
   const info = t.mock.method(console, 'info', () => {});
   const routes = {};
+
   async function request(
     name,
     query = {},
@@ -41,7 +42,10 @@ function server(t) {
   ) {
     const handler = (routes[name] ??= loadTs(
       'src/pages/api/' + name + '.ts',
-      { '@/server/cache/profiles': firebase, '@/server/cache/performance': firebase },
+      {
+        '@/server/cache/profiles': firebase,
+        '@/server/cache/performance': firebase
+      },
       runtime
     ).default);
     const res = responseRecorder();
@@ -54,8 +58,10 @@ function server(t) {
       },
       res
     );
+
     return res;
   }
+
   return { request, info, firebase };
 }
 
@@ -87,16 +93,29 @@ test('older games or an unavailable index start one saved read before monthly do
     await t.test(available ? 'older game' : 'missing index', async t => {
       const { request, firebase } = server(t);
       const calls = [];
+
       firebase.getCachedRatingPages = async () => {
         calls.push('saved');
-        return [{ before: '2025-01', ratings: { chess_rapid: [], chess_blitz: [], chess_bullet: [] } }];
+
+        return [
+          {
+            before: '2025-01',
+            ratings: { chess_rapid: [], chess_blitz: [], chess_bullet: [] }
+          }
+        ];
       };
+
       t.mock.method(globalThis, 'fetch', async url => {
         if (url.endsWith('/archives')) {
           calls.push('index');
-          return Response.json(available ? { archives: [url.replace('archives', '2024/12')] } : {});
+
+          return Response.json(
+            available ? { archives: [url.replace('archives', '2024/12')] } : {}
+          );
         }
+
         calls.push('month');
+
         return Response.json({ games: [] });
       });
       const cold = await request('performance', { saved: '1' });
@@ -114,19 +133,38 @@ test('streaks, performance and History share a cold year, including compact PGN 
   const months = [];
   t.mock.method(globalThis, 'fetch', async url => {
     if (url.endsWith('/stats')) return Response.json({});
+
     if (url.endsWith('/example'))
       return Response.json({ username: 'Example', url });
+
     if (url.endsWith('/archives')) {
       const archives = Array.from({ length: 13 }, (_, i) =>
-        url.replace('archives', new Date(Date.UTC(2026, -i, 1)).toISOString().slice(0, 7).replace('-', '/'))
+        url.replace(
+          'archives',
+          new Date(Date.UTC(2026, -i, 1))
+            .toISOString()
+            .slice(0, 7)
+            .replace('-', '/')
+        )
       );
+
       return Response.json({ archives });
     }
+
     months.push(url.slice(-7));
     const [year, number] = url.slice(-7).split('/').map(Number);
-    return Response.json({ games: [url.endsWith('2026/01')
-      ? game
-      : { ...game, end_time: Date.UTC(year, number - 1, 1) / 1000, rated: false }] });
+
+    return Response.json({
+      games: [
+        url.endsWith('2026/01')
+          ? game
+          : {
+              ...game,
+              end_time: Date.UTC(year, number - 1, 1) / 1000,
+              rated: false
+            }
+      ]
+    });
   });
   const profile = await request('profile');
   assert.equal('winStreaks' in profile.body, false);
@@ -161,6 +199,7 @@ test('the same client is limited across routes before Firestore and recovers nex
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ games: [] })
   );
+
   for (let i = 0; i < 60; i++) {
     const res = await request('history', { month }, undefined, {
       'x-forwarded-for': '192.0.2.' + i,
@@ -168,7 +207,9 @@ test('the same client is limited across routes before Firestore and recovers nex
     });
     assert.equal(res.statusCode, 200);
   }
+
   t.mock.timers.tick(15000);
+
   for (const name of ['performance', 'profile', 'history']) {
     const res = await request(name, { month });
     assert.equal(res.statusCode, 429);
@@ -176,6 +217,7 @@ test('the same client is limited across routes before Firestore and recovers nex
     assert.equal(res.headers['Retry-After'], 45);
     assert.equal(res.headers['Cache-Control'], 'no-store');
   }
+
   assert.equal(firebase.getPlayer.mock.callCount(), 0);
   assert.equal(firebase.getCachedPerformance.mock.callCount(), 0);
   assert.equal(
@@ -211,10 +253,12 @@ test('cold years consume the shared attempt budget and log counts without identi
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ games: [] })
   );
+
   for (let i = 0; i < 25; i++) {
     const res = await request('performance', { username: 'player' + i });
     assert.equal(res.statusCode, 200);
   }
+
   assert.deepEqual(info.mock.calls[0].arguments[1], {
     route: 'performance',
     attempts: 14,
@@ -233,8 +277,11 @@ test('a full 50-opponent recovery fits but repeated recovery is capped per looku
   const pgn = opponentPgn(50);
   const fetch = t.mock.method(globalThis, 'fetch', async url => {
     if (url.endsWith('/pgn')) return new Response(pgn);
+
     if (url.includes('/example/')) return new Response(null, { status: 503 });
+
     const [, id, year, number] = url.match(/op(\d+)\/games\/(\d+)\/(\d+)/);
+
     return Response.json({
       games: [
         {
@@ -261,11 +308,14 @@ test('profile and stats hold the two slots through body reads while shared archi
   const calls = [];
   t.mock.method(globalThis, 'fetch', async url => {
     calls.push(url);
+
     if (url.includes('/games/')) return Response.json({ games: [] });
+
     return {
       ok: true,
       json: async () => {
         await gate.promise;
+
         return url.endsWith('/stats') ? {} : { username: 'Example', url };
       }
     };
@@ -277,8 +327,10 @@ test('profile and stats hold the two slots through body reads while shared archi
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.length, 2);
   gate.resolve();
+
   for (const res of await Promise.all([profile, history, performance]))
     assert.equal(res.statusCode, 200);
+
   assert.equal(calls.length, 16);
   assert.equal(new Set(calls).size, 16);
 });
@@ -288,6 +340,7 @@ test('overflow is rejected and a cancelled waiter frees its place in the queue',
   const gate = Promise.withResolvers();
   const fetch = t.mock.method(globalThis, 'fetch', async () => {
     await gate.promise;
+
     return Response.json({});
   });
   const load = signal =>
@@ -313,10 +366,12 @@ test('oversized months are served without evicting existing cached data', async 
     { ...game, opening: 'x'.repeat(12 * 1024 * 1024) }
   ]);
   await cachedMonth('small', month, small);
+
   for (let i = 0; i < 2; i++) {
     const result = await cachedMonth('large', month, large);
     assert.equal(result.games.length, 1);
   }
+
   await cachedMonth('small', month, small);
   assert.equal(small.mock.callCount(), 1);
   assert.equal(large.mock.callCount(), 2);
@@ -347,15 +402,25 @@ test('a transient monthly error gets a fresh JSON read before any expensive reco
   let first = true;
   t.mock.method(globalThis, 'fetch', async url => {
     calls.push(url.slice(prefix.length));
+
     if (url.endsWith('/archives'))
-      return Response.json({ archives: [prefix + '2025/12', prefix + '2026/01'] });
+      return Response.json({
+        archives: [prefix + '2025/12', prefix + '2026/01']
+      });
+
     if (url.endsWith('2025/12') && first) {
       first = false;
+
       return new Response(null, { status: 503 });
     }
-    return Response.json({ games: [url.endsWith('2025/12')
-      ? { ...game, end_time: Date.UTC(2025, 11, 30) / 1000 }
-      : game] });
+
+    return Response.json({
+      games: [
+        url.endsWith('2025/12')
+          ? { ...game, end_time: Date.UTC(2025, 11, 30) / 1000 }
+          : game
+      ]
+    });
   });
   const failed = await request('performance');
   assert.equal(failed.statusCode, 502);
@@ -377,15 +442,19 @@ test('an index entry invalidates an empty month, and an unverified month never b
   let games = [];
   t.mock.method(globalThis, 'fetch', async path => {
     if (path.endsWith('/archives')) return Response.json({ archives: [url] });
+
     if (path.endsWith('/pgn')) return new Response('');
+
     return Response.json({ games });
   });
   assert.deepEqual((await request('history', { month })).body.games, []);
+
   for (const query of [{}, { recover: '1' }]) {
     const res = await request('performance', query);
     assert.equal(res.statusCode, 502);
     assert.equal(firebase.cachePerformance.mock.callCount(), 0);
   }
+
   games = [game];
   const res = await request('performance');
   assert.equal(res.body.winStreaks.chess_blitz.current, 1);
@@ -397,18 +466,29 @@ test('historical ratings survive a listed empty month only after an empty PGN co
   t.mock.method(console, 'error', () => {});
   const prefix = 'https://api.chess.com/pub/player/example/games/';
   const before = '2023-12';
-  const january = { ...game, time_class: 'rapid', end_time: Date.UTC(2023, 0, 5) / 1000 };
+  const january = {
+    ...game,
+    time_class: 'rapid',
+    end_time: Date.UTC(2023, 0, 5) / 1000
+  };
   const december = { ...january, end_time: Date.UTC(2022, 11, 5) / 1000 };
   let games = [];
   const calls = [];
   t.mock.method(globalThis, 'fetch', async url => {
     const path = url.slice(prefix.length);
     calls.push(path);
+
     if (path === 'archives')
-      return Response.json({ archives: [prefix + '2022/12', prefix + '2023/01'] });
+      return Response.json({
+        archives: [prefix + '2022/12', prefix + '2023/01']
+      });
+
     if (path === '2023/01') return Response.json({ games: [january] });
+
     if (path === '2022/12/pgn') return new Response('');
+
     assert.equal(path, '2022/12');
+
     return Response.json({ games });
   });
 
@@ -419,15 +499,18 @@ test('historical ratings survive a listed empty month only after an empty PGN co
   const retry = await request('performance', { before, recover: '1' });
   assert.equal(retry.statusCode, 200);
   assert.deepEqual(calls.slice(3), ['archives', '2022/12', '2022/12/pgn']);
-  assert.deepEqual(retry.body.chess_rapid, [{ time: january.end_time, rating: 1500 }]);
+  assert.deepEqual(retry.body.chess_rapid, [
+    { time: january.end_time, rating: 1500 }
+  ]);
   assert.equal(retry.headers['Cache-Control'], 'no-store');
   assert.equal(firebase.cachePerformance.mock.callCount(), 0);
 
   games = [december];
   const corrected = await request('performance', { before });
-  assert.deepEqual(corrected.body.chess_rapid.map(point => point.time), [
-    december.end_time, january.end_time
-  ]);
+  assert.deepEqual(
+    corrected.body.chess_rapid.map(point => point.time),
+    [december.end_time, january.end_time]
+  );
   assert.match(corrected.headers['Cache-Control'], /immutable/);
   assert.equal(firebase.cachePerformance.mock.callCount(), 1);
 });
@@ -438,10 +521,15 @@ test('historical recovery still rejects missing, invalid or unverified games', a
   const monthUrl = 'https://api.chess.com/pub/player/example/games/2022/12';
   const empty = () => Response.json({ games: [] });
   const blank = () => new Response('');
+
   for (const [label, json, pgn] of [
     ['listed 404', () => new Response(null, { status: 404 }), blank],
     ['failed JSON', () => new Response(null, { status: 503 }), blank],
-    ['partial JSON', () => Response.json({ games: [] }, { status: 206 }), blank],
+    [
+      'partial JSON',
+      () => Response.json({ games: [] }, { status: 206 }),
+      blank
+    ],
     ['invalid JSON archive', () => Response.json({ games: [{}] }), blank],
     ['unavailable PGN', empty, () => new Response(null, { status: 503 })],
     ['missing PGN body', empty, () => new Response(null, { status: 204 })],
@@ -450,12 +538,19 @@ test('historical recovery still rejects missing, invalid or unverified games', a
     ['unverified opponent', empty, () => new Response(opponentPgn(1))]
   ]) {
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
-      if (url.endsWith('/archives')) return Response.json({ archives: [monthUrl] });
+      if (url.endsWith('/archives'))
+        return Response.json({ archives: [monthUrl] });
+
       if (url === monthUrl) return json();
+
       if (url === monthUrl + '/pgn') return pgn();
+
       return empty();
     });
-    const res = await request('performance', { before: '2023-12', recover: '1' });
+    const res = await request('performance', {
+      before: '2023-12',
+      recover: '1'
+    });
     fetch.mock.restore();
     assert.equal(res.statusCode, 502, label);
     assert.equal(res.headers['Cache-Control'], 'no-store', label);
@@ -470,11 +565,15 @@ test('a short lookup can stop waiting without cancelling shared archive recovery
   });
   const gate = Promise.withResolvers();
   const owner = cachedMonth('example', month, () => gate.promise);
-  const joined = cachedMonth('example', month, () => assert.fail('duplicate lookup'));
+  const joined = cachedMonth('example', month, () =>
+    assert.fail('duplicate lookup')
+  );
   controller.abort(new DOMException('Timed out', 'TimeoutError'));
   await assert.rejects(joined, { name: 'TimeoutError' });
   gate.resolve([game]);
   assert.equal((await owner).games.length, 1);
-  const hit = await cachedMonth('example', month, () => assert.fail('lost verified result'));
+  const hit = await cachedMonth('example', month, () =>
+    assert.fail('lost verified result')
+  );
   assert.equal(hit.games.length, 1);
 });

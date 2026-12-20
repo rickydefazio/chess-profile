@@ -11,22 +11,30 @@ async function fetchPlayerData(username: string) {
     requestChess<unknown>(base, async response => {
       if (response.status === 404)
         throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
+
       if (!response.ok) throw new Error('Profile request failed');
+
       return response.json();
     }),
     requestChess<unknown>(base + '/stats', async response => {
       if (!response.ok) throw new Error('Stats request failed');
+
       return response.json();
     })
   ]);
+
   // Missing players often return two 404s. Prefer the identity result
   // regardless of which request finishes first.
   if (identity.status === 'rejected') throw identity.reason;
+
   if (statistics.status === 'rejected') throw statistics.reason;
+
   const profile = identity.value;
   const stats = statistics.value;
+
   if (!validProfile(profile) || !validStats(stats))
     throw new Error('Invalid player data');
+
   return {
     profile,
     stats: { ...stats, calculatedStats: calculateStats(stats) }
@@ -36,10 +44,13 @@ async function fetchPlayerData(username: string) {
 export async function loadProfile(username: string) {
   const stored = await getPlayer(username).catch(error => {
     console.error('Unable to read profile cache', error);
+
     return null;
   });
+
   if (stored && isFreshProfile(stored, username)) {
     const { profile, stats, timestamp } = stored.data;
+
     return { profile, stats, timestamp };
   }
 
@@ -49,5 +60,6 @@ export async function loadProfile(username: string) {
   await cachePlayer({ username, data: playerData, timestamp }).catch(error =>
     console.error('Unable to cache profile', error)
   );
+
   return playerData;
 }

@@ -20,6 +20,7 @@ export default function useRecentPerformance(
   // saved pages and gaps belong in the all-time chart.
   const data = useMemo(() => {
     if (!result) return;
+
     const { saved, ...recent } = result;
     const history =
       joined && recent.hasOlderArchives !== false
@@ -29,6 +30,7 @@ export default function useRecentPerformance(
             saved
           )
         : [];
+
     return { ...recent, history };
   }, [result, joined]);
   const needsHistory =
@@ -41,15 +43,23 @@ export default function useRecentPerformance(
     // Warm all game modes together. Only backfill missing years
     // from Chess.com when an all-time chart is actually requested.
     if (!enabled || error || (result && !before)) return;
+
     const controller = new AbortController();
+
     const load = async () => {
       try {
-        const body = await fetchPerformance(username, before, controller.signal);
+        const body = await fetchPerformance(
+          username,
+          before,
+          controller.signal
+        );
+
         if (controller.signal.aborted) return;
 
         if (result && before) {
           // An invalid page would leave the same gap and trigger another fetch.
           if (!hasRatings(body)) throw new Error('Invalid rating history');
+
           setResult({
             ...result,
             saved: [...result.saved, { before, ratings: body }]
@@ -64,7 +74,9 @@ export default function useRecentPerformance(
         }
       }
     };
+
     void load();
+
     return () => controller.abort();
   }, [username, result, before, error, enabled]);
 

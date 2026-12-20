@@ -13,6 +13,10 @@ export default function useRouteUsername() {
     () => isReady,
     () => false
   );
+
   if (!ready) return null;
-  return typeof query.username === 'string' ? normalizeUsername(query.username) : '';
+
+  return typeof query.username === 'string'
+    ? normalizeUsername(query.username)
+    : '';
 }

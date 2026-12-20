@@ -1,7 +1,12 @@
 import { opponentColor } from '@/domain/games';
 import { compareUrl } from '@/lib/compareUrl';
 import type { HistoryGame } from '@/types/domain';
-import { ArrowLeftRight, ArrowUpRight, BookOpen, MoveRight } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowUpRight,
+  BookOpen,
+  MoveRight
+} from 'lucide-react';
 import Link from 'next/link';
 import { moveCount, sideColors } from './gamePresentation';
 
@@ -13,6 +18,7 @@ function Player({
   side: 'white' | 'black';
 }) {
   const player = game[side];
+
   return (
     <div className='flex min-w-0 items-center gap-2.5 last:flex-row-reverse last:text-right'>
       <span
@@ -46,11 +52,19 @@ export default function GameScorecard({
   const whiteWon = (game.color === 'white') === (game.outcome === 'win');
   const [white, black] =
     game.outcome === 'draw' ? ['½', '½'] : whiteWon ? ['1', '0'] : ['0', '1'];
+
   return (
-    <div role='group' aria-label='Game Details' className='@container'>
+    <div
+      role='group'
+      aria-label='Game Details'
+      className='@container'
+    >
       <div className='px-3.5 lg:px-5'>
         <div className='grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 py-4 @min-[471px]:gap-3 @min-[471px]:py-4.5'>
-          <Player game={game} side='white' />
+          <Player
+            game={game}
+            side='white'
+          />
           <div className='text-lg font-semibold @min-[471px]:text-[23px]'>
             {white}
             <span className='px-1 font-normal text-[#989bad] @min-[471px]:px-2'>
@@ -58,16 +72,19 @@ export default function GameScorecard({
             </span>
             {black}
           </div>
-          <Player game={game} side='black' />
+          <Player
+            game={game}
+            side='black'
+          />
         </div>
         <div
           className={`flex flex-wrap items-center justify-between gap-2 border-t py-3 text-xs text-[#c0c0ce] empty:hidden @min-[471px]:text-[13px] ${!game.opening && !game.moves ? 'min-[541px]:hidden' : ''}`}
         >
           {game.opening && (
             <div className='flex min-w-0 items-center gap-2'>
-              <BookOpen className='size-4 shrink-0 text-secondary' />
+              <BookOpen className='text-secondary size-4 shrink-0' />
               Opening{' '}
-              <strong className='font-medium wrap-anywhere text-foreground'>
+              <strong className='text-foreground font-medium wrap-anywhere'>
                 {game.opening}
               </strong>
             </div>
@@ -81,7 +98,7 @@ export default function GameScorecard({
               )}
               {game.moves && (
                 <>
-                  <MoveRight className='size-4 text-secondary' />
+                  <MoveRight className='text-secondary size-4' />
                   {moveCount(game.moves)}
                 </>
               )}
@@ -113,9 +130,12 @@ export default function GameScorecard({
             <Link
               href={compareUrl(player, opponent, game.mode)}
               aria-label={`Compare ${player} With ${opponent}`}
-              className={`${action} bg-secondary/7 text-[#c8a4ff] hover:bg-secondary/15`}
+              className={`${action} bg-secondary/7 hover:bg-secondary/15 text-[#c8a4ff]`}
             >
-              <ArrowLeftRight aria-hidden className='size-4 shrink-0' />
+              <ArrowLeftRight
+                aria-hidden
+                className='size-4 shrink-0'
+              />
               <span className='hidden wrap-anywhere @min-[541px]:inline'>
                 Compare With {opponent}
               </span>

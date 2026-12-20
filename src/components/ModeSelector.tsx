@@ -43,9 +43,15 @@ export default function ModeSelector(
       : 'size-4 max-[380px]:hidden';
   const games = SELECTOR_MODES.map(mode => {
     if (props.hideAll && mode === 'all') return null;
+
     const Icon = modeIcons[mode];
+
     return (
-      <ToggleGroupItem key={mode} value={mode} className={item}>
+      <ToggleGroupItem
+        key={mode}
+        value={mode}
+        className={item}
+      >
         <Icon className={icon} />
         {mode === 'all' ? 'All' : gameModeLabel(mode)}
       </ToggleGroupItem>
@@ -66,9 +72,12 @@ export default function ModeSelector(
       onValueChange={value => {
         if (props.includePuzzles && value === 'puzzles') {
           props.onValueChange(value);
+
           return;
         }
+
         const mode = SELECTOR_MODES.find(mode => mode === value);
+
         if (mode) props.onValueChange(mode);
       }}
     >
@@ -76,7 +85,10 @@ export default function ModeSelector(
         <>
           <div className={cn(tray, 'flex flex-1 gap-1')}>{games}</div>
           <div className={cn(tray, 'flex')}>
-            <ToggleGroupItem value='puzzles' className={item}>
+            <ToggleGroupItem
+              value='puzzles'
+              className={item}
+            >
               <Puzzle className={icon} />
               Puzzles
             </ToggleGroupItem>

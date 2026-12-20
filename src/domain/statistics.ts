@@ -18,7 +18,8 @@ export function aggregateRecords(stats: RecordsByMode) {
 export function calculatePerformance(stats: RecordsByMode) {
   const records = aggregateRecords(stats);
   const totalGames = records.wins + records.losses + records.draws;
-  const winPercentage = totalGames > 0 ? (records.wins / totalGames) * 100 : null;
+  const winPercentage =
+    totalGames > 0 ? (records.wins / totalGames) * 100 : null;
 
   return { ...records, totalGames, winPercentage };
 }
@@ -28,7 +29,9 @@ export function getHighestCurrentRating(stats: StatsByMode): ModeRating | null {
 
   for (const type of GAME_MODES) {
     const rating = stats[type]?.last.rating;
+
     if (rating == null) continue;
+
     if (bestRating === null || rating > bestRating.rating) {
       bestRating = { type, rating };
     }
@@ -39,13 +42,17 @@ export function getHighestCurrentRating(stats: StatsByMode): ModeRating | null {
 
 export function getHighestPeakRating(stats: StatsByMode) {
   let peak: (ModeRating & { date?: number }) | null = null;
+
   for (const type of GAME_MODES) {
     const best = stats[type]?.best;
+
     if (best?.rating == null || !Number.isFinite(best.rating)) continue;
+
     if (!peak || best.rating > peak.rating) {
       peak = { type, rating: best.rating, date: best.date };
     }
   }
+
   return peak;
 }
 

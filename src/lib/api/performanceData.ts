@@ -2,7 +2,12 @@ import type { OverviewPerformance } from '@/types/api';
 import type { RecentPerformance } from '@/types/domain';
 import { GAME_MODES } from '@/domain/modes';
 import { ARCHIVE_MONTH, hasRatings } from '@/domain/ratingPages';
-import { isCount, isObject, isTimestamp, validRecord } from '@/domain/validation';
+import {
+  isCount,
+  isObject,
+  isTimestamp,
+  validRecord
+} from '@/domain/validation';
 
 // Completed years predate streaks. Only their ratings are returned to clients.
 export function validHistoricalPerformance(
@@ -16,15 +21,19 @@ export function validHistoricalPerformance(
       typeof data.hasOlderArchives !== 'boolean')
   )
     return false;
+
   const periods = data.periods;
+
   return (
     isObject(periods) &&
     ['7', '30', '90', '365'].every(period => {
       const stats = periods[period];
+
       return (
         isObject(stats) &&
         GAME_MODES.every(mode => {
           const entry = stats[mode];
+
           return isObject(entry) && validRecord(entry.record);
         })
       );
@@ -35,12 +44,16 @@ export function validHistoricalPerformance(
 export function validPerformance(data: unknown): data is RecentPerformance {
   if (!validHistoricalPerformance(data) || !('winStreaks' in data))
     return false;
+
   const streaks = data.winStreaks;
+
   return (
     isObject(streaks) &&
     GAME_MODES.every(mode => {
       const streak = streaks[mode];
+
       if (!isObject(streak) || !isCount(streak.current)) return false;
+
       return streak.current === 0
         ? streak.since === null
         : isTimestamp(streak.since);
@@ -50,7 +63,9 @@ export function validPerformance(data: unknown): data is RecentPerformance {
 
 export function parseOverviewPerformance(data: unknown): OverviewPerformance {
   if (!validPerformance(data)) throw new Error('Invalid recent performance');
+
   const saved = 'saved' in data ? data.saved : [];
+
   if (
     !Array.isArray(saved) ||
     !saved.every(
@@ -62,5 +77,6 @@ export function parseOverviewPerformance(data: unknown): OverviewPerformance {
     )
   )
     throw new Error('Invalid saved rating history');
+
   return { ...data, saved };
 }

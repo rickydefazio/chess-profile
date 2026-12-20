@@ -17,6 +17,8 @@ export function defaultPeriod(
   year?: RecordsByMode
 ): TimePeriod {
   if (!year || mode === 'puzzles') return '365';
+
   const records = mode === 'all' ? year : { [mode]: year[mode] };
+
   return calculatePerformance(records).totalGames === 0 ? 'all' : '365';
 }

@@ -7,13 +7,13 @@ export default function Header() {
         <ChessKnight
           aria-hidden='true'
           strokeWidth={1.75}
-          className='size-[1.1em] text-secondary'
+          className='text-secondary size-[1.1em]'
         />
         <span>
           Chess <span className='text-primary'>Profile</span>
         </span>
       </h1>
-      <p className='mt-4 text-balance text-foreground/85'>
+      <p className='text-foreground/85 mt-4 text-balance'>
         Explore any <strong>Chess.com</strong> player’s stats and performance.
       </p>
     </header>

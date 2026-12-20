@@ -68,8 +68,10 @@ export default function RatingChart({
       ? { month: 'short', year: '2-digit' }
       : { month: 'short', day: 'numeric' })
   });
+
   const formatTick = (time: number) => {
     if (time === last.time) return 'Today';
+
     return tick
       .formatToParts(time * 1000)
       .map(({ type, value }) => (type === 'year' ? `'${value}` : value))
@@ -80,14 +82,14 @@ export default function RatingChart({
     <Card
       role='region'
       aria-label='Rating History'
-      className='gap-3 rounded-2xl bg-panel p-3 sm:gap-5 sm:p-6'
+      className='bg-panel gap-3 rounded-2xl p-3 sm:gap-5 sm:p-6'
     >
       <div className='flex flex-wrap items-start justify-between gap-2'>
         <div>
           <h2 className='text-lg font-semibold tracking-tight'>
             Rating History
           </h2>
-          <p className='text-sm text-muted-foreground'>
+          <p className='text-muted-foreground text-sm'>
             {gameModeLabel(mode)} ·{' '}
             {period === '7' ? 'Rating Over Time (UTC)' : 'Daily Rating (UTC)'}
           </p>
@@ -102,7 +104,7 @@ export default function RatingChart({
               {change.toLocaleString('en-US')}{' '}
               {Math.abs(change) === 1 ? 'Point' : 'Points'}
             </div>
-            <p className='text-xs text-muted-foreground'>
+            <p className='text-muted-foreground text-xs'>
               {first.rating.toLocaleString('en-US')} →{' '}
               {last.rating.toLocaleString('en-US')}
             </p>
@@ -119,7 +121,10 @@ export default function RatingChart({
             data={points}
             margin={{ top: 14, right: 12 }}
           >
-            <CartesianGrid vertical={false} stroke='var(--border)' />
+            <CartesianGrid
+              vertical={false}
+              stroke='var(--border)'
+            />
             <XAxis
               dataKey='time'
               type='number'
@@ -168,6 +173,7 @@ export default function RatingChart({
             {markers.map(({ label, point }) => {
               const color =
                 label === 'High' ? 'var(--success)' : 'var(--destructive)';
+
               return (
                 <ReferenceDot
                   key={label}
@@ -196,7 +202,7 @@ export default function RatingChart({
           </AreaChart>
         </ChartContainer>
       ) : (
-        <p className='flex h-48 items-center justify-center text-sm text-muted-foreground sm:h-60'>
+        <p className='text-muted-foreground flex h-48 items-center justify-center text-sm sm:h-60'>
           No Rating Available for This Format.
         </p>
       )}

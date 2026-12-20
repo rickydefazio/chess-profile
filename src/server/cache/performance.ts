@@ -6,6 +6,7 @@ import type { RecentPerformance } from '@/types/domain';
 
 function performanceDocument(username: string, before?: string) {
   const current = database().collection('performance').doc(username);
+
   return before ? current.collection('history').doc(before) : current;
 }
 
@@ -16,7 +17,9 @@ export async function getCachedPerformance(
   const snapshot = await waitForCache(
     performanceDocument(username, before).get()
   );
+
   if (snapshot.get('archiveVersion') !== ARCHIVE_VERSION) return null;
+
   return snapshot.data();
 }
 
@@ -29,8 +32,10 @@ export async function getCachedRatingPages(username: string) {
       .select('ratings')
       .get()
   );
+
   return snapshot.docs.flatMap(doc => {
     const ratings: unknown = doc.get('ratings');
+
     return hasRatings(ratings) ? [{ before: doc.id, ratings }] : [];
   });
 }

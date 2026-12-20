@@ -29,7 +29,10 @@ function ResultsSkeleton({ forecast = false }: { forecast?: boolean }) {
       <div className={metrics}>
         {['left', 'center', 'right'].map(position =>
           forecast && position === 'center' ? (
-            <Skeleton key={position} className='h-3 w-20 self-center' />
+            <Skeleton
+              key={position}
+              className='h-3 w-20 self-center'
+            />
           ) : (
             <div
               key={position}
@@ -60,7 +63,7 @@ function Metric({
   points?: boolean;
 }) {
   return (
-    <div className='min-w-0 text-center first:text-left first:[&>strong]:text-primary last:text-right last:[&>strong]:text-info'>
+    <div className='first:[&>strong]:text-primary last:[&>strong]:text-info min-w-0 text-center first:text-left last:text-right'>
       <strong className={'block ' + figure}>
         {points ? (
           <>
@@ -80,15 +83,16 @@ export function Forecast({ first, second, mode }: Match) {
   const [explain, setExplain] = useState(false);
   const points = calculateMatchForecast(first.rating, second.rating);
   const label = gameModeLabel(mode);
+
   return (
     <section className={panel}>
       <div className={header}>
         <h2>
-          <Sparkles className='hidden size-4 text-secondary min-[360px]:block' />
+          <Sparkles className='text-secondary hidden size-4 min-[360px]:block' />
           Match Forecast
         </h2>
         <button
-          className='flex min-h-11 items-center gap-1 hover:text-foreground'
+          className='hover:text-foreground flex min-h-11 items-center gap-1'
           aria-expanded={explain}
           aria-label='How the 10-Game Forecast Works'
           onClick={() => setExplain(!explain)}
@@ -99,23 +103,35 @@ export function Forecast({ first, second, mode }: Match) {
       {points ? (
         <>
           <div className={metrics}>
-            <Metric value={points[0]} label={first.name} points />
+            <Metric
+              value={points[0]}
+              label={first.name}
+              points
+            />
             <span className='self-center text-center text-[11px] sm:text-xs'>
               Expected Score
               <span className='sr-only'> over 10 {label} games</span>
             </span>
-            <Metric value={points[1]} label={second.name} points />
+            <Metric
+              value={points[1]}
+              label={second.name}
+              points
+            />
           </div>
-          <div aria-hidden className='mt-3.5 flex h-2.5 gap-0.75'>
+          <div
+            aria-hidden
+            className='mt-3.5 flex h-2.5 gap-0.75'
+          >
             {Array.from({ length: 10 }, (_, index) => {
               const width = Math.max(0, Math.min(1, points[0] - index)) * 100;
+
               return (
                 <div
                   key={index}
-                  className='flex-1 overflow-hidden rounded-xs bg-info'
+                  className='bg-info flex-1 overflow-hidden rounded-xs'
                 >
                   <div
-                    className='h-full bg-primary'
+                    className='bg-primary h-full'
                     style={{ width: width + '%' }}
                   />
                 </div>
@@ -126,7 +142,10 @@ export function Forecast({ first, second, mode }: Match) {
       ) : first.loading || second.loading ? (
         <ResultsSkeleton forecast />
       ) : (
-        <p role='status' className={message}>
+        <p
+          role='status'
+          className={message}
+        >
           Both players need a current {label} rating for an estimate. Try
           another format.
         </p>
@@ -159,19 +178,20 @@ export default function HeadToHeadResults({
   const periodSelect = useRef<HTMLSelectElement>(null);
   const [, label] = COMPARE_PERIODS.find(([value]) => value === period)!;
   const { counts, meetings } = headToHead(games ?? [], second.name, mode);
+
   return (
     <>
       <div className='grid items-start gap-3 min-[736px]:grid-cols-2 sm:gap-4'>
         <section className={panel}>
           <div className={header}>
             <h2>
-              <Swords className='hidden size-4 text-secondary min-[360px]:block' />
+              <Swords className='text-secondary hidden size-4 min-[360px]:block' />
               Head-to-Head
             </h2>
             <label className='relative'>
               <select
                 ref={periodSelect}
-                className='min-h-11 cursor-pointer appearance-none bg-transparent pr-5 font-medium hover:text-foreground'
+                className='hover:text-foreground min-h-11 cursor-pointer appearance-none bg-transparent pr-5 font-medium'
                 aria-label='Head-to-Head Period'
                 value={period}
                 onChange={e =>
@@ -179,7 +199,10 @@ export default function HeadToHeadResults({
                 }
               >
                 {COMPARE_PERIODS.map(([value, text]) => (
-                  <option key={value} value={value}>
+                  <option
+                    key={value}
+                    value={value}
+                  >
                     {text}
                   </option>
                 ))}
@@ -188,7 +211,10 @@ export default function HeadToHeadResults({
             </label>
           </div>
           {error ? (
-            <ArchiveError error={error} retry={archive.retry} />
+            <ArchiveError
+              error={error}
+              retry={archive.retry}
+            />
           ) : !games ? (
             <ResultsSkeleton />
           ) : !meetings.length ? (
@@ -200,32 +226,45 @@ export default function HeadToHeadResults({
               {period !== '1y' && (
                 <button
                   type='button'
-                  className='inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-primary hover:underline'
+                  className='text-primary inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold hover:underline'
                   onClick={() => {
                     setPeriod('1y');
                     periodSelect.current?.focus({ preventScroll: true });
                   }}
                 >
-                  Check Last Year <ArrowRight aria-hidden size={15} />
+                  Check Last Year{' '}
+                  <ArrowRight
+                    aria-hidden
+                    size={15}
+                  />
                 </button>
               )}
             </div>
           ) : (
             <>
               <div className={metrics}>
-                <Metric value={counts.win} label={first.name + ' Wins'} />
+                <Metric
+                  value={counts.win}
+                  label={first.name + ' Wins'}
+                />
                 <Metric
                   value={counts.draw}
                   label={counts.draw === 1 ? 'Draw' : 'Draws'}
                 />
-                <Metric value={counts.loss} label={second.name + ' Wins'} />
+                <Metric
+                  value={counts.loss}
+                  label={second.name + ' Wins'}
+                />
               </div>
               <div
                 aria-hidden
                 className='mt-3.5 flex h-2.5 gap-0.75 overflow-hidden rounded-full'
               >
                 {counts.win > 0 && (
-                  <span className='bg-primary' style={{ flex: counts.win }} />
+                  <span
+                    className='bg-primary'
+                    style={{ flex: counts.win }}
+                  />
                 )}
                 {counts.draw > 0 && (
                   <span
@@ -234,15 +273,27 @@ export default function HeadToHeadResults({
                   />
                 )}
                 {counts.loss > 0 && (
-                  <span className='bg-info' style={{ flex: counts.loss }} />
+                  <span
+                    className='bg-info'
+                    style={{ flex: counts.loss }}
+                  />
                 )}
               </div>
             </>
           )}
         </section>
-        <Forecast first={first} second={second} mode={mode} />
+        <Forecast
+          first={first}
+          second={second}
+          mode={mode}
+        />
       </div>
-      {meetings.length > 0 && <Meetings key={period} games={meetings} />}
+      {meetings.length > 0 && (
+        <Meetings
+          key={period}
+          games={meetings}
+        />
+      )}
     </>
   );
 }

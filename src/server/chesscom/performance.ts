@@ -28,9 +28,11 @@ export default async function fetchArchivePerformance(
       error.code === 'RATE_LIMITED'
     )
       throw error;
+
     // The index is an optimization. If it fails, check every month directly.
     return undefined;
   });
+
   if (index === null)
     throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
 
@@ -38,19 +40,24 @@ export default async function fetchArchivePerformance(
   const cutoff = firstMonth.toFormat('yyyy-MM');
   const hasOlderArchives =
     !before && index ? [...index].some(month => month < cutoff) : undefined;
+
   if (hasOlderArchives !== false) onOlderArchives?.();
 
   // The index can lag the first game of the current UTC month.
   const current = now.toFormat('yyyy-MM');
   let provisional = false;
+
   for (
     let month = end.minus({ months: 1 });
     month >= firstMonth;
     month = month.minus({ months: 1 })
   ) {
     const key = month.toFormat('yyyy-MM');
+
     if (index && key !== current && !index.has(key)) continue;
+
     let archive;
+
     try {
       archive = await monthlyArchive(username, key, { index, recoverMissing });
     } catch (error) {
@@ -62,16 +69,21 @@ export default async function fetchArchivePerformance(
         !(error instanceof EmptyListedArchiveError)
       )
         throw error;
+
       provisional = true;
       continue;
     }
+
     if (!archive)
       throw new UpstreamError('PLAYER_NOT_FOUND', 'Player not found');
+
     summary.add(archive.games);
   }
 
   const result = summary.finish();
+
   if (provisional) return { ...result, provisional: true };
+
   return hasOlderArchives === undefined
     ? result
     : { ...result, hasOlderArchives };

@@ -1,5 +1,5 @@
-import { Check, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Check, Link2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function CopyLinkButton({ href }: { href: string }) {
@@ -7,7 +7,9 @@ export default function CopyLinkButton({ href }: { href: string }) {
 
   useEffect(() => {
     if (status === 'idle') return;
+
     const timeout = setTimeout(() => setStatus('idle'), 3000);
+
     return () => clearTimeout(timeout);
   }, [status]);
 
@@ -27,7 +29,7 @@ export default function CopyLinkButton({ href }: { href: string }) {
       <Button
         type='button'
         variant='outline'
-        className='h-10 min-w-28 rounded-xl bg-transparent hover:bg-muted hover:text-foreground'
+        className='hover:bg-muted hover:text-foreground h-10 min-w-28 rounded-xl bg-transparent'
         onClick={copyLink}
       >
         {status === 'copied' ? <Check /> : <Link2 />}
@@ -35,7 +37,9 @@ export default function CopyLinkButton({ href }: { href: string }) {
       </Button>
       <span
         role='status'
-        className={status === 'error' ? 'w-full text-sm text-accent' : 'sr-only'}
+        className={
+          status === 'error' ? 'text-accent w-full text-sm' : 'sr-only'
+        }
       >
         {status === 'copied' && 'Link copied to clipboard.'}
         {status === 'error' &&

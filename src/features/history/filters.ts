@@ -27,11 +27,16 @@ export function selectGames(
   const daily = new Map<number, HistoryGame[]>();
   const month = games.filter(game => {
     if (mode !== 'all' && game.mode !== mode) return false;
+
     if (color !== 'all' && game.color !== color) return false;
+
     if (!game[opponentColor(game)].username.toLowerCase().includes(search))
       return false;
+
     if (!daily.has(game.day)) daily.set(game.day, []);
+
     daily.get(game.day)!.push(game);
+
     return true;
   });
   const period = day ? (daily.get(day) ?? []) : month;
@@ -40,6 +45,7 @@ export function selectGames(
   );
   const size = 6;
   const start = page * size;
+
   return {
     daily,
     period,

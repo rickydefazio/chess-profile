@@ -25,6 +25,7 @@ export function Arrows({
 }) {
   const style =
     'grid size-8.5 place-items-center rounded-lg enabled:hover:bg-white/5 disabled:opacity-30';
+
   return (
     <>
       <button
@@ -51,6 +52,7 @@ const singularLabels = { win: 'Win', draw: 'Draw', loss: 'Loss' };
 
 function RecordBar({ games }: { games: HistoryGame[] }) {
   const stats = breakdown(games);
+
   return (
     <>
       <div
@@ -110,10 +112,11 @@ export default function ActivityCalendar({
   const title = month.toFormat('LLLL yyyy');
   const monthTitle = useRef<HTMLSpanElement>(null);
   const isPast = month < current;
+
   return (
     <section
       aria-label='Activity and Results'
-      className={`rounded-2xl border bg-panel px-3 lg:px-3.5 ${status === 'error' && !open ? 'max-md:hidden' : ''}`}
+      className={`bg-panel rounded-2xl border px-3 lg:px-3.5 ${status === 'error' && !open ? 'max-md:hidden' : ''}`}
     >
       <div
         id='dates'
@@ -131,7 +134,11 @@ export default function ActivityCalendar({
               isPast ? () => changeMonth(month.plus({ months: 1 })) : undefined
             }
           />
-          <span ref={monthTitle} tabIndex={-1} aria-live='polite'>
+          <span
+            ref={monthTitle}
+            tabIndex={-1}
+            aria-live='polite'
+          >
             {title}
           </span>
         </div>
@@ -150,6 +157,7 @@ export default function ActivityCalendar({
               i === 0
                 ? { gridColumnStart: (month.weekday % 7) + 1 }
                 : undefined;
+
             if (status === 'loading')
               return (
                 <Skeleton
@@ -158,21 +166,24 @@ export default function ActivityCalendar({
                   className='aspect-square rounded-[7px]'
                 />
               );
+
             if (status === 'error')
               return (
                 <span
                   key={n}
                   style={style}
-                  className='grid aspect-square place-items-center text-[13px] text-muted-foreground'
+                  className='text-muted-foreground grid aspect-square place-items-center text-[13px]'
                 >
                   {n}
                 </span>
               );
+
             const count = daily.get(n)?.length ?? 0;
             const label =
               month.set({ day: n }).toFormat('LLLL d, yyyy') +
               ' · ' +
               gameCount(count);
+
             return (
               <button
                 key={n}
@@ -182,7 +193,7 @@ export default function ActivityCalendar({
                 aria-pressed={day === n}
                 disabled={!count && day !== n}
                 onClick={() => selectDay(day === n ? null : n)}
-                className={`grid aspect-square place-items-center rounded-[7px] text-[13px] font-medium enabled:hover:ring-2 enabled:hover:ring-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:ring aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel focus-visible:outline-offset-2 ${levels[Math.min(4, Math.ceil(count / 2))]}`}
+                className={`enabled:hover:ring-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:ring-primary aria-pressed:ring-offset-panel grid aspect-square place-items-center rounded-[7px] text-[13px] font-medium focus-visible:outline-offset-2 enabled:hover:ring-2 aria-pressed:ring aria-pressed:ring-offset-2 ${levels[Math.min(4, Math.ceil(count / 2))]}`}
               >
                 {n}
               </button>
@@ -193,13 +204,16 @@ export default function ActivityCalendar({
           <div className='flex items-center gap-1.5 text-xs text-[#c0c0ce] @max-[256px]:gap-1'>
             Fewer
             {levels.slice(1).map(level => (
-              <span key={level} className={`size-3 rounded-[3px] ${level}`} />
+              <span
+                key={level}
+                className={`size-3 rounded-[3px] ${level}`}
+              />
             ))}
             More
           </div>
           {isPast && (
             <button
-              className='ml-auto h-8 rounded-lg bg-primary/10 px-3 text-[13px] font-medium whitespace-nowrap text-primary hover:bg-primary/20 @max-[256px]:px-2 @max-[256px]:text-xs'
+              className='bg-primary/10 text-primary hover:bg-primary/20 ml-auto h-8 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap @max-[256px]:px-2 @max-[256px]:text-xs'
               title='This Month'
               onClick={() => {
                 changeMonth(current);
@@ -237,7 +251,7 @@ export default function ActivityCalendar({
           className='py-3 text-[13px] text-[#c0c0ce] md:py-4'
         >
           <div className='flex flex-wrap items-center justify-between gap-1'>
-            <strong className='font-semibold text-foreground'>
+            <strong className='text-foreground font-semibold'>
               {month.monthLong} {day}
             </strong>
             <span>

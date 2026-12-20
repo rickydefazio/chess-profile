@@ -1,8 +1,4 @@
-import type {
-  OverviewMode,
-  RecentPeriod,
-  TimePeriod
-} from '@/types/domain';
+import type { OverviewMode, RecentPeriod, TimePeriod } from '@/types/domain';
 import normalizeUsername from '@/domain/username';
 import { parseGameMode, isGameMode, gameModeSlug } from '@/domain/modes';
 
@@ -24,6 +20,7 @@ export function overviewSelection(query: Record<string, unknown>): {
     mode === 'puzzles'
       ? 'all'
       : (RECENT_PERIODS.find(value => value === rawPeriod) ?? 'all');
+
   return { username, mode, period };
 }
 
@@ -33,11 +30,16 @@ export function overviewUrl(
   period: TimePeriod = 'all'
 ) {
   const name = normalizeUsername(username);
+
   if (!name) return '/';
+
   const params = new URLSearchParams({ username: name });
+
   // A username alone requests automatic filters. Keep explicit All + All Time distinct.
   if (mode && (mode !== 'all' || period === 'all'))
     params.set('mode', isGameMode(mode) ? gameModeSlug(mode) : mode);
+
   if (mode !== 'puzzles' && period !== 'all') params.set('period', period);
+
   return '/?' + params;
 }

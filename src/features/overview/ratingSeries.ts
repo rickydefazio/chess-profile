@@ -26,10 +26,13 @@ export function ratingMarkers(points: RatingPoint[]) {
   const first = points[0];
   let high = first;
   let low = first;
+
   for (const point of points) {
     if (point.rating > high.rating) high = point;
+
     if (point.rating < low.rating) low = point;
   }
+
   return high === low
     ? []
     : [
@@ -63,6 +66,7 @@ export function ratingSeries(
           i === intervals ? last.time : first.time + (span * i) / intervals
         )
       : [];
+
   return {
     points,
     first,

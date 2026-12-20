@@ -19,14 +19,18 @@ export default function Navigation() {
   const { pathname, query } = useRouter();
   const username =
     typeof query.username === 'string' ? query.username : undefined;
+
   const destination = (path: string) => {
     if (path === '/compare')
-      return compareUrl(pathname === '/compare' ? '' : parsePlayerInput(username));
+      return compareUrl(
+        pathname === '/compare' ? '' : parsePlayerInput(username)
+      );
+
     return username ? { pathname: path, query: { username } } : path;
   };
 
   return (
-    <header className='border-b border-border bg-navigation/80'>
+    <header className='border-border bg-navigation/80 border-b'>
       <nav
         aria-label='Primary'
         className='mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-3 min-[360px]:px-4 sm:h-18 sm:px-6'
@@ -34,10 +38,13 @@ export default function Navigation() {
         <Link
           href='/'
           aria-label='Chess Profile Home'
-          className='flex shrink-0 items-center gap-3 rounded-xl text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring'
+          className='focus-visible:outline-ring flex shrink-0 items-center gap-3 rounded-xl text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4'
         >
-          <span className='grid size-9 place-items-center rounded-xl bg-linear-to-br from-primary to-secondary text-navigation sm:size-10'>
-            <ChessKnight aria-hidden='true' className='size-6 sm:size-7' />
+          <span className='from-primary to-secondary text-navigation grid size-9 place-items-center rounded-xl bg-linear-to-br sm:size-10'>
+            <ChessKnight
+              aria-hidden='true'
+              className='size-6 sm:size-7'
+            />
           </span>
           <span className='hidden sm:inline'>
             Chess <span className='text-primary'>Profile</span>
@@ -50,7 +57,7 @@ export default function Navigation() {
               <Link
                 href={destination(href)}
                 aria-current={pathname === href ? 'page' : undefined}
-                className='relative flex h-full items-center justify-center gap-2 px-1.5 text-sm font-medium text-foreground/75 transition-colors after:absolute after:inset-x-1 after:bottom-0 after:h-[3px] after:rounded-t-full hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring aria-[current=page]:bg-linear-to-t aria-[current=page]:from-primary/10 aria-[current=page]:to-transparent aria-[current=page]:text-primary aria-[current=page]:after:bg-primary min-[360px]:px-2 min-[480px]:px-3 sm:px-4'
+                className='text-foreground/75 hover:bg-foreground/5 hover:text-foreground focus-visible:outline-ring aria-[current=page]:from-primary/10 aria-[current=page]:text-primary aria-[current=page]:after:bg-primary relative flex h-full items-center justify-center gap-2 px-1.5 text-sm font-medium transition-colors after:absolute after:inset-x-1 after:bottom-0 after:h-[3px] after:rounded-t-full focus-visible:outline-2 focus-visible:-outline-offset-4 aria-[current=page]:bg-linear-to-t aria-[current=page]:to-transparent min-[360px]:px-2 min-[480px]:px-3 sm:px-4'
               >
                 <Icon
                   aria-hidden='true'

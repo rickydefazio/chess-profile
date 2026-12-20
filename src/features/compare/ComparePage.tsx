@@ -3,7 +3,9 @@ import { compareUrl } from '@/lib/compareUrl';
 import ModeSelector from '@/components/ModeSelector';
 import Matchup from '@/features/compare/components/Matchup';
 import { createArchiveLoader } from '@/features/compare/hooks/useCompareArchive';
-import useCompareProfile, { createProfileLoader } from '@/features/compare/hooks/useCompareProfile';
+import useCompareProfile, {
+  createProfileLoader
+} from '@/features/compare/hooks/useCompareProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
 import { parseCompareSelection, type Selection } from './routing';
 import { pageTitle } from '@/lib/pageTitle';
@@ -13,15 +15,20 @@ import { useEffect, useRef, useState } from 'react';
 
 export default function Compare() {
   const username = useRouteUsername();
+
   if (username === null)
     return (
       <>
         <Head>
           <title>{pageTitle('Compare')}</title>
         </Head>
-        <main className='flex-1' aria-busy='true' />
+        <main
+          className='flex-1'
+          aria-busy='true'
+        />
       </>
     );
+
   return <Comparison />;
 }
 
@@ -44,7 +51,9 @@ function Comparison() {
     function fresh(url: string, { shallow }: { shallow: boolean }) {
       if (!shallow && url === compareUrl()) setReset(n => n + 1);
     }
+
     events.on('routeChangeComplete', fresh);
+
     return () => events.off('routeChangeComplete', fresh);
   }, [events]);
 
@@ -60,11 +69,13 @@ function Comparison() {
         .getElementById('change-' + focus.current)
         ?.focus({ preventScroll: true });
     }
+
     focus.current = '';
   }, [username, opponent]);
 
   function navigate(players: Selection) {
     const url = compareUrl(players.username, players.opponent, players.mode);
+
     if (url !== router.asPath) void router.push(url, undefined, options);
   }
 
@@ -81,7 +92,7 @@ function Comparison() {
       <Head>
         <title>{pageTitle('Compare', subject)}</title>
       </Head>
-      <main className='mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-3 py-4 text-sm tabular-nums min-[360px]:px-4 sm:gap-4 sm:px-6 sm:py-6 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-foreground sm:[&_h2]:text-[17px] [&_:is(button,select):focus-visible]:outline-2 [&_:is(button,select):focus-visible]:outline-ring'>
+      <main className='[&_h2]:text-foreground [&_:is(button,select):focus-visible]:outline-ring mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3 px-3 py-4 text-sm tabular-nums min-[360px]:px-4 sm:gap-4 sm:px-6 sm:py-6 [&_:is(button,select):focus-visible]:outline-2 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:tracking-tight sm:[&_h2]:text-[17px]'>
         <div className='flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
           <h1 className='text-[21px] font-bold tracking-tight sm:text-[25px]'>
             Compare Players
@@ -105,14 +116,17 @@ function Comparison() {
           lookup={lookup}
           confirm={(players, side) => {
             const player = side === 'username' ? first : second;
+
             if (current[side] === players[side] && player.error) player.retry();
+
             if (current[side] !== players[side]) focus.current = side;
+
             navigate(players);
           }}
         />
         {(username || opponent) && (
           <button
-            className='min-h-11 self-end text-xs font-semibold text-primary hover:underline sm:text-[13px]'
+            className='text-primary min-h-11 self-end text-xs font-semibold hover:underline sm:text-[13px]'
             onClick={() => void router.push(compareUrl(), undefined, options)}
           >
             New Comparison

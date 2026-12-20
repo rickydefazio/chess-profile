@@ -6,15 +6,19 @@ import type { GameMode, HistoryGame } from '@/types/domain';
 export function dailyStreak(games: HistoryGame[]) {
   let wins = 0;
   let longest = 0;
+
   for (const game of games) {
     wins = game.outcome === 'win' ? wins + 1 : 0;
     longest = Math.max(longest, wins);
   }
+
   if (longest >= 3) return { outcome: 'win', count: longest } as const;
 
   // Only show a loss streak if it was active at the end of the day.
   let losses = 0;
+
   while (games[losses]?.outcome === 'loss') losses++;
+
   return losses >= 3 ? ({ outcome: 'loss', count: losses } as const) : null;
 }
 
@@ -24,6 +28,7 @@ export function gameCount(n: number) {
 
 export const outcomes = ['win', 'draw', 'loss'] as const;
 export const labels = { win: 'Wins', draw: 'Draws', loss: 'Losses' };
+
 export function breakdown(games: HistoryGame[]) {
   return outcomes.map(outcome => {
     const count = games.filter(game => game.outcome === outcome).length;
@@ -32,6 +37,7 @@ export function breakdown(games: HistoryGame[]) {
           maximumFractionDigits: 1
         }) + '%'
       : '—';
+
     return { outcome, count, rate };
   });
 }
@@ -40,24 +46,32 @@ type Frequency = { name: string; count: number };
 
 function mostCommon(names: (string | undefined)[]) {
   const counts = new Map<string, Frequency>();
+
   for (const value of names) {
     const name = value?.trim();
+
     if (!name) continue;
+
     const key = name.toLowerCase();
     const entry = counts.get(key);
+
     if (entry) entry.count++;
     else counts.set(key, { name, count: 1 });
   }
+
   // Archive order is newest first, so ties favor the most recent game.
   let top: Frequency | undefined;
+
   for (const entry of counts.values()) {
     if (!top || entry.count > top.count) top = entry;
   }
+
   return top;
 }
 
 function playerRating(game: HistoryGame) {
   const rating = game[game.color].rating;
+
   return Number.isFinite(rating) ? rating : undefined;
 }
 
@@ -65,7 +79,9 @@ function playerRating(game: HistoryGame) {
 function latestRating(games: HistoryGame[], mode: GameMode) {
   for (const game of games) {
     if (game.mode !== mode) continue;
+
     const rating = playerRating(game);
+
     if (rating !== undefined) return rating;
   }
 }
@@ -73,16 +89,23 @@ function latestRating(games: HistoryGame[], mode: GameMode) {
 export function needsPriorMonth(games: HistoryGame[], day: number | null) {
   // The full month always needs the previous month when any format has a rating.
   if (day === null) return games.some(game => playerRating(game) !== undefined);
+
   const modes = new Set<GameMode>();
+
   for (const game of games) {
-    if (game.day === day && playerRating(game) !== undefined) modes.add(game.mode);
+    if (game.day === day && playerRating(game) !== undefined)
+      modes.add(game.mode);
   }
+
   for (const mode of modes) {
     const earlier = games.some(
-      game => game.day < day && game.mode === mode && playerRating(game) !== undefined
+      game =>
+        game.day < day && game.mode === mode && playerRating(game) !== undefined
     );
+
     if (!earlier) return true;
   }
+
   return false;
 }
 
@@ -97,12 +120,17 @@ export function monthlySummary(
     // in the month and then the previous month. For the month, it is only
     // the previous month. A format missing from that baseline stays blank.
     const end = latestRating(games, mode);
+
     if (end === undefined) return { mode, change: null, pending: false };
+
     const start = baseline ? latestRating(baseline.games, mode) : undefined;
+
     if (start === undefined)
       return { mode, change: null, pending: baseline?.pending ?? false };
+
     return { mode, change: end - start, pending: false };
   });
+
   return {
     ratings,
     opponent: mostCommon(games.map(game => game[opponentColor(game)].username)),

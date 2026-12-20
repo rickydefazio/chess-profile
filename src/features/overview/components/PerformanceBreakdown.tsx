@@ -5,11 +5,13 @@ interface PerformanceBreakdownProps {
   summary: ReturnType<typeof calculatePerformance> | null;
 }
 
-export default function PerformanceBreakdown({ summary }: PerformanceBreakdownProps) {
+export default function PerformanceBreakdown({
+  summary
+}: PerformanceBreakdownProps) {
   return (
     <section
       aria-label='Performance'
-      className='rounded-2xl border bg-panel p-3 shadow-sm sm:p-6'
+      className='bg-panel rounded-2xl border p-3 shadow-sm sm:p-6'
     >
       <h2 className='text-lg font-semibold tracking-tight'>Performance</h2>
       {!summary ? (
@@ -29,7 +31,7 @@ export default function PerformanceBreakdown({ summary }: PerformanceBreakdownPr
           </div>
         </>
       ) : summary.totalGames === 0 ? (
-        <p className='mt-3 text-sm text-muted-foreground'>
+        <p className='text-muted-foreground mt-3 text-sm'>
           No games for this format and time period.
         </p>
       ) : (
@@ -50,14 +52,19 @@ function Breakdown({
     { label: 'Draws', value: draws, color: 'bg-muted-foreground' },
     { label: 'Losses', value: losses, color: 'bg-destructive' }
   ];
+
   return (
     <>
       <div
         aria-hidden='true'
-        className='my-2 flex h-3 sm:my-4 overflow-hidden rounded-full sm:h-4'
+        className='my-2 flex h-3 overflow-hidden rounded-full sm:my-4 sm:h-4'
       >
         {outcomes.map(({ label, value, color }) => (
-          <span key={label} className={color} style={{ flex: value }} />
+          <span
+            key={label}
+            className={color}
+            style={{ flex: value }}
+          />
         ))}
       </div>
       <dl className='grid grid-cols-3 divide-x'>
@@ -70,10 +77,10 @@ function Breakdown({
               <span className={`size-2 rounded-full ${color}`} />
               {label}
             </dt>
-            <dd className='max-w-full text-lg font-bold tabular-nums wrap-anywhere sm:text-2xl'>
+            <dd className='max-w-full text-lg font-bold wrap-anywhere tabular-nums sm:text-2xl'>
               {value.toLocaleString('en-US')}
             </dd>
-            <dd className='text-sm text-muted-foreground tabular-nums'>
+            <dd className='text-muted-foreground text-sm tabular-nums'>
               {((value / totalGames) * 100).toFixed(1)}%
             </dd>
           </div>

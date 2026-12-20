@@ -9,16 +9,26 @@ import Head from 'next/head';
 
 export default function Home() {
   const username = useRouteUsername();
+
   if (username === null)
     return (
       <>
         <Head>
           <title>{pageTitle()}</title>
         </Head>
-        <main className='flex-1' aria-busy='true' />
+        <main
+          className='flex-1'
+          aria-busy='true'
+        />
       </>
     );
-  return <Overview key={username} username={username} />;
+
+  return (
+    <Overview
+      key={username}
+      username={username}
+    />
+  );
 }
 
 function Overview({ username }: { username: string }) {
@@ -62,7 +72,7 @@ function Overview({ username }: { username: string }) {
             <>
               <div
                 aria-hidden='true'
-                className='pointer-events-none absolute top-1/2 -z-10 h-[min(28rem,75vh)] w-full max-w-3xl -translate-y-1/2 bg-radial from-secondary/20 to-transparent to-70%'
+                className='from-secondary/20 pointer-events-none absolute top-1/2 -z-10 h-[min(28rem,75vh)] w-full max-w-3xl -translate-y-1/2 bg-radial to-transparent to-70%'
               />
               <Header />
             </>

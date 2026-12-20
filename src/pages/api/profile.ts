@@ -11,7 +11,9 @@ async function handler(
   res: NextApiResponse<ProfileResponse | ApiError>
 ) {
   const username = readUsername(req, res);
+
   if (!username) return;
+
   res.setHeader('Cache-Control', 'no-store');
 
   try {

@@ -20,11 +20,17 @@ test('only all-time series include saved pages, oldest first, without mutating t
   };
   const original = structuredClone(recent);
   assert.deepEqual(ratingHistory(recent, 'chess_blitz', 'all'), [
-    point(1, 1201), point(2, 1202), point(3, 1203)
+    point(1, 1201),
+    point(2, 1202),
+    point(3, 1203)
   ]);
+
   for (const period of ['7', '30', '90', '365']) {
-    assert.deepEqual(ratingHistory(recent, 'chess_blitz', period), [point(3, 1203)]);
+    assert.deepEqual(ratingHistory(recent, 'chess_blitz', period), [
+      point(3, 1203)
+    ]);
   }
+
   const series = ratingSeries(recent, 'chess_blitz', 'all', 1190);
   assert.equal(series.change, -11);
   assert.deepEqual(series.ticks, [DAY, 2 * DAY, 3 * DAY, 4 * DAY]);
@@ -32,7 +38,9 @@ test('only all-time series include saved pages, oldest first, without mutating t
 });
 
 test('markers keep the first tied extremes and omit flat or empty series', () => {
-  const points = [1300, 1100, 1400, 1100, 1400].map((value, i) => point(i, value));
+  const points = [1300, 1100, 1400, 1100, 1400].map((value, i) =>
+    point(i, value)
+  );
   assert.deepEqual(ratingMarkers(points), [
     { label: 'High', point: points[2] },
     { label: 'Low', point: points[1] }

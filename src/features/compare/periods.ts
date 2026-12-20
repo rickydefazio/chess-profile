@@ -11,6 +11,7 @@ const periodKey = 'chess-profile:compare-period';
 export function readComparePeriod(): Period {
   try {
     const saved = window.sessionStorage.getItem(periodKey);
+
     return (
       COMPARE_PERIODS.find(([value]) => String(value) === saved)?.[0] ?? 90
     );

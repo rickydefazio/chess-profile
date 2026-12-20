@@ -18,11 +18,13 @@ async function handler(
   res: NextApiResponse<PerformanceResponse | ApiError>
 ) {
   const username = readUsername(req, res);
+
   if (!username) return;
 
   const { before, since } = req.query;
   const now = DateTime.utc();
   const cutoff = now.minus({ days: 365 }).toFormat('yyyy-MM');
+
   if (
     (before !== undefined && !isArchiveMonth(before, cutoff)) ||
     (since !== undefined &&
@@ -33,6 +35,7 @@ async function handler(
 
   // Overview can request saved pages before the profile supplies a join month.
   const includeSaved = !before && !since && req.query.saved === '1';
+
   try {
     const result = await getPerformance(username, {
       before,
@@ -41,14 +44,18 @@ async function handler(
       includeSaved,
       recoverMissing: req.query.recover === '1'
     });
+
     if (result.ratings) {
       res.setHeader(
         'Cache-Control',
         result.provisional ? 'no-store' : 'private, max-age=31536000, immutable'
       );
+
       return res.status(200).json(result.ratings);
     }
+
     const { summary, complete } = result;
+
     if (complete !== undefined) {
       const maxAge = Math.max(
         0,
@@ -57,6 +64,7 @@ async function handler(
       const cacheControl = `private, max-age=${maxAge}`;
       res.setHeader('Cache-Control', complete ? cacheControl : 'no-store');
     }
+
     res.status(200).json(summary);
   } catch (error) {
     sendUpstreamError(res, error);

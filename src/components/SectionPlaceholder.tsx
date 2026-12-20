@@ -21,7 +21,7 @@ export default function SectionPlaceholder({
           <CardTitle className='text-3xl font-bold'>
             <h1>{title}</h1>
           </CardTitle>
-          <CardDescription className='text-base text-foreground/80'>
+          <CardDescription className='text-foreground/80 text-base'>
             {description}
           </CardDescription>
         </Card>

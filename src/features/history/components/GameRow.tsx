@@ -1,5 +1,9 @@
 import GameScorecard from '@/components/GameScorecard';
-import { formatTimeControl, outcomeColors, sideColors } from '@/components/gamePresentation';
+import {
+  formatTimeControl,
+  outcomeColors,
+  sideColors
+} from '@/components/gamePresentation';
 import { opponentColor } from '@/domain/games';
 import { gameModeLabel } from '@/domain/modes';
 import type { HistoryGame } from '@/types/domain';
@@ -24,14 +28,17 @@ const rowLayout =
 export function GameRowsSkeleton() {
   return (
     <div aria-hidden='true'>
-      <div className='flex h-8.5 items-center justify-between border-y border-white/5 bg-background px-3 lg:px-4'>
+      <div className='bg-background flex h-8.5 items-center justify-between border-y border-white/5 px-3 lg:px-4'>
         <Skeleton className='h-3 w-20' />
         <Skeleton className='h-3 w-24' />
       </div>
       <div className='divide-y'>
         {['w-3/4', 'w-1/2', 'w-2/3', 'w-4/5', 'w-3/5', 'w-1/2'].map(
           (width, i) => (
-            <div key={i} className={rowLayout}>
+            <div
+              key={i}
+              className={rowLayout}
+            >
               <div className='flex items-center gap-2 lg:gap-2.5'>
                 <Skeleton className='hidden size-8.5 rounded-[10px] min-[541px]:block' />
                 <div className='flex-1 space-y-2'>
@@ -70,6 +77,7 @@ export default function GameRow({
   const Icon = modeIcons[game.mode];
   const secondary = 'mt-px text-xs font-normal text-[#c0c0ce]';
   const ratingBadge = `inline-flex min-w-11 items-center justify-center rounded-md border px-1.5 py-0.5 text-xs font-semibold tracking-tight whitespace-nowrap text-foreground min-[541px]:min-w-12.5 min-[541px]:px-2 min-[541px]:text-[13px] ${ratingTones[game.outcome]}`;
+
   return (
     <div
       className={
@@ -80,7 +88,7 @@ export default function GameRow({
         aria-expanded={expanded}
         onClick={toggle}
         className={
-          rowLayout + ' hover:bg-white/5 aria-expanded:bg-secondary/11'
+          rowLayout + ' aria-expanded:bg-secondary/11 hover:bg-white/5'
         }
       >
         <span className='flex items-center gap-2 lg:gap-2.5'>
@@ -132,7 +140,7 @@ export default function GameRow({
         </span>
         <ChevronDown
           size={16}
-          className={expanded ? 'rotate-180 text-secondary' : 'text-[#c0c0ce]'}
+          className={expanded ? 'text-secondary rotate-180' : 'text-[#c0c0ce]'}
         />
       </button>
       {expanded && <GameScorecard game={game} />}

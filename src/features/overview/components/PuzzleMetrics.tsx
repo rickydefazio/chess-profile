@@ -6,6 +6,7 @@ export default function PuzzleMetrics({ stats }: { stats: PlayerStats }) {
   const highest = stats.tactics?.highest;
   const best = stats.puzzleRush?.best;
   const attempts = best?.totalAttempts;
+
   return (
     <section
       aria-label='Puzzle Statistics'

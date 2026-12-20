@@ -15,12 +15,14 @@ export function checkUpstreamStatus(response: Response) {
       header && /^\d+$/.test(header)
         ? Number(header)
         : Math.ceil((Date.parse(header ?? '') - Date.now()) / 1000);
+
     throw new UpstreamError(
       'RATE_LIMITED',
       'Rate limited: 429',
       Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined
     );
   }
+
   if (response.status === 504)
     throw new UpstreamError('UPSTREAM_TIMEOUT', 'Gateway timeout: 504');
 }

@@ -8,24 +8,33 @@ import { fetchProfile } from '@/lib/api/playerRequests';
 // The cache belongs to one Compare page visit.
 export function createProfileLoader() {
   const profiles = new Map<string, Promise<PlayerData>>();
+
   return (username: string) => {
     const existing = profiles.get(username);
+
     if (existing) return existing;
+
     const request = fetchProfile(username)
       .then(data => {
         const resolved = parsePlayerInput(data?.profile?.username);
+
         if (!resolved) throw new Error('Invalid profile');
+
         if (!profiles.has(resolved)) profiles.set(resolved, request);
+
         return data;
       })
       .catch(error => {
         profiles.delete(username);
+
         throw error;
       });
     profiles.set(username, request);
+
     return request;
   };
 }
+
 export type ProfileLoader = ReturnType<typeof createProfileLoader>;
 
 export default function useCompareProfile(
@@ -36,6 +45,7 @@ export default function useCompareProfile(
   const profile = usePlayerProfile(username, lookup);
   const data = profile.status === 'success' ? profile.player : undefined;
   const rating = data?.stats?.[mode]?.last?.rating;
+
   return {
     name: data?.profile.username ?? username,
     avatar: data?.profile.avatar,

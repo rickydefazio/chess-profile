@@ -20,10 +20,7 @@ export interface OverviewPerformance extends RecentPerformance {
 }
 
 export type PerformanceResponse =
-  | RecentPerformance
-  | OverviewPerformance
-  | PlayerPerformance
-  | RatingHistory;
+  RecentPerformance | OverviewPerformance | PlayerPerformance | RatingHistory;
 
 export type HistoryResponse = { games: HistoryGame[] };
 export type HistoryResult = HistoryResponse | { error: string };

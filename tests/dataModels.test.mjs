@@ -3,8 +3,12 @@ import { test } from 'node:test';
 import { loadTs, responseRecorder } from './helpers.mjs';
 
 const modes = loadTs('src/domain/modes.ts');
-const { overviewSelection, overviewUrl } = loadTs('src/features/overview/routing.ts');
-const { historyQuery, historySelection } = loadTs('src/features/history/routing.ts');
+const { overviewSelection, overviewUrl } = loadTs(
+  'src/features/overview/routing.ts'
+);
+const { historyQuery, historySelection } = loadTs(
+  'src/features/history/routing.ts'
+);
 const { compareUrl } = loadTs('src/lib/compareUrl.ts');
 const { parseCompareSelection } = loadTs('src/features/compare/routing.ts');
 const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
@@ -34,6 +38,7 @@ test('each format has the same label, ID and slug across routes and archives', (
     modes.GAME_MODES,
     formats.map(([mode]) => mode)
   );
+
   for (const [mode, slug, label] of formats) {
     assert.equal(modes.isGameMode(mode), true);
     assert.equal(modes.gameModeLabel(mode), label);
@@ -43,8 +48,10 @@ test('each format has the same label, ID and slug across routes and archives', (
     const overview = query(overviewUrl('Example', mode));
     const history = historyQuery({}, '2025-04', mode);
     const compare = query(compareUrl('Example', 'Other', mode));
+
     for (const link of [overview, history, compare])
       assert.equal(link.mode, slug);
+
     assert.equal(overviewSelection(overview).mode, mode);
     assert.equal(historySelection(history, '2026-01').mode, mode);
     assert.equal(parseCompareSelection(compare).mode, mode);
@@ -65,6 +72,7 @@ test('unsupported formats and inherited names cannot become game modes', () => {
     assert.equal(modes.isGameMode(value), false);
     assert.equal(modes.parseGameMode(value), undefined);
   }
+
   assert.equal(overviewSelection({ mode: 'puzzles' }).mode, 'puzzles');
   assert.equal(historySelection({ mode: 'puzzles' }, '2026-01').mode, 'all');
   assert.equal(parseCompareSelection({ mode: 'puzzles' }).mode, 'chess_rapid');
@@ -108,6 +116,7 @@ test('profile API and Firestore retain their format while the client maps player
     await handler({ method: 'GET', query: { username: 'example' } }, res);
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.body, stored.data);
+
     return Response.json(res.body);
   });
   const player = await fetchProfile('example');
@@ -143,6 +152,7 @@ test('profile API and Firestore retain their format while the client maps player
 test('malformed optional fields fail before a profile is cached or rendered', async t => {
   t.mock.method(console, 'error', () => {});
   const cachePlayer = t.mock.fn(async () => {});
+
   for (const [identity, statistics] of [
     [{ ...profile, last_online: 'yesterday' }, stats],
     [{ ...profile, location: {} }, stats],
@@ -163,6 +173,7 @@ test('malformed optional fields fail before a profile is cached or rendered', as
     assert.equal(res.statusCode, 502);
     assert.equal(res.headers['Cache-Control'], 'no-store');
   }
+
   assert.equal(cachePlayer.mock.callCount(), 0);
   t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ profile, stats })
@@ -185,8 +196,10 @@ test('a malformed game rejects the whole month and a retry can cache the verifie
   assert.equal(saved.timeControl, game.time_control);
   assert.equal(saved.opening, 'Test Opening');
   assert.equal(saved.moves, 1);
+
   for (const field of ['end_time', 'time_control', 'time_class', 'pgn'])
     assert.equal(field in saved, false);
+
   assert.equal((await load()).games[0].mode, saved.mode);
   assert.equal(calls, 2);
 });
@@ -214,6 +227,7 @@ test('browser clients reject invalid nested game and performance data', async t 
   );
   const { parseOverviewPerformance } = loadTs('src/lib/api/performanceData.ts');
   assert.deepEqual(parseOverviewPerformance(summary).saved, []);
+
   for (const fields of [
     { hasOlderArchives: 'false' },
     { saved: [null] },

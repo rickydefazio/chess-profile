@@ -11,6 +11,7 @@ export async function waitForCache<T>(operation: Promise<T>) {
       1500
     );
   });
+
   try {
     return await Promise.race([operation, timeout]);
   } finally {
@@ -22,6 +23,7 @@ export async function waitForCache<T>(operation: Promise<T>) {
 // fallback path as failed reads and writes.
 export function database() {
   if (getApps().length) return getFirestore();
+
   const app = initializeApp({
     credential: cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
@@ -31,5 +33,6 @@ export function database() {
   });
   const db = getFirestore(app);
   db.settings({ ignoreUndefinedProperties: true });
+
   return db;
 }

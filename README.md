@@ -180,14 +180,14 @@ without this information falls back to checking saved pages.
 Errors return `{ code, message }` with `Cache-Control: no-store`. Clients can
 use the code for logic and the message for display.
 
-| HTTP status | Code |
-| --- | --- |
-| 400 | `INVALID_USERNAME`, `INVALID_MONTH` |
-| 404 | `PLAYER_NOT_FOUND` |
-| 405 | `METHOD_NOT_ALLOWED` |
-| 429 | `RATE_LIMITED` |
-| 502 | `UPSTREAM_ERROR` |
-| 504 | `UPSTREAM_TIMEOUT` |
+| HTTP status | Code                                |
+| ----------- | ----------------------------------- |
+| 400         | `INVALID_USERNAME`, `INVALID_MONTH` |
+| 404         | `PLAYER_NOT_FOUND`                  |
+| 405         | `METHOD_NOT_ALLOWED`                |
+| 429         | `RATE_LIMITED`                      |
+| 502         | `UPSTREAM_ERROR`                    |
+| 504         | `UPSTREAM_TIMEOUT`                  |
 
 The profile route only fetches identity and lifetime stats. The performance
 route computes `winStreaks` from the same verified games as the rolling

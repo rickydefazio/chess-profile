@@ -22,10 +22,11 @@ export default function MonthlySummary({
     [games, baseline]
   );
   const label = 'flex items-center gap-1.5 text-xs font-medium text-[#c0c0ce]';
+
   return (
     <section
       aria-label={period + ' Summary'}
-      className='rounded-2xl border bg-panel'
+      className='bg-panel rounded-2xl border'
     >
       <div className='p-3 lg:px-4'>
         <h2
@@ -36,7 +37,10 @@ export default function MonthlySummary({
               : 'Change from the rating at the end of the previous month'
           }
         >
-          <TrendingUp size={15} className='text-primary' />
+          <TrendingUp
+            size={15}
+            className='text-primary'
+          />
           {period} Rating Change
         </h2>
         <div
@@ -47,13 +51,22 @@ export default function MonthlySummary({
             <span className='sr-only'>Loading rating change…</span>
           )}
           {ratings.map(({ mode, change, pending }) => (
-            <span key={mode} className='md:flex md:justify-between'>
+            <span
+              key={mode}
+              className='md:flex md:justify-between'
+            >
               {gameModeLabel(mode)}{' '}
               {pending ? (
                 <Skeleton className='inline-block h-4 w-7 align-middle' />
               ) : (
                 <strong
-                  className={!change ? outcomeColors.draw : change > 0 ? outcomeColors.win : outcomeColors.loss}
+                  className={
+                    !change
+                      ? outcomeColors.draw
+                      : change > 0
+                        ? outcomeColors.win
+                        : outcomeColors.loss
+                  }
                 >
                   {change === null ? '—' : change > 0 ? '+' + change : change}
                 </strong>
@@ -71,11 +84,17 @@ export default function MonthlySummary({
           className='grid min-w-0 grid-cols-[1fr_auto] items-center justify-between gap-x-2 gap-y-1 border-t px-3 py-2 md:py-2.5 lg:px-4'
         >
           <h2 className={label}>
-            <Icon size={15} className='text-primary' />
+            <Icon
+              size={15}
+              className='text-primary'
+            />
             {title}
           </h2>
           <div className='contents text-[13px] lg:text-sm'>
-            <span className='col-span-2 font-semibold wrap-anywhere max-md:text-balance' title={entry?.name}>
+            <span
+              className='col-span-2 font-semibold wrap-anywhere max-md:text-balance'
+              title={entry?.name}
+            >
               {entry?.name ?? '—'}
             </span>
             {entry && (

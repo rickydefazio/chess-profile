@@ -21,7 +21,7 @@ export default function ProfileHeader({
   const memberSince = joined ? DateTime.fromSeconds(joined) : null;
 
   return (
-    <header className='flex flex-wrap items-center gap-3 rounded-2xl border bg-panel bg-linear-to-r from-secondary/10 to-transparent p-3 shadow-sm sm:gap-6 sm:p-6'>
+    <header className='bg-panel from-secondary/10 flex flex-wrap items-center gap-3 rounded-2xl border bg-linear-to-r to-transparent p-3 shadow-sm sm:gap-6 sm:p-6'>
       <div className='flex min-w-0 flex-1 basis-72 items-center gap-4 sm:gap-5'>
         <Image
           unoptimized
@@ -29,7 +29,7 @@ export default function ProfileHeader({
           width={88}
           height={88}
           alt=''
-          className='size-16 shrink-0 rounded-full object-cover ring-2 ring-secondary/50 ring-offset-3 ring-offset-panel sm:size-22'
+          className='ring-secondary/50 ring-offset-panel size-16 shrink-0 rounded-full object-cover ring-2 ring-offset-3 sm:size-22'
           priority
         />
         <div className='min-w-0 space-y-1 wrap-anywhere'>
@@ -38,13 +38,13 @@ export default function ProfileHeader({
               {name || username}
             </h2>
             {title && (
-              <Badge className='rounded-md bg-secondary/20 text-secondary'>
+              <Badge className='bg-secondary/20 text-secondary rounded-md'>
                 {title}
               </Badge>
             )}
           </div>
-          {name && <p className='text-sm text-primary'>@{username}</p>}
-          <div className='flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground'>
+          {name && <p className='text-primary text-sm'>@{username}</p>}
+          <div className='text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm'>
             {location && (
               <span className='flex min-w-0 items-center gap-1.5'>
                 <MapPin className='size-3.5 shrink-0' />
@@ -76,8 +76,15 @@ export default function ProfileHeader({
       </div>
       <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto sm:max-w-xs max-sm:[&>[data-slot=button]]:flex-1'>
         <CopyLinkButton href={shareUrl ?? overviewUrl(username)} />
-        <Button asChild className='h-10 rounded-xl'>
-          <a href={url} target='_blank' rel='noopener noreferrer'>
+        <Button
+          asChild
+          className='h-10 rounded-xl'
+        >
+          <a
+            href={url}
+            target='_blank'
+            rel='noopener noreferrer'
+          >
             Chess.com <ArrowUpRight />
           </a>
         </Button>
