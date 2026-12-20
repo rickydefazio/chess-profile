@@ -156,16 +156,15 @@ To enable the Firestore cache, configure `FIREBASE_PROJECT_ID`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` on the server. Cache
 failures are logged and fresh Chess.com data can still be returned.
 
-- `npm test` runs both test suites once. Use `npm run test:vitest` for the
-  TypeScript tests, including all components and hooks. `npm run test:node`
-  runs the remaining API, archive, and data tests in `tests/*.test.mjs`.
+- `npm test` runs all tests once with Vitest. Pass a filename or filter after
+  `--` to run a subset, for example `npm test -- requestPolicy`.
 - `npm run lint` runs ESLint 10 with the Next.js flat config.
-- `npm run typecheck` runs TypeScript 7. The Node test loader and ESLint still use
-  the TypeScript 6 compiler API through the `typescript` package alias.
+- `npm run typecheck` runs TypeScript 7. ESLint uses the TypeScript 6 compiler
+  API through the `typescript` package alias.
   On a fresh checkout, run `npx next typegen` once before typechecking to
   generate Next.js declarations for static image imports.
 
-### Adding and migrating tests
+### Adding tests
 
 Use `.test.ts` or `.test.tsx` under `tests/` for Vitest. Import source modules
 directly with the project's `@/` alias. Hook tests use React Testing Library's
@@ -175,11 +174,15 @@ stubbed globals between tests.
 
 [The archive hook tests](tests/useGameArchive.test.ts) show how to rerender
 with new props and use [deferredFetch](tests/deferredFetch.ts) to deliver
-responses out of order. Run them alone with `npm run test:vitest -- useGameArchive`.
+responses out of order. Run them alone with `npm test -- useGameArchive`.
 The [History page tests](tests/historyPage.test.tsx) show how to supply archive
 data and use the calendar and filter controls to check the rendered results.
-When moving a test, keep its assertions and remove the old case from the Node
-suite in the same change.
+
+Use `// @vitest-environment node` for server tests. The [server helpers](tests/server.ts)
+reset the module cache, archive cache, request queue and rate limits before
+each test. Import stateful services and API routes inside the test or a
+`beforeEach` hook so they pick up the fresh state. The [request policy tests](tests/requestPolicy.test.ts)
+show how to exercise separate routes that share a warm server.
 
 ## API behavior
 
