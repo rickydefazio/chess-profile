@@ -1,5 +1,5 @@
 import Header from '@/features/overview/components/Header';
-import ProfileCard from '@/features/overview/components/ProfileCard';
+import PlayerOverview from '@/features/overview/components/PlayerOverview';
 import UsernameSearch from '@/components/UsernameSearch';
 import usePlayerProfile from '@/hooks/usePlayerProfile';
 import useRouteUsername from '@/hooks/useRouteUsername';
@@ -77,7 +77,7 @@ function Overview({ username }: { username: string }) {
         </div>
 
         {showDashboard && (
-          <ProfileCard
+          <PlayerOverview
             key={`${resolvedUsername}:${profile.attempt}`}
             username={resolvedUsername}
             player={player}

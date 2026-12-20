@@ -73,7 +73,7 @@ test('Overview discards speculative games only when the resolved player changes'
   let cursor = 0;
   const Home = loadTs('src/pages/index.tsx', {
     '@/hooks/useRouteUsername': () => 'example',
-    '@/features/overview/components/ProfileCard': () => null,
+    '@/features/overview/components/PlayerOverview': () => null,
     react: {
       ...React,
       useEffect() {},
@@ -111,7 +111,7 @@ test('Overview discards speculative games only when the resolved player changes'
     asPath: '/?username=example&mode=blitz&period=30',
     replace: url => replacements.push(url)
   };
-  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
+  const PlayerOverview = loadTs('src/features/overview/components/PlayerOverview.tsx', {
     'next/router': { useRouter: () => router },
     './ProfileHeader': () => null,
     '@/features/overview/hooks/useRecentPerformance': ({ username }) => {
@@ -120,12 +120,12 @@ test('Overview discards speculative games only when the resolved player changes'
     },
     react: { ...React, useEffect: effect => effect(), useRef: current => ({ current }) }
   }).default;
-  for (const view of [pending, same, renamed]) ProfileCard(view.props);
+  for (const view of [pending, same, renamed]) PlayerOverview(view.props);
   assert.deepEqual(requests, ['example', 'example', 'newname']);
   assert.deepEqual(replacements, []);
 });
 
-function renderProfileCard(stats, {
+function renderPlayerOverview(stats, {
   mode = 'all', period = 'all', recentPeriods, joined, timestamp, winStreaks = null, loading = false
 } = {}) {
   const modeSlug = mode.replace(/^chess_/, '');
@@ -134,7 +134,7 @@ function renderProfileCard(stats, {
     mode: modeSlug,
     ...(period !== 'all' ? { period } : {})
   };
-  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
+  const PlayerOverview = loadTs('src/features/overview/components/PlayerOverview.tsx', {
     'next/router': {
       useRouter: () => ({
         pathname: '/',
@@ -152,14 +152,14 @@ function renderProfileCard(stats, {
       return recentPeriods ? { data: { periods: recentPeriods, winStreaks } } : { error: !loading };
     }
   }).default;
-  return renderToStaticMarkup(createElement(ProfileCard, {
+  return renderToStaticMarkup(createElement(PlayerOverview, {
     username: 'example',
     player: { profile: { username: 'example', joined }, stats, timestamp }
   }));
 }
 
 function renderPuzzles(stats) {
-  return renderProfileCard(stats, { mode: 'puzzles' });
+  return renderPlayerOverview(stats, { mode: 'puzzles' });
 }
 
 test('All view shows the career peak and current leader independently of the period', () => {
@@ -174,14 +174,14 @@ test('All view shows the career peak and current leader independently of the per
   };
   const stats = { ...baseStats, calculatedStats: calculateStats(baseStats) };
 
-  const allTimeHtml = renderProfileCard(stats);
+  const allTimeHtml = renderPlayerOverview(stats);
   const leaders = /Peak Rating.*>1,720<.*>Bullet · Mar 2024<.*Top Format.*>Blitz<.*>Current Rating 1,642</;
   assert.match(allTimeHtml, leaders);
   assert.match(allTimeHtml, /Games.*>70<.*Win Rate.*>54\.3%</);
   assert.match(allTimeHtml, /Both are independent of the date filter\./);
   assert.doesNotMatch(allTimeHtml, />Rating<|Win Streak/);
 
-  const weeklyHtml = renderProfileCard(stats, {
+  const weeklyHtml = renderPlayerOverview(stats, {
     period: '7',
     recentPeriods: {
       7: { chess_rapid: { record: { win: 3, loss: 1, draw: 0 } } }
@@ -190,7 +190,7 @@ test('All view shows the career peak and current leader independently of the per
   assert.match(weeklyHtml, leaders);
   assert.match(weeklyHtml, /Games.*>4<.*>0\.6 Per Day<.*Win Rate.*>75\.0%<.*>3 Wins</);
 
-  const blitzHtml = renderProfileCard(stats, { mode: 'chess_blitz' });
+  const blitzHtml = renderPlayerOverview(stats, { mode: 'chess_blitz' });
   assert.doesNotMatch(blitzHtml, /Peak Rating|Top Format/);
   assert.match(blitzHtml, />Rating<.*>1,642<.*Win Streak/);
 });
@@ -206,28 +206,28 @@ test('Rating shows the selected career peak in UTC regardless of the period', ()
     chess_bullet: { last: { rating: 950 }, record }
   };
   for (const period of ['all', '7']) {
-    const html = renderProfileCard(stats, { mode: 'chess_rapid', period });
+    const html = renderPlayerOverview(stats, { mode: 'chess_rapid', period });
     assert.match(html, />Rating<.*>1,584<.*>Peak 1,720 · Mar 2024<.*Win Streak/);
   }
-  assert.match(renderProfileCard(stats, { mode: 'chess_blitz' }), />Peak 1,390</);
-  assert.match(renderProfileCard(stats, { mode: 'chess_bullet' }), />No Peak Recorded</);
-  assert.match(renderProfileCard(stats), /Peak Rating.*>1,720<.*>Rapid · Mar 2024</);
+  assert.match(renderPlayerOverview(stats, { mode: 'chess_blitz' }), />Peak 1,390</);
+  assert.match(renderPlayerOverview(stats, { mode: 'chess_bullet' }), />No Peak Recorded</);
+  assert.match(renderPlayerOverview(stats), /Peak Rating.*>1,720<.*>Rapid · Mar 2024</);
 });
 
 test('All view handles missing peaks and current ratings independently', () => {
   const calculateStats = loadTs('src/domain/statistics.ts').default;
   const stats = { calculatedStats: calculateStats({}) };
-  const html = renderProfileCard(stats);
+  const html = renderPlayerOverview(stats);
   assert.match(html, /Peak Rating.*>—<.*No Peak Recorded.*Top Format.*>—<.*No Rating Recorded.*Games.*>0<.*Win Rate.*>—</);
   const rapid = { last: { rating: 1200 }, record: { win: 0, loss: 1, draw: 0 } };
   const current = { chess_rapid: rapid };
-  const currentOnly = renderProfileCard({ ...current, calculatedStats: calculateStats(current) });
+  const currentOnly = renderPlayerOverview({ ...current, calculatedStats: calculateStats(current) });
   assert.match(currentOnly, /No Peak Recorded.*Top Format.*>Rapid<.*Current Rating 1,200/);
 });
 
 test('tied peaks follow format order and a missing date leaves just the format', () => {
   const mode = { last: { rating: 1200 }, best: { rating: 1300 }, record: { win: 3, loss: 1, draw: 0 } };
-  const html = renderProfileCard({ chess_blitz: mode, chess_rapid: mode });
+  const html = renderPlayerOverview({ chess_blitz: mode, chess_rapid: mode });
   assert.match(html, /Peak Rating.*>1,300<.*>Rapid<.*Top Format/);
   assert.doesNotMatch(html, /Invalid Date/);
 });
@@ -238,7 +238,7 @@ test('All Time uses account age and handles short, inactive and undated accounts
     chess_rapid: { last: { rating: 900 }, record: { win: 1, loss: 2, draw: 1 } },
     chess_blitz: { last: { rating: 800 }, record: { win: 28, loss: 0, draw: 0 } }
   };
-  const render = (days, mode = 'all') => renderProfileCard(stats, {
+  const render = (days, mode = 'all') => renderPlayerOverview(stats, {
     mode, timestamp, joined: days == null ? undefined : timestamp - days * 86400
   });
   assert.match(render(10), />32<.*>3\.2 Per Day<.*>29 Wins</);
@@ -250,7 +250,7 @@ test('All Time uses account age and handles short, inactive and undated accounts
 });
 
 test('the current rating appears while the streak and rolling metrics are pending', () => {
-  const html = renderProfileCard({
+  const html = renderPlayerOverview({
     chess_rapid: { last: { rating: 1250 }, record: { win: 2, loss: 1, draw: 0 } }
   }, { mode: 'chess_rapid', period: '365', loading: true });
   assert.match(html, />1,250<.*Win Streak.*data-slot="skeleton".*Games.*data-slot="skeleton".*Win Rate/);
@@ -258,7 +258,7 @@ test('the current rating appears while the streak and rolling metrics are pendin
 });
 
 test('a shared All Time view shows lifetime results while the streak is still loading', () => {
-  const html = renderProfileCard({
+  const html = renderPlayerOverview({
     chess_rapid: { last: { rating: 1250 }, record: { win: 3, loss: 1, draw: 0 } }
   }, { mode: 'chess_rapid', loading: true });
   assert.match(html, />1,250<.*Win Streak.*aria-busy="true".*data-slot="skeleton".*Games.*>4<.*Win Rate.*>75\.0%</);
@@ -271,13 +271,13 @@ test('Overview distinguishes no wins, no games and unavailable statistics', () =
     mode: 'chess_rapid', period: '30',
     winStreaks: { chess_rapid: { current: 0, since: null } }
   };
-  const render = loss => renderProfileCard({}, {
+  const render = loss => renderPlayerOverview({}, {
     ...options,
     recentPeriods: { 30: { chess_rapid: { record: { win: 0, draw: 0, loss } } } }
   });
   assert.match(render(12), />No Peak Recorded<.*>No Active Streak<.*>0\.4 Per Day<.*>0\.0%<.*>0 Wins</);
   assert.match(render(0), />0\.0 Per Day<.*Win Rate.*>—<.*>0 Wins</);
-  const unavailable = renderProfileCard({}, { ...options, winStreaks: null });
+  const unavailable = renderPlayerOverview({}, { ...options, winStreaks: null });
   assert.doesNotMatch(unavailable, /No Active Streak|Per Day|0 Wins/);
 });
 
@@ -376,7 +376,7 @@ test('new lookups resolve the top format and wait for its own year of games', ()
   let data;
   let loadOlder;
   let shareUrl;
-  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
+  const PlayerOverview = loadTs('src/features/overview/components/PlayerOverview.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...React, useRef: current => ({ current }), useEffect: effect => effect() },
     './ProfileHeader': props => {
@@ -393,14 +393,14 @@ test('new lookups resolve the top format and wait for its own year of games', ()
     chess_blitz: { ...played, last: { rating: 1600 } }
   };
   stats.calculatedStats = loadTs('src/domain/statistics.ts').default(stats);
-  const render = () => ProfileCard({
+  const render = () => PlayerOverview({
     username: 'example', player: { profile: { username: 'example' }, stats }
   });
   renderToStaticMarkup(render());
   assert.equal(router.asPath, '/?username=example');
   assert.equal(shareUrl, '/?username=example');
   data = { periods: { 365: year } };
-  const waiting = ProfileCard({ username: 'example' });
+  const waiting = PlayerOverview({ username: 'example' });
   assert.match(renderToStaticMarkup(waiting), /Loading profile/);
   assert.equal(router.asPath, '/?username=example');
   assert.equal(loadOlder, false);
@@ -430,7 +430,7 @@ test('new lookups resolve the top format and wait for its own year of games', ()
   assert.equal(loadOlder, false);
 });
 
-test('ProfileCard syncs mode and period to the URL and passes the share URL to Copy Link', () => {
+test('PlayerOverview syncs mode and period to the URL and passes the share URL to Copy Link', () => {
   const pushed = [];
   const replaced = [];
   const effects = [];
@@ -456,7 +456,7 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
   };
   let capturedHref;
   const periodRef = { current: 'all' };
-  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
+  const PlayerOverview = loadTs('src/features/overview/components/PlayerOverview.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...React, useRef: () => periodRef, useEffect: fn => effects.push(fn) },
     'next/image': () => null,
@@ -481,7 +481,7 @@ test('ProfileCard syncs mode and period to the URL and passes the share URL to C
   };
   const renderCard = () => {
     effects.length = 0;
-    const tree = ProfileCard({
+    const tree = PlayerOverview({
       username: 'example',
       player: {
         profile: { username: 'Example' },

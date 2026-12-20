@@ -9,7 +9,7 @@ import ProfileSkeleton from './ProfileSkeleton';
 import PuzzleMetrics from './PuzzleMetrics';
 import RatingHistory from './RatingHistory';
 
-export default function ProfileCard({
+export default function PlayerOverview({
   username,
   player
 }: {
