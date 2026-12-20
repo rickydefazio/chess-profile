@@ -58,7 +58,7 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 
 ### 8. Tests
 
-- [ ] **M · Modernize unit and component tests** — Pilot Vitest and React Testing Library on one hook. Replace the custom TypeScript loader and simulated React hooks incrementally while retaining existing assertions.
+- [x] **M · Modernize unit and component tests** — Pilot Vitest and React Testing Library on one hook. Replace the custom TypeScript loader and simulated React hooks incrementally while retaining existing assertions.
 - [ ] **M · Cover browser workflows** — Add Playwright tests for search, shared links, navigation, filter changes, retries and Compare using deterministic API fixtures.
 
 ### 9. Measure frontend performance
