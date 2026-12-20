@@ -373,7 +373,7 @@ test('rating and streak are static mode-specific values independent of the perio
     replace() {}
   };
   const history = {};
-  const ProfileCard = loadTs('src/features/overview/components/ProfileCard.tsx', {
+  const PlayerOverview = loadTs('src/features/overview/components/PlayerOverview.tsx', {
     'next/router': { useRouter: () => router },
     react: { ...require('react'), useRef: current => ({ current }), useEffect() {} },
     'next/image': () => null,
@@ -390,7 +390,7 @@ test('rating and streak are static mode-specific values independent of the perio
     chess_bullet: { current: 0, since: null }
   };
   const renderCard = () =>
-    ProfileCard({
+    PlayerOverview({
       username: 'example',
       player: {
         profile: { username: 'example' },

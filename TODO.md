@@ -51,7 +51,7 @@ Effort estimates include tests. **S** is a focused change and **M** spans severa
 
 ### 7. Component responsibilities
 
-- [ ] **M · Split ProfileCard** — Extract Overview URL/filter state, game metrics, puzzle metrics and rating history states. Move chart series and marker preparation out of `RatingChart`.
+- [ ] **M · Split PlayerOverview** — Extract Overview URL/filter state, game metrics, puzzle metrics and rating history states. Move chart series and marker preparation out of `RatingChart`.
 - [ ] **M · Simplify History** — Extract archive view, filters and calendar controls from `HistoryPage.tsx` and `ActivityCalendar.tsx`. Preserve pagination resets, date selection and keyboard focus.
 - [ ] **M · Simplify Compare** — Extract the player editor and selection logic from `Matchup.tsx`. Preserve duplicate detection, retry, focus restoration and period preferences.
 - [x] **S · Name UI by purpose** — Rename generic components such as `Performance`, `Activity` and `Results` to `PerformanceBreakdown`, `ActivityCalendar` and `HeadToHeadResults` as they move.
