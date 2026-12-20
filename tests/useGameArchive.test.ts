@@ -1,31 +1,11 @@
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { expect, test } from 'vitest';
 import useGameArchive from '@/features/history/hooks/useGameArchive';
 import { baseGame } from './fixtures/historyGame';
-
-afterEach(cleanup);
+import { deferredFetch } from './deferredFetch';
 
 function renderArchive(month: string | null = '2026-11') {
-  const requests: {
-    url: string;
-    signal: AbortSignal;
-    resolve: (response: Response) => void;
-  }[] = [];
-
-  // Allow aborted requests to finish so stale responses still exercise the hook.
-  vi.stubGlobal('fetch', (url: string, { signal }: { signal: AbortSignal }) => {
-    const { promise, resolve } = Promise.withResolvers<Response>();
-    requests.push({ url, signal, resolve });
-
-    return promise;
-  });
-
-  async function reply(index: number, body: unknown, status = 200) {
-    await act(async () => {
-      requests[index].resolve(Response.json(body, { status }));
-    });
-  }
-
+  const { requests, reply } = deferredFetch();
   const hook = renderHook(
     ({ username, month }) => useGameArchive(username, month),
     { initialProps: { username: 'example', month } }
@@ -42,9 +22,9 @@ test('month and player changes cancel stale requests and ignore out-of-order res
   );
 
   rerender({ username: 'example', month: '2026-10' });
-  expect(requests[0].signal.aborted).toBe(true);
+  expect(requests[0].signal?.aborted).toBe(true);
   rerender({ username: 'other', month: '2026-10' });
-  expect(requests[1].signal.aborted).toBe(true);
+  expect(requests[1].signal?.aborted).toBe(true);
 
   await reply(2, { games: [baseGame] });
   await reply(1, { games: [] });
@@ -84,7 +64,7 @@ test('a missing month skips the request and unmount aborts a pending archive', (
   expect(requests).toHaveLength(0);
 
   rerender({ username: 'example', month: '2026-11' });
-  expect(requests[0].signal.aborted).toBe(false);
+  expect(requests[0].signal?.aborted).toBe(false);
   unmount();
-  expect(requests[0].signal.aborted).toBe(true);
+  expect(requests[0].signal?.aborted).toBe(true);
 });
