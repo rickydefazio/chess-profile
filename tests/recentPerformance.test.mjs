@@ -406,12 +406,17 @@ test('rating and streak are static mode-specific values independent of the perio
     const filter = find(renderCard(), node => node.props['aria-label'] === 'Game Format');
     filter.props.onValueChange(mode);
   };
-  const metric = label => find(renderCard(), node => node.props.label === label);
+  const renderSection = name => {
+    const section = find(renderCard(), node => node.type.name === name);
+    return section.type(section.props);
+  };
+  const metric = label => find(renderSection('GameMetrics'), node => node.props.label === label);
+  const ratingHistory = () => renderSection('RatingHistory');
 
   assert.equal(metric('Win Streak'), undefined);
   assert.equal(metric('Rating'), undefined);
   assert.equal(metric('Games').props.value, '40');
-  const prompt = () => find(renderCard(), node => node.props['aria-label'] === 'Rating History');
+  const prompt = () => find(ratingHistory(), node => node.props['aria-label'] === 'Rating History');
   const promptHtml = renderToStaticMarkup(prompt());
   assert.match(promptHtml, />Rating History<\/h2>/);
   assert.match(promptHtml, /Choose a format to see your rating journey/);
@@ -435,7 +440,7 @@ test('rating and streak are static mode-specific values independent of the perio
   }
   select('chess_rapid');
   history.loadingOlder = true;
-  const pending = renderCard();
+  const pending = ratingHistory();
   assert.equal(find(pending, node => node.props.mode === 'chess_rapid'), undefined);
   const placeholder = tree => find(tree, node => Object.hasOwn(node.props, 'retry'));
   const loadingHtml = renderToStaticMarkup(placeholder(pending));
@@ -445,14 +450,19 @@ test('rating and streak are static mode-specific values independent of the perio
   assert.equal(metric('Games').props.value, '40');
   assert.equal(metric('Win Streak').props.value, '3');
   history.error = true;
-  history.retry = () => {};
-  const failedHtml = renderToStaticMarkup(placeholder(renderCard()));
+  let attempts = 0;
+  history.retry = () => { attempts++; };
+  const failed = placeholder(ratingHistory());
+  const failedHtml = renderToStaticMarkup(failed);
+  const retry = find(failed.type(failed.props), node => node.props.children === 'Try Again');
+  retry.props.onClick();
+  assert.equal(attempts, 1);
   assert.match(failedHtml, /Rating History Is Unavailable.*Try Again/);
   assert.equal(metric('Win Streak').props.value, '3');
   assert.doesNotMatch(failedHtml, /data-slot="skeleton"/);
   history.loadingOlder = false;
   history.error = false;
-  assert.equal(find(renderCard(), node => node.props.mode === 'chess_rapid').props.period, 'all');
+  assert.equal(find(ratingHistory(), node => node.props.mode === 'chess_rapid').props.period, 'all');
   const period = find(renderCard(), node => node.props['aria-label'] === 'Time Period');
   period.props.onChange({ target: { value: '7' } });
   assert.equal(metric('Games').props.value, '8');
@@ -465,7 +475,7 @@ test('rating and streak are static mode-specific values independent of the perio
   assert.equal(metric('Rating'), undefined);
   const blitz = find(prompt(), node => node.props.onClick && node.props.children.includes('Blitz'));
   blitz.props.onClick();
-  const chart = find(renderCard(), node => node.props.mode === 'chess_blitz');
+  const chart = find(ratingHistory(), node => node.props.mode === 'chess_blitz');
   assert.equal(chart.props.period, '7');
   assert.equal(prompt(), undefined);
 });

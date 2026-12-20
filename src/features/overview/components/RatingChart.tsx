@@ -21,7 +21,8 @@ import type {
   TimePeriod
 } from '@/types/domain';
 import { gameModeLabel } from '@/domain/modes';
-import { DAY, ratingTimeline } from '@/domain/ratings';
+import { DAY } from '@/domain/ratings';
+import { ratingSeries } from '@/features/overview/ratingSeries';
 
 const config = {
   rating: { label: 'Rating', color: 'var(--secondary)' }
@@ -42,41 +43,13 @@ export default function RatingChart({
   mode,
   period
 }: RatingChartProps) {
-  const history =
-    period === 'all'
-      ? [
-          ...recent.history
-            .slice()
-            .reverse()
-            .flatMap(page => page.ratings?.[mode] ?? []),
-          ...recent.ratings[mode]
-        ]
-      : recent.ratings[mode];
-  const points = ratingTimeline(
-    history,
+  const { points, first, last, change, span, ticks, markers } = ratingSeries(
+    recent,
+    mode,
     period,
-    recent.timestamp,
     currentRating,
     profile.joined
   );
-  const first = points[0];
-  const last = points[points.length - 1];
-  let high = first;
-  let low = first;
-  for (const point of points) {
-    if (point.rating > high.rating) high = point;
-    if (point.rating < low.rating) low = point;
-  }
-  const markers =
-    high === low
-      ? []
-      : [
-          { label: 'High', point: high, color: 'var(--success)' },
-          { label: 'Low', point: low, color: 'var(--destructive)' }
-        ];
-  const change = first ? last.rating - first.rating : 0;
-  const span = first ? last.time - first.time : 0;
-  const intervals = Math.min(6, Math.floor(span / DAY));
   const Trend = change > 0 ? TrendingUp : TrendingDown;
   const date = new Intl.DateTimeFormat('en-US', {
     timeZone: 'UTC',
@@ -119,7 +92,7 @@ export default function RatingChart({
             {period === '7' ? 'Rating Over Time (UTC)' : 'Daily Rating (UTC)'}
           </p>
         </div>
-        {intervals > 0 && (
+        {ticks.length > 0 && (
           <div className='text-right tabular-nums'>
             <div
               className={`flex items-center justify-end gap-1 text-sm font-semibold ${change > 0 ? 'text-success' : change < 0 ? 'text-destructive' : 'text-muted-foreground'}`}
@@ -136,7 +109,7 @@ export default function RatingChart({
           </div>
         )}
       </div>
-      {intervals > 0 ? (
+      {ticks.length > 0 ? (
         <ChartContainer
           config={config}
           className='aspect-auto h-48 w-full sm:h-60'
@@ -151,11 +124,7 @@ export default function RatingChart({
               dataKey='time'
               type='number'
               domain={['dataMin', 'dataMax']}
-              ticks={Array.from({ length: intervals + 1 }, (_, i) =>
-                i === intervals
-                  ? last.time
-                  : first.time + (span * i) / intervals
-              )}
+              ticks={ticks}
               axisLine={false}
               tickLine={false}
               height={34}
@@ -196,30 +165,34 @@ export default function RatingChart({
               isAnimationActive={false}
               dot={false}
             />
-            {markers.map(({ label, point, color }) => (
-              <ReferenceDot
-                key={label}
-                x={point.time}
-                y={point.rating}
-                r={5}
-                fill={color}
-                stroke='var(--card)'
-                strokeWidth={2}
-                label={{
-                  value: point.rating.toLocaleString('en-US'),
-                  position:
-                    point.time < first.time + span / 2 ? 'right' : 'left',
-                  dy: point === high ? -6 : 6,
-                  fill: color,
-                  fontWeight: 600,
-                  halo: { stroke: 'var(--card)', strokeWidth: 4 },
-                  pointerEvents: 'none',
-                  'aria-hidden': true
-                }}
-                role='img'
-                aria-label={`${label} Rating ${point.rating.toLocaleString('en-US')} on ${date.format(point.time * 1000)}`}
-              />
-            ))}
+            {markers.map(({ label, point }) => {
+              const color =
+                label === 'High' ? 'var(--success)' : 'var(--destructive)';
+              return (
+                <ReferenceDot
+                  key={label}
+                  x={point.time}
+                  y={point.rating}
+                  r={5}
+                  fill={color}
+                  stroke='var(--card)'
+                  strokeWidth={2}
+                  label={{
+                    value: point.rating.toLocaleString('en-US'),
+                    position:
+                      point.time < first.time + span / 2 ? 'right' : 'left',
+                    dy: label === 'High' ? -6 : 6,
+                    fill: color,
+                    fontWeight: 600,
+                    halo: { stroke: 'var(--card)', strokeWidth: 4 },
+                    pointerEvents: 'none',
+                    'aria-hidden': true
+                  }}
+                  role='img'
+                  aria-label={`${label} Rating ${point.rating.toLocaleString('en-US')} on ${date.format(point.time * 1000)}`}
+                />
+              );
+            })}
           </AreaChart>
         </ChartContainer>
       ) : (
