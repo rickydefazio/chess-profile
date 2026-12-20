@@ -7,7 +7,7 @@ import ts from 'typescript';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 
-// Compile the existing TypeScript without adding a test runner dependency.
+// Compile TypeScript for the remaining node:test suites.
 // A load simulates a fresh server. Pass the same runtime to share warm state
 // across separately compiled API routes.
 export function loadTs(

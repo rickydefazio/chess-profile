@@ -156,12 +156,22 @@ To enable the Firestore cache, configure `FIREBASE_PROJECT_ID`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` on the server. Cache
 failures are logged and fresh Chess.com data can still be returned.
 
-- `npm test` covers date windows, game results, archives, charts, and API caching.
+- `npm test` runs both test suites once. Use `npm run test:node` for the existing
+  `tests/*.test.mjs` files or `npm run test:vitest` for TypeScript tests.
 - `npm run lint` runs ESLint 10 with the Next.js flat config.
-- `npm run typecheck` runs TypeScript 7. The test loader and ESLint still use
+- `npm run typecheck` runs TypeScript 7. The Node test loader and ESLint still use
   the TypeScript 6 compiler API through the `typescript` package alias.
   On a fresh checkout, run `npx next typegen` once before typechecking to
   generate Next.js declarations for static image imports.
+
+### Adding and migrating tests
+
+Use `.test.ts` or `.test.tsx` under `tests/` for Vitest. Import source modules
+directly with the project's `@/` alias. For hooks and components, use React
+Testing Library in jsdom. [The archive hook tests](tests/useGameArchive.test.ts)
+show how to rerender with new props, control fetch responses and check cleanup.
+When moving a test, keep its assertions and remove the old case from the Node
+suite in the same change.
 
 ## API behavior
 

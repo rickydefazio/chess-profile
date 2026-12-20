@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DateTime } from 'luxon';
+import { baseGame } from './fixtures/historyGame.ts';
 import { loadTs, mount } from './helpers.mjs';
 
 const { defaults, selectGames } = loadTs('src/features/history/filters.ts');
@@ -20,21 +21,6 @@ const { default: GameRow } = loadTs(
 const ActivityCalendar = loadTs(
   'src/features/history/components/ActivityCalendar.tsx'
 ).default;
-
-const baseGame = {
-  id: '1',
-  timestamp: Date.UTC(2026, 10, 30, 21, 5) / 1000,
-  day: 30,
-  mode: 'chess_blitz',
-  timeControl: '180+2',
-  color: 'black',
-  white: { username: 'Opponent', rating: 1520 },
-  black: { username: 'Example', rating: 1542 },
-  outcome: 'win',
-  finish: 'Resignation',
-  opening: 'Sicilian Defense',
-  moves: 38
-};
 
 test('History links keep the player and month and omit the default mode', () => {
   const query = {
@@ -496,99 +482,6 @@ test('calendar starts on Sunday and positions the first day in the correct colum
       new RegExp('grid-column-start:' + column + '.*? 1, 2026 · 1 Game"')
     );
   }
-});
-
-// Run the hook with a single effect, including dependency changes and cleanup.
-function archiveHook(t) {
-  const requests = [];
-  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
-    const { promise, resolve } = Promise.withResolvers();
-    requests.push({ url, signal, resolve });
-
-    return promise;
-  });
-  const state = [];
-  let index, previous, cleanup;
-  const renderHook = loadTs('src/features/history/hooks/useGameArchive.ts', {
-    react: {
-      useState(initial) {
-        const slot = index++;
-
-        if (!(slot in state)) state[slot] = initial;
-
-        return [
-          state[slot],
-          value => {
-            state[slot] =
-              typeof value === 'function' ? value(state[slot]) : value;
-          }
-        ];
-      },
-      useEffect(effect, deps) {
-        if (previous && deps.every((dep, i) => dep === previous[i])) return;
-
-        cleanup?.();
-        previous = deps;
-        cleanup = effect();
-      }
-    }
-  }).default;
-  t.after(() => cleanup?.());
-
-  return {
-    requests,
-    render(username = 'example', month = '2026-11') {
-      index = 0;
-
-      return renderHook(username, month);
-    },
-    async reply(i, body, status = 200) {
-      requests[i].resolve(Response.json(body, { status }));
-      await new Promise(resolve => setImmediate(resolve));
-    }
-  };
-}
-
-test('month and player changes cancel stale requests and ignore out-of-order results', async t => {
-  const { requests, render, reply } = archiveHook(t);
-  assert.equal(render().games, undefined);
-  assert.equal(
-    requests[0].url,
-    '/api/history?username=example&month=2026-11&v=2'
-  );
-  render('example', '2026-10');
-  assert.ok(requests[0].signal.aborted);
-  render('other', '2026-10');
-  assert.ok(requests[1].signal.aborted);
-  await reply(2, { games: [baseGame] });
-  await reply(1, { games: [] });
-  await reply(0, { error: 'stale' }, 502);
-  assert.deepEqual(render('other', '2026-10').games, [baseGame]);
-  assert.equal(requests.length, 3);
-  assert.equal(render('next', '2026-10').games, undefined);
-  await reply(3, { games: [baseGame] });
-  assert.equal(render('next', '2026-09').games, undefined);
-});
-
-test('retry clears the error and starts a new request for the same archive', async t => {
-  const { requests, render, reply } = archiveHook(t);
-  render();
-  await reply(0, { error: 'Unavailable' }, 502);
-  const failed = render();
-  assert.equal(failed.error, 'Unavailable');
-  failed.retry();
-  assert.equal(render().error, undefined);
-  assert.equal(requests[1].url, requests[0].url);
-  await reply(1, { games: [] });
-  assert.deepEqual(render().games, []);
-  assert.equal(requests.length, 2);
-});
-
-test('malformed success responses show a retryable error instead of loading forever', async t => {
-  const { render, reply } = archiveHook(t);
-  render();
-  await reply(0, { games: null });
-  assert.match(render().error, /try again/i);
 });
 
 test('History actions preserve the viewed color and mode, with accessible mobile labels', () => {
