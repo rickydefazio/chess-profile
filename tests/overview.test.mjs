@@ -640,3 +640,38 @@ test('switching players clears Overview filters but keeps History filters', () =
   submit();
   assert.deepEqual(next, { username: 'second', mode: 'rapid' });
 });
+
+test('direct links and browser history restore pinned filters without pushing new entries', () => {
+  const router = {
+    pathname: '/', isReady: true,
+    push: assert.fail, replace: assert.fail
+  };
+  const lastPeriod = { current: 'all' };
+  const renderFilters = loadTs('src/features/overview/hooks/useOverviewFilters.ts', {
+    'next/router': { useRouter: () => router },
+    react: { useRef: () => lastPeriod, useEffect: effect => effect() },
+    '@/features/overview/hooks/useRecentPerformance': () => ({})
+  }).default;
+  const player = {
+    profile: { username: 'Renamed' },
+    stats: { calculatedStats: { bestRating: { type: 'chess_blitz' } } }
+  };
+  for (const [params, mode, period] of [
+    ['mode=puzzles', 'puzzles', 'all'],
+    ['period=30', 'all', '30'],
+    ['mode=bullet', 'chess_bullet', 'all'],
+    ['mode=rapid&period=7', 'chess_rapid', '7'],
+    ['mode=bullet', 'chess_bullet', 'all'],
+    ['period=30', 'all', '30'],
+    ['mode=bullet', 'chess_bullet', 'all']
+  ]) {
+    router.asPath = '/?username=example&' + params;
+    router.query = Object.fromEntries(new URLSearchParams(router.asPath.slice(2)));
+    const view = renderFilters('renamed', player);
+    assert.equal(view.selectedMode, mode);
+    assert.equal(view.selectedPeriod, period);
+    assert.equal(view.shareUrl, '/?username=renamed&' + params);
+    view.selectMode(mode);
+    view.selectPeriod('invalid');
+  }
+});
