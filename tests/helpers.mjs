@@ -19,8 +19,7 @@ export function loadTs(
   const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-      jsx: ts.JsxEmit.ReactJSX
+      esModuleInterop: true
     }
   }).outputText;
   const exports = {};
@@ -33,11 +32,7 @@ export function loadTs(
         ? path.join(root, 'src', specifier.slice(2))
         : path.resolve(path.dirname(filename), specifier);
 
-      return loadTs(
-        fs.existsSync(`${target}.ts`) ? `${target}.ts` : `${target}.tsx`,
-        overrides,
-        runtime
-      );
+      return loadTs(`${target}.ts`, overrides, runtime);
     }
 
     return require(specifier);
