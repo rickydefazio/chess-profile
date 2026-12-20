@@ -1,4 +1,4 @@
-import type { HistoryGame } from '@/types/domain';
+import type { GameMode, HistoryGame } from '@/types/domain';
 
 export const baseGame: HistoryGame = {
   id: '1',
@@ -14,3 +14,25 @@ export const baseGame: HistoryGame = {
   opening: 'Sicilian Defense',
   moves: 38
 };
+
+export function ratedGame(
+  day: number,
+  rating: number,
+  mode: GameMode = 'chess_rapid'
+): HistoryGame {
+  return {
+    ...baseGame,
+    id: `${mode}-${day}-${rating}`,
+    day,
+    mode,
+    black: { username: 'Example', rating }
+  };
+}
+
+export const novemberRatings = [
+  ratedGame(14, 1272),
+  ratedGame(12, 1280),
+  ratedGame(10, 1283),
+  ratedGame(8, 1293),
+  ratedGame(1, 1284)
+];

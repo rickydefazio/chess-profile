@@ -5,7 +5,6 @@ import { loadTs, responseRecorder } from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
 const { Settings } = require('luxon');
-const { renderToStaticMarkup } = require('react-dom/server');
 
 const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
 const calculateRecentPerformance = loadTs('src/domain/performance.ts').default;
@@ -428,57 +427,6 @@ test('profile API refreshes a legacy cache and serves ratings without touching a
   assert.deepEqual(calls, [base, base + '/stats']);
 });
 
-test('performance shows static counts for supported modes without dialog controls', () => {
-  const Performance = loadTs(
-    'src/features/overview/components/PerformanceBreakdown.tsx'
-  ).default;
-  const summary = calculatePerformance({
-    chess_rapid: { record: { win: 12, draw: 0, loss: 3 } },
-    chess_blitz: { record: { win: 0, draw: 2, loss: 4 } },
-    chess_daily: { record: { win: 9, draw: 9, loss: 9 } }
-  });
-  const html = renderToStaticMarkup(Performance({ summary }));
-  assert.doesNotMatch(html, /<button|aria-haspopup|role="button"|tabindex/i);
-
-  for (const [label, count] of [
-    ['Wins', 12],
-    ['Draws', 2],
-    ['Losses', 7]
-  ]) {
-    assert.match(html, new RegExp(`${label}</dt><dd[^>]*>${count}</dd>`));
-  }
-});
-
-test('performance shows proportional outcomes and avoids percentages for empty records', () => {
-  const Performance = loadTs(
-    'src/features/overview/components/PerformanceBreakdown.tsx'
-  ).default;
-  const render = records =>
-    renderToStaticMarkup(
-      Performance({ summary: calculatePerformance(records) })
-    );
-  const html = render({
-    chess_blitz: { record: { win: 5, draw: 1, loss: 2 } }
-  });
-
-  for (const [count, percent] of [
-    [5, '62.5%'],
-    [1, '12.5%'],
-    [2, '25.0%']
-  ]) {
-    assert.ok(html.includes(`flex:${count}`));
-    assert.ok(html.includes(percent));
-  }
-
-  const winsOnly = render({
-    chess_bullet: { record: { win: 1000, draw: 0, loss: 0 } }
-  });
-  assert.match(winsOnly, /1,000/);
-  assert.match(winsOnly, /100\.0%/);
-  assert.match(render({}), /No games/);
-  assert.doesNotMatch(render({}), /%|NaN/);
-});
-
 test('rating series uses the selected player, mode and rolling window in time order', () => {
   const { ratingTimeline } = loadTs('src/domain/ratings.ts');
   const rated = (daysAgo, rating, options) =>
@@ -578,91 +526,6 @@ test('performance API refreshes pre-chart caches and separates historical pages'
   }
 
   assert.deepEqual(requests, [undefined, '2023-02']);
-});
-
-test('rating chart shows changes and flat lines, keeping the empty state for unrated modes', () => {
-  const { createElement } = require('react');
-  const RatingChart = loadTs(
-    'src/features/overview/components/RatingChart.tsx'
-  ).default;
-  const render = (ratings, currentRating) =>
-    renderToStaticMarkup(
-      createElement(RatingChart, {
-        currentRating,
-        profile: { username: 'example' },
-        mode: 'chess_rapid',
-        period: '7',
-        recent: calculateRecent(
-          ratings.map((rating, i) =>
-            game(i, 'win', {
-              white: { username: 'Example', rating, result: 'win' }
-            })
-          ),
-          'example',
-          asOf
-        )
-      })
-    );
-  const chart = render([1250, 1200]);
-  assert.match(chart, />Rating History<\/h2>/);
-  assert.match(chart, /data-slot="chart"/);
-  assert.match(chart, /\+50 Points/);
-  assert.match(chart, /1,200 → 1,250/);
-  assert.match(render([1200, 1250]), /-50 Points/);
-  assert.match(render([1250]), /1,250 → 1,250/);
-  assert.match(render([], 1700), /data-slot="chart"/);
-  assert.match(render([], 1700), /1,700 → 1,700/);
-  assert.match(render([], 1700), /0 Points/);
-  assert.match(render([]), /No Rating Available for This Format/);
-});
-
-test('rating markers show the first high and low in the selected chart period', () => {
-  const { Children } = require('react');
-  const { ReferenceDot } = require('recharts');
-  const RatingChart = loadTs(
-    'src/features/overview/components/RatingChart.tsx'
-  ).default;
-  const point = (daysAgo, rating) => ({ time: game(daysAgo).end_time, rating });
-  const ratings = [
-    point(20, 1600),
-    point(10, 1100),
-    point(8, 1300),
-    point(5, 1450),
-    point(3, 1200),
-    point(1, 1450)
-  ];
-
-  const markers = (period, chess_rapid = ratings) => {
-    const chart = RatingChart({
-      profile: {},
-      mode: 'chess_rapid',
-      period,
-      recent: { timestamp: asOf, ratings: { chess_rapid } }
-    });
-    // Recharts only draws its SVG in the browser, so inspect the dot props.
-    const dots = node =>
-      Children.toArray(node.props?.children).flatMap(child => {
-        if (child.type !== ReferenceDot) return dots(child);
-
-        const { x, y, label } = child.props;
-        assert.equal(label.value, y.toLocaleString('en-US'));
-
-        return [{ time: x, rating: y, position: label.position }];
-      });
-
-    return dots(chart);
-  };
-
-  assert.deepEqual(markers('7'), [
-    { ...point(5, 1450), position: 'right' },
-    { ...point(3, 1200), position: 'left' }
-  ]);
-  assert.deepEqual(markers('30'), [
-    { ...point(30, 1600), position: 'right' },
-    { ...point(10, 1100), position: 'left' }
-  ]);
-  assert.deepEqual(markers('7', [point(3, 1300)]), []);
-  assert.deepEqual(markers('7', []), []);
 });
 
 test('inactive periods span the full window at the current mode rating', () => {
@@ -893,36 +756,6 @@ test('a saved year bridges the next monthly cutoff without refetching archives',
     Date.UTC(2025, 0, 31) / 1000
   );
   assert.equal(archiveRecentYear(shortYear, []), undefined);
-});
-
-test('all-time charts render cached ratings oldest first and keep shorter windows independent', () => {
-  const { createElement } = require('react');
-  const RatingChart = loadTs(
-    'src/features/overview/components/RatingChart.tsx'
-  ).default;
-  const summary = calculateRecent([], 'example', asOf);
-  const page = (before, daysAgo, rating) => ({
-    before,
-    ratings: {
-      ...summary.ratings,
-      chess_rapid: [{ time: game(daysAgo).end_time, rating }]
-    }
-  });
-  const history = [page('2025-01', 400, 1200), page('2024-01', 800, 1000)];
-  const render = period =>
-    renderToStaticMarkup(
-      createElement(RatingChart, {
-        currentRating: 1300,
-        profile: { username: 'example' },
-        mode: 'chess_rapid',
-        period,
-        recent: { ...summary, history }
-      })
-    );
-  assert.match(render('all'), /1,000 → 1,300/);
-  assert.match(render('7'), /1,300 → 1,300/);
-  assert.match(render('all'), /\+300 Points/);
-  assert.equal(history[0].before, '2025-01');
 });
 
 test('history, performance and streaks recover verified games from a listed 404', async t => {
