@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { loadTs, mount } from './helpers.mjs';
+import { now, player, opponent, novemberGames } from './fixtures/compare.ts';
+import { loadTs } from './helpers.mjs';
 
 const { parsePlayerInput } = loadTs('src/domain/username.ts');
 const { compareUrl } = loadTs('src/lib/compareUrl.ts');
@@ -21,7 +22,6 @@ const { compactGame } = loadTs('src/server/chesscom/gameDetails.ts');
 const { default: HeadToHeadResults } = loadTs(
   'src/features/compare/components/HeadToHeadResults.tsx'
 );
-const now = Date.UTC(2026, 11, 12, 14) / 1000;
 const rapid = 'chess_rapid';
 const day = 86400;
 
@@ -102,80 +102,6 @@ test('invalid and duplicate handles never replace the other side', () => {
   }
 });
 
-function mountEditor(t, lookup, confirm) {
-  const mounted = mount(
-    react =>
-      loadTs('src/features/compare/hooks/usePlayerSelection.ts', { react })
-        .default
-  );
-  t.after(() => mounted.cleanup());
-
-  return (mode = 'rapid') =>
-    mounted.render('matchup', {
-      selection: parseCompareSelection({ username: 'example', mode }),
-      first: { name: 'Example' },
-      second: { name: '' },
-      lookup,
-      confirm
-    });
-}
-
-test('the editor rejects duplicate input and aliases, and a failed selection can be retried', async t => {
-  let failed = false;
-  const lookup = t.mock.fn(async name => {
-    if (name === 'rival' && !failed) {
-      failed = true;
-
-      throw new Error('unavailable');
-    }
-
-    return { profile: { username: name === 'alias' ? 'Example' : name } };
-  });
-  const confirm = t.mock.fn();
-  const render = mountEditor(t, lookup, confirm);
-
-  await render().choose('@EXAMPLE');
-  assert.equal(render().problem, duplicateError);
-  assert.equal(lookup.mock.callCount(), 0);
-  await render().choose('alias');
-  assert.equal(render().problem, duplicateError);
-  await render().choose('Rival');
-  assert.match(render().problem, /try again/i);
-  assert.equal(render().busy, false);
-  assert.equal(confirm.mock.callCount(), 0);
-
-  await render().choose(render().draft);
-  assert.deepEqual(confirm.mock.calls[0].arguments, [
-    { username: 'example', opponent: 'rival', mode: rapid },
-    'opponent'
-  ]);
-});
-
-test('the editor ignores cancelled lookups and confirms with the latest format', async t => {
-  const pending = Promise.withResolvers();
-  const confirm = t.mock.fn();
-  const render = mountEditor(
-    t,
-    async name =>
-      name === 'example' ? { profile: { username: name } } : pending.promise,
-    confirm
-  );
-
-  const cancelled = render().choose('old');
-  assert.equal(render().busy, true);
-  render().cancel();
-  assert.equal(render().draft, '');
-  const current = render().choose('rival');
-  render('blitz');
-  pending.resolve({ profile: { username: 'Rival' } });
-  await Promise.all([cancelled, current]);
-  assert.equal(confirm.mock.callCount(), 1);
-  assert.deepEqual(confirm.mock.calls[0].arguments, [
-    { username: 'example', opponent: 'rival', mode: 'chess_blitz' },
-    'opponent'
-  ]);
-});
-
 test('archive months cross years in UTC and include a cutoff on the last day of a month', () => {
   const january = Date.UTC(2027, 0, 29, 23, 59, 59) / 1000;
   assert.deepEqual(archiveMonths(january), [
@@ -229,31 +155,8 @@ test('rolling windows use exact timestamps, remove duplicate IDs and sort newest
   }
 });
 
-const player = { username: 'rdefazio', rating: 1272 };
-const opponent = { username: 'Chapaev136', rating: 1276 };
-const loss = {
-  uuid: 'nov14',
-  url: 'https://www.chess.com/game/live/14',
-  end_time: Date.UTC(2026, 10, 14, 17) / 1000,
-  rated: true,
-  rules: 'chess',
-  time_class: 'rapid',
-  time_control: '600+5',
-  white: { ...player, result: 'checkmated' },
-  black: { ...opponent, result: 'win' },
-  opening: 'Englund Gambit',
-  pgn: '24. Kf1 Qg2# 0-1'
-};
-const win = {
-  ...loss,
-  uuid: 'nov6',
-  url: 'https://www.chess.com/game/live/6',
-  end_time: loss.end_time - 8 * day,
-  white: { ...opponent, result: 'resigned' },
-  black: { ...player, result: 'win' }
-};
 const games = archiveGames(
-  [win, loss, { ...win, rated: false }].map(compactGame),
+  novemberGames.map(compactGame),
   player.username,
   '2026-11',
   now
@@ -443,176 +346,6 @@ test('forecast rounds complementary points and rejects missing or invalid rating
     assert.equal(calculateMatchForecast(rating, 1400), null);
     assert.equal(calculateMatchForecast(1400, rating), null);
   }
-});
-
-test('in-flight and resolved profiles are reused, failed lookups can retry', async t => {
-  let attempts = 0;
-  t.mock.method(globalThis, 'fetch', async url => {
-    assert.equal(url, '/api/profile?username=example');
-
-    if (++attempts === 1) return Response.json({}, { status: 400 });
-
-    return Response.json({
-      profile: {
-        username: 'Example',
-        url: 'https://www.chess.com/member/example'
-      },
-      stats: {
-        calculatedStats: {
-          bestRating: null,
-          records: { wins: 0, losses: 0, draws: 0 }
-        }
-      },
-      timestamp: now
-    });
-  });
-  const lookup = loadTs(
-    'src/features/compare/hooks/useCompareProfile.ts'
-  ).createProfileLoader();
-  await assert.rejects(lookup('example'));
-  const second = lookup('example');
-  assert.equal(lookup('example'), second);
-  await second;
-  assert.equal(lookup('example'), second);
-  assert.equal(attempts, 2);
-});
-
-test('longer periods reuse prior months and evict least recently used months after 32', async t => {
-  t.mock.method(Date, 'now', () => now * 1000);
-  const calls = [];
-  const spring = {
-    ...games[0],
-    id: 'spring',
-    timestamp: Date.UTC(2026, 3, 3) / 1000
-  };
-  t.mock.method(globalThis, 'fetch', async url => {
-    calls.push(url);
-    const month = new URL(url, 'https://example.org').searchParams.get('month');
-
-    return Response.json({ games: month === '2026-04' ? [spring] : [] });
-  });
-  const load = loadTs(
-    'src/features/compare/hooks/useCompareArchive.ts'
-  ).createArchiveLoader();
-  const { signal } = new AbortController();
-
-  for (const [period, total] of [
-    [90, 4],
-    [30, 4],
-    ['6m', 7],
-    ['1y', 13],
-    ['6m', 13]
-  ]) {
-    const result = await load('example', period, signal);
-    assert.deepEqual(result.games, period === '1y' ? [spring] : []);
-    assert.equal(calls.length, total);
-  }
-
-  assert.deepEqual(
-    calls,
-    archiveMonths(now, '1y').map(
-      month => '/api/history?username=example&month=' + month + '&v=2'
-    )
-  );
-  await load('other', '1y', signal);
-  await load('example', 90, signal);
-  await load('third', '6m', signal);
-  assert.equal(calls.length, 33);
-  await load('example', 90, signal);
-  assert.equal(calls.length, 33);
-  await load('example', '1y', signal);
-  assert.equal(calls.length, 34);
-});
-
-test('archive requests are serial, stop on failure and retry only missing months', async t => {
-  const calls = [];
-  const slots = [];
-  let cursor, cleanup, deps;
-  t.mock.method(Date, 'now', () => now * 1000);
-  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
-    const { promise, resolve } = Promise.withResolvers();
-    calls.push({ url, signal, resolve });
-
-    return promise;
-  });
-  const { default: renderHook, createArchiveLoader } = loadTs(
-    'src/features/compare/hooks/useCompareArchive.ts',
-    {
-      react: {
-        useState(initial) {
-          const index = cursor++;
-
-          if (!(index in slots))
-            slots[index] = typeof initial === 'function' ? initial() : initial;
-
-          return [
-            slots[index],
-            value => {
-              slots[index] =
-                typeof value === 'function' ? value(slots[index]) : value;
-            }
-          ];
-        },
-        useEffect(fn, next) {
-          if (deps && deps.every((item, index) => item === next[index])) return;
-
-          cleanup?.();
-          deps = next;
-          cleanup = fn();
-        }
-      }
-    }
-  );
-  const load = createArchiveLoader();
-  t.after(() => cleanup?.());
-
-  function render(period = 90, username = 'example') {
-    cursor = 0;
-
-    return renderHook(username, period, load);
-  }
-
-  const tick = () => new Promise(resolve => setImmediate(resolve));
-  const empty = () => Response.json({ games: [] });
-  render();
-  await tick();
-
-  for (let i = 0; i < 4; i++) {
-    assert.equal(calls.length, i + 1);
-    calls[i].resolve(i === 1 ? Response.json({ games }) : empty());
-    await tick();
-  }
-
-  assert.deepEqual(render().games, games);
-  assert.equal(render('1y').games, undefined);
-  await tick();
-  calls[4].resolve(Response.json({ error: 'Unavailable' }, { status: 502 }));
-  await tick();
-  assert.equal(calls.length, 5);
-  const partial = render('1y');
-  assert.equal(partial.games, undefined);
-  assert.match(partial.error, /2026-08/);
-  partial.retry();
-  assert.equal(render('1y').error, undefined);
-  await tick();
-  assert.equal(calls.length, 6);
-  assert.equal(calls[5].url, calls[4].url);
-  calls[5].resolve(empty());
-  await tick();
-  assert.equal(calls.length, 7);
-  render(30);
-  assert.ok(calls[6].signal.aborted);
-  calls[6].resolve(empty());
-  await tick();
-  assert.deepEqual(render(30).games, [games[0]]);
-  assert.equal(render(90, 'other').games, undefined);
-  await tick();
-  render();
-  assert.ok(calls[7].signal.aborted);
-  calls[7].resolve(empty());
-  await tick();
-  assert.deepEqual(render().games, games);
-  assert.equal(calls.length, 8);
 });
 
 const { default: PlayerStats } = loadTs(

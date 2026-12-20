@@ -167,9 +167,14 @@ failures are logged and fresh Chess.com data can still be returned.
 ### Adding and migrating tests
 
 Use `.test.ts` or `.test.tsx` under `tests/` for Vitest. Import source modules
-directly with the project's `@/` alias. For hooks and components, use React
-Testing Library in jsdom. [The archive hook tests](tests/useGameArchive.test.ts)
-show how to rerender with new props, control fetch responses and check cleanup.
+directly with the project's `@/` alias. Hook tests use React Testing Library's
+`renderHook` in jsdom. Use `render` to exercise a component through its controls.
+The shared setup unmounts React trees after each test. Vitest restores spies and
+stubbed globals between tests.
+
+[The archive hook tests](tests/useGameArchive.test.ts) show how to rerender
+with new props and use [deferredFetch](tests/deferredFetch.ts) to deliver
+responses out of order. Run them alone with `npm run test:vitest -- useGameArchive`.
 When moving a test, keep its assertions and remove the old case from the Node
 suite in the same change.
 

@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DateTime } from 'luxon';
 import { baseGame } from './fixtures/historyGame.ts';
-import { loadTs, mount } from './helpers.mjs';
+import { loadTs } from './helpers.mjs';
 
 const { defaults, selectGames } = loadTs('src/features/history/filters.ts');
 const { historyQuery, historySelection } = loadTs(
@@ -89,51 +89,6 @@ test('a shared History URL opens the requested calendar and filtered games immed
   assert.match(html, /1 Game · 1 Active Day/);
   assert.match(html, /1–1 of 1 Game/);
   assert.match(html, /<h2[^>]*>Games\s*<\/h2>/);
-});
-
-test('History resets the list on filter and route changes, keeping the day until the month changes', t => {
-  const query = { username: 'example', month: '2025-09' };
-  const mounted = mount(
-    react =>
-      loadTs('src/features/history/hooks/useHistoryFilters.ts', {
-        react,
-        'next/router': { useRouter: () => ({ query }) }
-      }).default
-  );
-  t.after(() => mounted.cleanup());
-  const render = () => mounted.render('history');
-
-  function expandOnSecondPage() {
-    render().list.toggleGame('first');
-    render().list.changePage(1);
-    assert.equal(render().list.page, 1);
-    assert.equal(render().list.expanded, undefined);
-    render().list.toggleGame('game');
-    assert.equal(render().list.expanded, 'game');
-  }
-
-  function checkReset(day) {
-    // Route changes schedule a second render to reset local state.
-    render();
-    const { filters, list } = render();
-    assert.equal(list.page, 0);
-    assert.equal(list.expanded, undefined);
-    assert.equal(filters.day, day);
-  }
-
-  expandOnSecondPage();
-  render().update({ day: 4 });
-  checkReset(4);
-  expandOnSecondPage();
-  render().update({ term: 'rival' });
-  checkReset(4);
-  expandOnSecondPage();
-  query.mode = 'rapid';
-  checkReset(4);
-  expandOnSecondPage();
-  query.month = '2025-08';
-  checkReset(null);
-  assert.equal(render().filters.term, 'rival');
 });
 
 test('History separates the selected date from the filtered game count', () => {
