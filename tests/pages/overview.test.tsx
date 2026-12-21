@@ -7,9 +7,9 @@ import UsernameSearch from '@/components/UsernameSearch';
 import * as profiles from '@/hooks/usePlayerProfile';
 import * as performance from '@/features/overview/hooks/useRecentPerformance';
 import Home from '@/pages/index';
-import { deferredFetch } from './deferredFetch';
-import { profile } from './fixtures/profile';
-import { createRouter } from './fixtures/router';
+import { deferredFetch } from '../helpers/deferredFetch';
+import { profile } from '../fixtures/profile';
+import { createRouter } from '../fixtures/router';
 
 let router: ReturnType<typeof createRouter>;
 vi.mock('next/router', () => ({ useRouter: () => router }));

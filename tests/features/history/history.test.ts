@@ -13,7 +13,11 @@ import {
   needsPriorMonth
 } from '@/features/history/summary';
 import type { GameMode, HistoryGame } from '@/types/domain';
-import { baseGame, novemberRatings, ratedGame } from './fixtures/historyGame';
+import {
+  baseGame,
+  novemberRatings,
+  ratedGame
+} from '../../fixtures/historyGame';
 
 test('History links keep the player and month and omit the default mode', () => {
   const query = {

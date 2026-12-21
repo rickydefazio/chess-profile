@@ -166,22 +166,25 @@ failures are logged and fresh Chess.com data can still be returned.
 
 ### Adding tests
 
-Use `.test.ts` or `.test.tsx` under `tests/` for Vitest. Import source modules
+Use `.test.ts` or `.test.tsx` under `tests/` for Vitest. Group tests by the
+area of `src/` they cover. Keep feature hooks and components together under
+`tests/features/<feature>/`. Shared utilities live in `tests/helpers/` and
+sample data in `tests/fixtures/`. Import source modules
 directly with the project's `@/` alias. Hook tests use React Testing Library's
 `renderHook` in jsdom. Use `render` to exercise a component through its controls.
 The shared setup unmounts React trees after each test. Vitest restores spies and
 stubbed globals between tests.
 
-[The archive hook tests](tests/useGameArchive.test.ts) show how to rerender
-with new props and use [deferredFetch](tests/deferredFetch.ts) to deliver
+[The archive hook tests](tests/features/history/useGameArchive.test.ts) show how to rerender
+with new props and use [deferredFetch](tests/helpers/deferredFetch.ts) to deliver
 responses out of order. Run them alone with `npm test -- useGameArchive`.
-The [History page tests](tests/historyPage.test.tsx) show how to supply archive
+The [History page tests](tests/pages/historyPage.test.tsx) show how to supply archive
 data and use the calendar and filter controls to check the rendered results.
 
-Use `// @vitest-environment node` for server tests. The [server helpers](tests/server.ts)
+Use `// @vitest-environment node` for server tests. The [server helpers](tests/helpers/server.ts)
 reset the module cache, archive cache, request queue and rate limits before
 each test. Import stateful services and API routes inside the test or a
-`beforeEach` hook so they pick up the fresh state. The [request policy tests](tests/requestPolicy.test.ts)
+`beforeEach` hook so they pick up the fresh state. The [request policy tests](tests/server/requestPolicy.test.ts)
 show how to exercise separate routes that share a warm server.
 
 ## API behavior

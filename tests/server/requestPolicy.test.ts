@@ -5,7 +5,7 @@ import { getPlayer } from '@/server/cache/profiles';
 import type { HistoryResponse, OverviewPerformance } from '@/types/api';
 import type { ChessComGame } from '@/types/chessCom';
 import type { RatingHistory, RecentPerformance } from '@/types/domain';
-import { mockFetch, requestApi, type Query } from './server';
+import { mockFetch, requestApi, type Query } from '../helpers/server';
 
 vi.mock('@/server/cache/profiles', () => ({
   getPlayer: vi.fn(async () => null),

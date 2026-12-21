@@ -8,7 +8,12 @@ import { archiveGames } from '@/server/services/history';
 import type { ApiError } from '@/server/api';
 import type { HistoryResponse } from '@/types/api';
 import type { ChessComGame } from '@/types/chessCom';
-import { mockFetch, requestApi, resetServer, type Query } from './server';
+import {
+  mockFetch,
+  requestApi,
+  resetServer,
+  type Query
+} from '../helpers/server';
 
 const month = '2026-11';
 const start = Date.UTC(2026, 10, 1) / 1000;

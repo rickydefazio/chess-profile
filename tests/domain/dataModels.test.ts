@@ -14,7 +14,7 @@ import { compactGame } from '@/server/chesscom/gameDetails';
 import upstream from '@/server/chesscom/fetchWithRetry';
 import { archiveGames } from '@/server/services/history';
 import type { CachedPlayerProfile } from '@/types/firestore';
-import { mockFetch, requestApi } from './server';
+import { mockFetch, requestApi } from '../helpers/server';
 
 vi.mock('@/server/cache/profiles', () => ({
   getPlayer: vi.fn(),

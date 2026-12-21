@@ -28,9 +28,9 @@ import { compareUrl } from '@/lib/compareUrl';
 import { compactGame } from '@/server/chesscom/gameDetails';
 import { archiveGames } from '@/server/services/history';
 import type { HistoryGame } from '@/types/domain';
-import { now, player, opponent, novemberGames } from './fixtures/compare';
-import { baseGame } from './fixtures/historyGame';
-import { createRouter } from './fixtures/router';
+import { now, player, opponent, novemberGames } from '../../fixtures/compare';
+import { baseGame } from '../../fixtures/historyGame';
+import { createRouter } from '../../fixtures/router';
 
 const router = createRouter('/history?username=example');
 vi.mock('next/router', () => ({ useRouter: () => router }));

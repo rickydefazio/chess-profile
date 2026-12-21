@@ -16,7 +16,7 @@ import type { ApiError } from '@/server/api';
 import upstream from '@/server/chesscom/fetchWithRetry';
 import type { ProfileResponse } from '@/types/api';
 import type { CachedPlayerProfile } from '@/types/firestore';
-import { mockFetch, requestApi, type Query } from './server';
+import { mockFetch, requestApi, type Query } from '../helpers/server';
 
 const { cert, getApps, getFirestore } = vi.hoisted(() => ({
   cert: vi.fn(),

@@ -7,7 +7,7 @@ import {
   rememberPlayer,
   removeRecentPlayer
 } from '@/lib/storage/recentPlayers';
-import { createRouter } from './fixtures/router';
+import { createRouter } from '../fixtures/router';
 
 const router = createRouter();
 vi.mock('next/router', () => ({ useRouter: () => router }));

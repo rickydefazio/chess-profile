@@ -3,8 +3,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import useGameArchive from '@/features/history/hooks/useGameArchive';
 import History from '@/pages/history';
 import type { HistoryGame } from '@/types/domain';
-import { baseGame, novemberRatings, ratedGame } from './fixtures/historyGame';
-import { createRouter } from './fixtures/router';
+import { baseGame, novemberRatings, ratedGame } from '../fixtures/historyGame';
+import { createRouter } from '../fixtures/router';
 
 let router: ReturnType<typeof createRouter>;
 vi.mock('next/router', () => ({ useRouter: () => router }));

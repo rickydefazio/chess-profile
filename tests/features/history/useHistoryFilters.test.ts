@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import useHistoryFilters from '@/features/history/hooks/useHistoryFilters';
-import { createRouter } from './fixtures/router';
+import { createRouter } from '../../fixtures/router';
 
 let router: ReturnType<typeof createRouter>;
 vi.mock('next/router', () => ({ useRouter: () => router }));

@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import useGameArchive from '@/features/history/hooks/useGameArchive';
-import { baseGame } from './fixtures/historyGame';
-import { deferredFetch } from './deferredFetch';
+import { baseGame } from '../../fixtures/historyGame';
+import { deferredFetch } from '../../helpers/deferredFetch';
 
 function renderArchive(month: string | null = '2026-11') {
   const { requests, reply } = deferredFetch();

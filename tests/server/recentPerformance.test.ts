@@ -25,7 +25,7 @@ import type {
   TimePeriod
 } from '@/types/domain';
 import type { CachedPlayerProfile } from '@/types/firestore';
-import { requestApi, resetServer, type Query } from './server';
+import { requestApi, resetServer, type Query } from '../helpers/server';
 
 vi.mock('@/server/cache/performance', () => ({
   getCachedPerformance: vi.fn(async () => null),

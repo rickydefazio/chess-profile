@@ -4,7 +4,7 @@ import calculateRecent from '@/domain/performance';
 import { DAY } from '@/domain/ratings';
 import RatingChart from '@/features/overview/components/RatingChart';
 import type { RatingPage, RatingPoint, TimePeriod } from '@/types/domain';
-import { profile } from './fixtures/profile';
+import { profile } from '../../fixtures/profile';
 
 const asOf = Date.UTC(2026, 0, 5, 12) / 1000;
 const point = (daysAgo: number, rating: number) => ({

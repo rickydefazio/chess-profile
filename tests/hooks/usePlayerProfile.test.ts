@@ -4,8 +4,8 @@ import useCompareProfile, {
   createProfileLoader
 } from '@/features/compare/hooks/useCompareProfile';
 import usePlayerProfile from '@/hooks/usePlayerProfile';
-import { deferredFetch } from './deferredFetch';
-import { profile } from './fixtures/profile';
+import { deferredFetch } from '../helpers/deferredFetch';
+import { profile } from '../fixtures/profile';
 
 test('rapid player changes cancel the previous profile and keep only the latest', async () => {
   const { requests, reply } = deferredFetch();

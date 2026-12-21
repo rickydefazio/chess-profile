@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import calculateRecent from '@/domain/performance';
 import useRecentPerformance from '@/features/overview/hooks/useRecentPerformance';
-import { deferredFetch } from './deferredFetch';
+import { deferredFetch } from '../../helpers/deferredFetch';
 
 const asOf = Date.UTC(2026, 0, 5, 12) / 1000;
 const joined = Date.UTC(2023, 5, 1) / 1000;

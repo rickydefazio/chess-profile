@@ -12,8 +12,8 @@ import PlayerOverview from '@/features/overview/components/PlayerOverview';
 import useOverviewFilters from '@/features/overview/hooks/useOverviewFilters';
 import useRecentPerformance from '@/features/overview/hooks/useRecentPerformance';
 import type { PlayerData, PlayerPerformance } from '@/types/domain';
-import { profile } from './fixtures/profile';
-import { createRouter } from './fixtures/router';
+import { profile } from '../../fixtures/profile';
+import { createRouter } from '../../fixtures/router';
 
 let router: ReturnType<typeof createRouter>;
 vi.mock('next/router', () => ({ useRouter: () => router }));

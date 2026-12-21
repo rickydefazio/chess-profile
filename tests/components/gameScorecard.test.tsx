@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import GameScorecard from '@/components/GameScorecard';
 import GameRow from '@/features/history/components/GameRow';
 import type { HistoryGame } from '@/types/domain';
-import { baseGame } from './fixtures/historyGame';
+import { baseGame } from '../fixtures/historyGame';
 
 test('GameRow displays the player rating instead of a UTC timestamp', () => {
   render(

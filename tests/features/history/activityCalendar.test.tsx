@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import ActivityCalendar from '@/features/history/components/ActivityCalendar';
 import { defaults, selectGames } from '@/features/history/filters';
 import { breakdown } from '@/features/history/summary';
-import { baseGame } from './fixtures/historyGame';
+import { baseGame } from '../../fixtures/historyGame';
 
 function calendarProps() {
   return {

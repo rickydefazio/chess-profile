@@ -10,7 +10,7 @@ import {
   parseCompareSelection
 } from '@/features/compare/routing';
 import type { PlayerData } from '@/types/domain';
-import { profile } from './fixtures/profile';
+import { profile } from '../../fixtures/profile';
 
 function player(name: string): ComparePlayer {
   return {

@@ -7,8 +7,8 @@ import useCompareArchive, {
 import type { Period } from '@/features/compare/periods';
 import { compactGame } from '@/server/chesscom/gameDetails';
 import { archiveGames } from '@/server/services/history';
-import { deferredFetch } from './deferredFetch';
-import { now, novemberGames, player } from './fixtures/compare';
+import { deferredFetch } from '../../helpers/deferredFetch';
+import { now, novemberGames, player } from '../../fixtures/compare';
 
 const games = archiveGames(
   novemberGames.map(compactGame),
