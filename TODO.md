@@ -1,17 +1,49 @@
 # Feature To-Do
 
+Feature estimates cover AI-assisted implementation, testing and verification of the first version described. They assume the current Chess.com integration and minimal design revisions. Each size uses the upper end of the estimate.
+
+| LOE | Estimated time |
+| --- | --- |
+| XS | Under 15 minutes |
+| S | 15–30 minutes |
+| M | 30–60 minutes |
+| L | 1–2 hours |
+| XL | 2–4 hours |
+| XXL | 4+ hours |
+
 ## Overview (`/`)
+
+- [ ] **S · 10–20 min · Distance to peak** — In each rated format, show how many points separate the current rating from the recorded peak. Celebrate a tie and hide the gap if either rating is missing.
+- [ ] **M · 30–60 min · White vs. Black** — Split the selected period’s record by color. Show games and points per game (one for a win, half for a draw). Start with the rolling periods so lifetime views don’t need a full archive scan.
+- [ ] **M · 30–60 min · Where did the points go?** — Break down losses by checkmate, resignation, timeout and other finishes. Show counts alongside percentages so a single timeout never looks like a pattern.
+- [ ] **L · 45–90 min · Rating milestones** — Mark the first daily close above each 100-point threshold in the visible chart range. Link each marker to that day in History.
 
 ## History (`/history`)
 
+- [ ] **S · 15–30 min · Find similar games** — Tap an opening on a scorecard to filter the loaded month to that opening. Keep the format filter and offer a one-click reset for the opening.
+- [ ] **S · 15–30 min · Biggest upset** — Highlight the win against the largest positive opponent rating gap in the filtered games. Open its scorecard and skip games missing either rating.
+- [ ] **L · 45–90 min · Opening report** — Group the month’s games by opening and color, sorted by games played. Show the record for each group and let players drill into the games behind it.
+- [ ] **L · 45–90 min · Review queue** — Bookmark games with a short private note, then revisit them across months. Store notes in this browser and keep them out of shared links.
+
 ## Compare (`/compare`)
 
-- [ ] **S · Copy link button** — Reuse the existing `href` prop with `compareUrl`. Use the shared `CopyLinkButton` on Compare.
-- [ ] **M · Rating chart overlay** — Plot both players' rating history for the selected mode on one chart. Requires fetching performance data for both players and adapting `RatingChart`.
+- [ ] **XS · 5–10 min · Copy link button** — Reuse the existing `href` prop with `compareUrl`. Use the shared `CopyLinkButton` on Compare.
+- [ ] **L · 45–90 min · Rating chart overlay** — Plot both players' rating history for the selected mode on one chart. Requires fetching performance data for both players and adapting `RatingChart`.
+- [ ] **M · 30–60 min · Rivalry timeline** — Plot the running score difference across meetings in the selected period. Mark lead changes and let players open the game that swung the lead.
+- [ ] **L · 45–90 min · Common opponents** — Find opponents both players faced in the past 90 days in the selected format. Show both records side by side, sorted by the smaller of the two game counts.
+
+## Experiments
+
+- [ ] **L · 45–90 min · One more game?** — Group games ending within 30 minutes of each other into sessions. Compare how players score in games 1–3 and 4–6 of the same six-plus-game sessions. Show the session count and keep formats separate.
+- [ ] **M · 30–60 min · Race your past self** — Compare the last 20 games with the previous 20 in one format. Start both lines at zero and plot cumulative points by game number. Reveal the games where the two runs diverged most.
+- [ ] **XL · 2–4 hours · Guess my move** — Turn five games from the selected month into a quiz. Replay each PGN to a random position, ask what the player actually played, then reveal the next move and game link. Skip incomplete scores and leave engine evaluation out of the quiz.
+- [ ] **XXL · 3–6 hours · Opening time machine** — Build a move tree from a month of PGNs. Let players step through their usual first ten moves, see how often they chose each branch and explore the games where they tried something different.
 
 ## Engineering roadmap
 
-Effort estimates include tests. **S** is a focused change and **M** spans several modules. Verify each change with `npm test`, `npm run typecheck` and `npm run lint`.
+Roadmap sizes retain their original estimates. S means up to 1 day and M means 2–4 days.
+
+Verify each change with `npm test`, `npm run typecheck` and `npm run lint`.
 
 ### 1. API validation and reliability
 
